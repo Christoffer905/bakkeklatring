@@ -68,9 +68,22 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stro
   .go{margin:8px 12px max(12px,env(safe-area-inset-bottom));min-height:58px;font-size:26px}
 }
 </style>
+<div id="title" class="hidden">
+  <div class="ttop"><div class="tlogo">Bakkeklatring<span>3D</span></div><div class="tpill"><span class="coin"></span><b id="tCoins">0</b></div></div>
+  <div class="tbot">
+    <p class="tbest" id="tBest"></p>
+    <button class="tplay" id="tPlay"><span data-i18n="playBig">SPILL</span><svg class="i" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg></button>
+    <div class="tgrid">
+      <button class="tbtn tb1" id="tTrack"><svg class="i" viewBox="0 0 24 24"><path d="M3 19l6-9 4 5 3-4 5 8z"/></svg><span><small data-i18n="trackL">Bane</small><b id="tTrackName">Grønne enger</b></span></button>
+      <button class="tbtn tb2" id="tVeh"><svg class="i" viewBox="0 0 24 24"><path d="M3 15l2-5h11l3 5v3H3z"/><circle cx="7" cy="18" r="2"/><circle cx="16" cy="18" r="2"/></svg><span><small data-i18n="garage">Garasje</small><b id="tVehName">Terrengbil</b></span></button>
+      <button class="tbtn tb3" id="tWho"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4.5-7 8-7s7 2.5 8 7"/></svg><span><small data-i18n="playerL">Spiller</small><b id="tWhoName">Christoffer</b></span></button>
+      <button class="tbtn tb4" id="tSet"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.3"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M5.5 18.5l1.8-1.8M16.7 7.3l1.8-1.8"/></svg><span><small data-i18n="menuL">Meny</small><b data-i18n="settings">Innstillinger</b></span></button>
+    </div>
+  </div>
+</div>
 <div id="menu" class="hidden">
   <header class="topbar">
-    <div class="brand">Bakkeklatring<span>3D</span></div>
+    <div class="bleft"><button id="bBack" class="ibtn" data-i18n-aria="back" aria-label="Tilbake"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div class="brand">Bakkeklatring<span>3D</span></div></div>
     <div class="tright">
       <div class="pill"><span class="coin"></span><b id="mCoins">0</b></div>
       <button id="bSettings" class="ibtn" data-i18n-aria="settings" aria-label="Innstillinger"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.3"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M5.5 18.5l1.8-1.8M16.7 7.3l1.8-1.8"/></svg></button>
@@ -187,6 +200,30 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stro
 .pcard.sel{border-color:#ffc400;transform:translateY(-4px);box-shadow:0 10px 0 rgba(19,40,74,.35)}
 #psGo{width:min(420px,100%)}
 .pchip{cursor:pointer;pointer-events:auto}
+#title{position:fixed;inset:0;z-index:11;display:flex;flex-direction:column;justify-content:space-between;padding:max(16px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));background:linear-gradient(180deg,rgba(10,30,60,.18),rgba(10,30,60,0) 30%,rgba(10,30,60,0) 55%,rgba(10,30,60,.45))}
+#title.hidden{display:none}
+.ttop{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.tlogo{font-family:var(--fh);font-size:clamp(46px,8.5vw,104px);line-height:.95;color:#fff;letter-spacing:.5px;text-shadow:0 4px 0 #c24a12,0 8px 0 rgba(19,40,74,.55),0 14px 30px rgba(0,0,0,.35);-webkit-text-stroke:2px #8a2f06;transform:rotate(-3deg);transform-origin:left}
+.tlogo span{display:inline-block;font-size:.42em;margin-left:10px;padding:2px 12px;border-radius:14px;background:#ffc400;color:#1b2a44;-webkit-text-stroke:0;text-shadow:none;transform:translateY(-.9em) rotate(6deg);box-shadow:0 4px 0 #b88a00}
+.tpill{display:flex;align-items:center;gap:8px;background:rgba(19,40,74,.78);color:#fff;font-weight:900;font-size:22px;padding:8px 16px;border-radius:999px;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+.tpill .coin{width:24px;height:24px}
+.tbot{display:grid;justify-items:center;gap:14px;width:min(820px,100%);margin:0 auto}
+.tbest{margin:0;color:#fff;font-weight:900;font-size:16px;text-shadow:0 2px 6px rgba(0,0,0,.45)}
+.tplay{display:flex;align-items:center;justify-content:center;gap:14px;width:min(460px,100%);min-height:92px;border-radius:28px;font-family:var(--fh);font-size:clamp(40px,6vw,58px);color:#fff;letter-spacing:2px;background:linear-gradient(180deg,#7be04a,#3fae1d);box-shadow:0 9px 0 #247a0c,0 16px 30px rgba(0,0,0,.3),inset 0 3px 0 rgba(255,255,255,.4);text-shadow:0 3px 0 #23720b;animation:tpulse 1.6s ease-in-out infinite}
+.tplay svg{width:42px;height:42px;fill:#fff;stroke:#23720b;stroke-width:1.5}
+.tplay:active{transform:translateY(6px);box-shadow:0 3px 0 #247a0c}
+@keyframes tpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
+.tgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;width:100%}
+.tbtn{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:20px;color:#fff;text-align:left;min-height:70px;box-shadow:0 6px 0 rgba(0,0,0,.28),inset 0 2px 0 rgba(255,255,255,.35)}
+.tbtn svg{width:30px;height:30px;flex:none;stroke:#fff}
+.tbtn span{display:grid;min-width:0}
+.tbtn small{font-weight:800;font-size:13px;opacity:.9}
+.tbtn b{font-family:var(--fh);font-weight:400;font-size:clamp(17px,2.2vw,22px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tbtn:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.28)}
+.tb1{background:linear-gradient(180deg,#ff9b3d,#f06d12)} .tb2{background:linear-gradient(180deg,#45a6ff,#1f6fe0)} .tb3{background:linear-gradient(180deg,#b57bff,#7b44de)} .tb4{background:linear-gradient(180deg,#5f7088,#3b4a60)}
+@media (max-width:700px){.tgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.tplay{min-height:78px}.tlogo{-webkit-text-stroke:1.5px #8a2f06;font-size:clamp(34px,11vw,60px)}}
+.bleft{display:flex;align-items:center;gap:10px}
+.hdist small#hGoal{opacity:.8}
 .mcard h2{font-family:var(--fh);font-weight:400;font-size:36px;line-height:1.05;margin:0 0 12px;color:var(--blue)}
 .srow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line);font-weight:900}
 .seg{display:inline-flex;background:var(--soft);border-radius:12px;padding:4px;gap:4px;flex-wrap:wrap;justify-content:flex-end}
@@ -245,6 +282,7 @@ input[type=range]{width:min(180px,45vw);accent-color:var(--blue);height:32px}
       <button class="btn blue small" id="pRestart" data-i18n="restart">Start på nytt</button>
       <button class="ghost" id="pSettings" data-i18n="settings">Innstillinger</button>
       <button class="ghost" id="pGarage" data-i18n="toGarage">Til garasjen</button>
+      <button class="ghost" id="pMain" data-i18n="mainMenu">Hovedmeny</button>
     </div>
   </div>
 </div>
@@ -261,6 +299,7 @@ input[type=range]{width:min(180px,45vw);accent-color:var(--blue);height:32px}
     <div class="mbtns">
       <button class="btn" id="oAgain" data-i18n="again">Kjør igjen</button>
       <button class="ghost" id="oGarage" data-i18n="toGarage">Til garasjen</button>
+      <button class="ghost" id="oMain" data-i18n="mainMenu">Hovedmeny</button>
     </div>
   </div>
 </div>
@@ -306,7 +345,7 @@ input[type=range]{width:min(180px,45vw);accent-color:var(--blue);height:32px}
 </style>
 <div id="hud" class="hidden">
   <div class="htop">
-    <div><div class="hdist"><span id="hDist">0</span><small>m</small></div><div class="hsub"><span id="hBest">Rekord 0 m</span> · <span id="hSpeed">0</span> <span data-i18n="kmh">km/t</span></div></div>
+    <div><div class="hdist"><span id="hDist">0</span><small id="hGoal"> / 400 m</small></div><div class="hsub"><span id="hBest">Rekord 0 m</span> · <span id="hSpeed">0</span> <span data-i18n="kmh">km/t</span></div></div>
     <div class="hmid"><div class="fuelw" aria-label="Drivstoff"><svg class="i" viewBox="0 0 24 24"><path d="M6 6h9l3 3v11H6z"/><path d="M9 3h5v3M9 11l6 6M15 11l-6 6"/></svg><div class="fbar"><i id="hFuel"></i></div></div><div class="clock"><svg class="i wxicon" viewBox="0 0 24 24"></svg><span id="hTime">07:00</span><span class="moh">· <span id="hMoh">0</span> <span data-i18n="moh">moh</span></span></div></div>
     <div class="hr"><div class="pill" id="hCoinPill"><span class="coin"></span><b id="hCoins">0</b></div><button class="ibtn" id="bCam" data-i18n-aria="camera" aria-label="Kamera"><svg class="i" viewBox="0 0 24 24"><path d="M3.5 8h3.5l2-3h6l2 3h3.5v11h-17z"/><circle cx="12" cy="13" r="3.5"/></svg></button><button class="ibtn" id="bPause" data-i18n-aria="pause" aria-label="Pause"><svg class="i" viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg></button></div>
   </div>
@@ -522,9 +561,9 @@ window.Core = (function () {
   // ---------- Kjøretøy ----------
   const SPECS = {
     car: {
-      M: 10, I: 10.3, MW: 1.2, R: 0.45, anch: [[-1.15, -0.35], [1.2, -0.35]], comp: 0.35, ext: 0.3, wb: 2.35, halfW: 1.15,
-      hull: [[-1.8, 0.0], [-1.72, -0.32], [-0.55, -0.34], [0.05, -0.34], [0.6, -0.34], [1.88, -0.27], [1.98, 0.05], [1.87, 0.31], [0.56, 0.46], [-1.7, 0.47], [-0.72, 1.25], [0.38, 1.02]],
-      head: [-0.22, 1.12], headR: 0.27
+      M: 10, I: 10.8, MW: 1.3, R: 0.45, anch: [[-1.15, -0.35], [1.2, -0.35]], comp: 0.4, ext: 0.34, wb: 2.35, halfW: 1.15,
+      hull: [[-1.98, -0.22], [-1.98, 0.46], [-1.9, 1.38], [0.44, 1.38], [0.64, 0.52], [2.02, 0.47], [2.2, -0.2], [1.6, -0.3], [0.0, -0.32], [-1.6, -0.28]],
+      head: [-0.3, 1.36], headR: 0.06
     },
     bike: {
       M: 7, I: 2.95, MW: 0.9, R: 0.42, anch: [[-0.75, -0.32], [0.8, -0.32]], comp: 0.3, ext: 0.28, wb: 1.55, halfW: 0.4,
@@ -532,9 +571,9 @@ window.Core = (function () {
       head: [0.16, 1.3], headR: 0.24
     },
     racer: {
-      M: 8, I: 7.2, MW: 1.0, R: 0.38, anch: [[-1.2, -0.12], [1.15, -0.12]], comp: 0.22, ext: 0.22, wb: 2.35, halfW: 0.98,
-      hull: [[-1.92, 0.0], [-1.5, -0.27], [-0.5, -0.33], [0.5, -0.33], [1.5, -0.25], [1.98, 0.0], [1.4, 0.25], [0.3, 0.38], [-1.0, 0.45], [-1.6, 0.28]],
-      head: [-0.36, 0.78], headR: 0.21
+      M: 8.5, I: 7.6, MW: 1.0, R: 0.4, anch: [[-1.2, -0.12], [1.15, -0.12]], comp: 0.24, ext: 0.24, wb: 2.35, halfW: 0.9,
+      hull: [[-2.02, -0.08], [-1.95, 0.3], [-1.55, 0.55], [-1.0, 0.55], [0.2, 0.6], [0.45, 1.02], [1.6, 0.62], [1.96, -0.12], [1.5, -0.2], [0.0, -0.2], [-1.6, -0.15]],
+      head: [-0.56, 1.26], headR: 0.2
     }
   };
   function params(type, L) {
@@ -571,6 +610,7 @@ window.Core = (function () {
       let fu = P.kSus * du + P.cSus * dvu;
       if (du < -S.comp) fu += 3000 * (du + S.comp) + 60 * dvu;
       if (du > S.ext) fu += 3000 * (du - S.ext) + 60 * dvu;
+      wh.n = Math.max(0, -fu);
       const fx = fl * ca - fu * sa, fy = fl * sa + fu * ca;
       wh.vx += fx / S.MW * dt; wh.vy += fy / S.MW * dt - G * dt;
       v.vx -= fx / S.M * dt; v.vy -= fy / S.M * dt;
@@ -588,7 +628,7 @@ window.Core = (function () {
     }
     const dir = gas ? 1 : brk ? -1 : 0;
     if (dir) { if (!anyOn) v.w += dir * P.air / S.I * dt; else if (hasFuel) v.w += dir * P.torque * P.react / S.I * dt; }
-    v.w *= 1 - 0.4 * dt; v.w = Math.max(-8, Math.min(8, v.w)); v.vx *= 1 - P.drag * dt;
+    v.w *= 1 - 0.4 * dt; v.w = Math.max(-8, Math.min(8, v.w)); v.vx *= 1 - (P.drag + 0.0006 * Math.abs(v.vx)) * dt;
     v.x += v.vx * dt; v.y += v.vy * dt; v.a += v.w * dt;
     for (const wh of v.wh) { wh.x += wh.vx * dt; wh.y += wh.vy * dt; wh.rot += wh.om * dt; }
     let drag = 0;
@@ -609,7 +649,7 @@ window.Core = (function () {
         const vt = wh.vx * c.tx + wh.vy * c.ty, slip = vt - wh.om * S.R;
         wh.slip = slip;
         let j = -slip / (1 / S.MW + S.R * S.R / IW);
-        const cap = P.grip * gm * (S.M / 2 + S.MW) * G * dt * 1.6;
+        const cap = P.grip * gm * (Math.min(wh.n || 0, S.M * G * 0.9) * 0.85 + (S.M / 2) * G * 0.15 + S.MW * G) * dt * 1.6;
         j = Math.max(-cap, Math.min(cap, j));
         wh.vx += j / S.MW * c.tx; wh.vy += j / S.MW * c.ty; wh.om -= j * S.R / IW;
       }
@@ -686,9 +726,10 @@ function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>>
 // ================= Tekst (norsk / engelsk) =================
 const STR = {
   no: {
+    mainMenu: 'Hovedmeny', menuL: 'Meny', garage: 'Garasje', playBig: 'SPILL', trackL: 'Bane', vehL: 'Kjøretøy', playerL: 'Spiller', back: 'Tilbake', reached: 'Du har kjørt', nextGoal: 'Neste mål:', quarter: 'En fjerdedel av veien!', half: 'Halvveis til toppen!', threeQ: 'Tre fjerdedeler – snart på toppen!',
     best: 'Rekord', dragHint: 'Dra for å snu kjøretøyet', tabVeh: 'Kjøretøy', tabTrack: 'Bane', tabPaint: 'Lakk', tabUp: 'Oppgrader', go: 'Kjør!',
-    car: 'Terrengbil', carSub: 'Stødig og sterk, med fire hjul i bakken.', bike: 'Crossmotorsykkel', bikeSub: 'Lett og kvikk, men steiler lett.',
-    racer: 'Veteranracer', racerSub: 'Lav og rask racer i 50-tallsstil. Best på asfalt.',
+    car: 'Terrengbil', carSub: 'Ekte 4x4 med hardtopp, snorkel og lang fjæring. Stødig og sterk.', bike: 'Crossmotorsykkel', bikeSub: 'Lett og kvikk, men steiler lett.',
+    racer: 'Veteranbil', racerSub: 'Klassisk roadster fra 30-tallet med eikehjul. Rask på flatt, men lav og ømfintlig.',
     meadow: 'Grønne enger', meadowSub: 'Gressløype med gjørme, vannpytter, bekker, stokker, dumper og hoppkanter.',
     fjord: 'Fjordvegen', fjordSub: 'Svingete asfaltvei høyt over fjorden, med hårnålssvinger, rekkverk og fossefall.',
     whoPlays: 'Hvem kjører?', pickPlayer: 'Velg spiller', play: 'Spill!', tagChristoffer: 'Blå skjorte', tagFrancin: 'Briller og krøller', tagFinn: 'Dress og briller',
@@ -716,9 +757,10 @@ const STR = {
     }
   },
   en: {
+    mainMenu: 'Main menu', menuL: 'Menu', garage: 'Garage', playBig: 'PLAY', trackL: 'Track', vehL: 'Vehicle', playerL: 'Player', back: 'Back', reached: 'You drove', nextGoal: 'Next goal:', quarter: 'A quarter of the way!', half: 'Halfway to the top!', threeQ: 'Three quarters – almost there!',
     best: 'Best', dragHint: 'Drag to turn the vehicle', tabVeh: 'Vehicle', tabTrack: 'Track', tabPaint: 'Paint', tabUp: 'Upgrade', go: 'Drive!',
     car: 'Off-road car', carSub: 'Steady and strong, with four wheels on the ground.', bike: 'Dirt bike', bikeSub: 'Light and nimble, but wheelies easily.',
-    racer: 'Vintage racer', racerSub: 'Low and fast 1950s-style racer. Best on tarmac.',
+    racer: 'Vintage car', racerSub: 'A classic 1930s roadster with wire wheels. Fast on the flat, but low and delicate.',
     meadow: 'Green Meadows', meadowSub: 'Grass track with mud, puddles, streams, logs, bumps and jumps.',
     fjord: 'Fjord Road', fjordSub: 'Winding tarmac road high above the fjord, with hairpins, guard rails and waterfalls.',
     whoPlays: "Who's driving?", pickPlayer: 'Choose player', play: 'Play!', tagChristoffer: 'Blue shirt', tagFrancin: 'Glasses and curls', tagFinn: 'Suit and glasses',
@@ -1155,7 +1197,7 @@ function normalTex(H, size, str) {
   return toTex(o, size, false);
 }
 const PAL = {
-  grass: [[44, 96, 30], [104, 164, 56], [156, 200, 86]], dirt: [[104, 78, 50], [152, 118, 80], [134, 128, 118]],
+  grass: [[44, 96, 30], [104, 164, 56], [156, 200, 86]], dirt: [[146, 104, 64], [201, 150, 96], [224, 196, 150]],
   mud: [[52, 38, 25], [88, 64, 42], [128, 112, 92]], asph: [[46, 48, 52], [76, 78, 83], [124, 124, 126]],
   grav: [[92, 86, 78], [138, 130, 118], [182, 174, 160]], rock: [[70, 70, 72], [118, 116, 112], [158, 154, 146]], snow: [[200, 211, 226], [234, 240, 248], [252, 253, 255]]
 };
@@ -1627,21 +1669,32 @@ const M_RAIL = std({ color: '#b9c1ca', metalness: 0.85, roughness: 0.32, side: T
 const M_WATER = new THREE.MeshPhysicalMaterial({ color: '#4d8f93', roughness: 0.05, metalness: 0.05, transparent: true, opacity: 0.82, normalScale: new THREE.Vector2(0.22, 0.22) });
 // Bekk med hvitt skum som renner
 const M_CREEK = (() => {
-  const wt = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); wt.needsUpdate = true;
-  const m = new THREE.MeshStandardMaterial({ color: '#6fb7bb', map: wt, roughness: 0.12, metalness: 0.0, transparent: true, opacity: 0.88 });
+  const m = new THREE.MeshPhysicalMaterial({ color: '#2f7f8c', roughness: 0.05, metalness: 0.0, transparent: true, opacity: 1, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 1.3, normalScale: new THREE.Vector2(0.35, 0.35), depthWrite: false });
   m.onBeforeCompile = sh => {
     sh.uniforms.uTime = WIND;
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uTime;\nfloat ch(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\nfloat cn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(ch(i), ch(i+vec2(1,0)), f.x), mix(ch(i+vec2(0,1)), ch(i+vec2(1,1)), f.x), f.y); }')
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aE; varying float vE; varying vec2 vFl;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvE = aE; vFl = uv;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+uniform float uTime; varying float vE; varying vec2 vFl;
+float ch(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float cn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(ch(i), ch(i+vec2(1,0)), f.x), mix(ch(i+vec2(0,1)), ch(i+vec2(1,1)), f.x), f.y); }`)
+      .replace('#include <normal_fragment_maps>', `
+  { vec2 fp = vFl * vec2(2.4, 1.8);
+    float e = 0.12, t1 = uTime * 1.4;
+    float h0 = cn(fp * vec2(1.0, 2.0) + vec2(-t1, 0.0)) + 0.5 * cn(fp * 3.1 + vec2(-t1 * 1.7, t1 * 0.2));
+    float hx = cn((fp + vec2(e, 0.0)) * vec2(1.0, 2.0) + vec2(-t1, 0.0)) + 0.5 * cn((fp + vec2(e, 0.0)) * 3.1 + vec2(-t1 * 1.7, t1 * 0.2));
+    float hy = cn((fp + vec2(0.0, e)) * vec2(1.0, 2.0) + vec2(-t1, 0.0)) + 0.5 * cn((fp + vec2(0.0, e)) * 3.1 + vec2(-t1 * 1.7, t1 * 0.2));
+    vec3 pn = normalize(vec3((h0 - hx) * 0.9, (h0 - hy) * 0.9, 1.0));
+    normal = normalize(normal + (pn.x * vec3(1.0, 0.0, 0.0) + pn.y * vec3(0.0, 0.0, 1.0)) * 0.6); }`)
       .replace('#include <map_fragment>', `
-  vec2 fp = vMapUv * vec2(3.0, 2.2);
-  float f1 = cn(fp * vec2(1.0, 1.6) + vec2(-uTime * 1.6, 0.0)), f2 = cn(fp * vec2(2.3, 3.4) + vec2(-uTime * 2.7, uTime * 0.3)), f3 = cn(fp * 6.0 + vec2(-uTime * 4.0, 0.0));
-  float foam = smoothstep(0.42, 0.75, f1 * 0.55 + f2 * 0.35 + f3 * 0.2);
-  float edge = smoothstep(0.55, 1.0, abs(fract(vMapUv.y * 0.0) - 0.5) * 2.0);
-  diffuseColor.rgb = mix(diffuseColor.rgb * (0.85 + 0.3 * f2), vec3(1.0), foam * 0.92);
-  diffuseColor.a = mix(diffuseColor.a, 1.0, foam);`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = mix(roughnessFactor, 0.6, foam);');
+  float f1 = cn(vFl * vec2(3.0, 4.0) + vec2(-uTime * 1.8, 0.0)), f2 = cn(vFl * vec2(7.0, 9.0) + vec2(-uTime * 3.1, uTime * 0.4));
+  float bank = smoothstep(0.42, 0.62, vE);
+  float foam = smoothstep(0.55, 0.85, f1 * 0.6 + f2 * 0.4) * 0.55 + bank * smoothstep(0.35, 0.7, f2) * 0.8;
+  diffuseColor.rgb = mix(mix(vec3(0.07, 0.28, 0.32), vec3(0.42, 0.56, 0.44), bank * 0.8), vec3(0.95), clamp(foam, 0.0, 1.0));
+  diffuseColor.a = mix(0.86, 0.35, smoothstep(0.35, 0.65, vE)) + foam * 0.5;
+  diffuseColor.a = clamp(diffuseColor.a, 0.0, 1.0) * (1.0 - smoothstep(0.62, 0.72, vE));`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = mix(roughnessFactor, 0.5, clamp(foam, 0.0, 1.0));');
   };
-  m.customProgramCacheKey = () => 'creek-foam';
+  m.customProgramCacheKey = () => 'creek-v2';
   return m;
 })();
 const M_SEA = new THREE.MeshPhysicalMaterial({ color: '#1e4a5a', roughness: 0.05, metalness: 0.05, normalScale: new THREE.Vector2(0.3, 0.3) });
@@ -1811,7 +1864,7 @@ function buildChunk(ci) {
         if (!fj) {
           if (a < 5.0) {
             const rc = 1.6 * C.noise(s * 0.018 + 5), du = Math.abs(u - rc), rut = Math.exp(-((du - 0.95) ** 2) / 0.09) * (0.55 + 0.45 * (C.noise(s * 0.3 + u) * 0.5 + 0.5));
-            md = Math.max(rut * 0.85, smooth(0.5, 0.85, C.noise(s * 0.08 + u * 0.25 + 9) * 0.5 + 0.5) * 0.55 * (0.6 + n2 * 0.5)) + 0.12 * Math.exp(-du * du / 2.5); mm = C.mudW(s, u);
+            md = 0.93 - 0.5 * Math.exp(-((u - rc) ** 2) / 0.3) * (0.55 + 0.45 * n2) - 0.35 * smooth(4.35, 5.0, a) * n + rut * 0.15; mm = C.mudW(s, u);
           }
           else if (a <= 5.6) { md = 0.85; mm = C.mudW(s, u) * 0.6; }
           else { md = smooth(0.62, 0.92, C.noise(s * 0.05 + u * 0.09 + 3) * 0.5 + 0.5) * 0.45; mm = C.mudW(s, u) * 0.8; }
@@ -1904,7 +1957,7 @@ function buildChunk(ci) {
     vlod = () => vegChunk({ s0, r: vr, hy, place, grp, disp, Q, kind: fj ? 'fjord' : 'meadow', wet, compU, uMax: 34,
       skip: fj ? (s, u, y) => y < SEA + 0.6 : (s, u) => inFarm(s, u),
       grassOK: fj ? (s, u) => Math.abs(u) < 5.75 ? 0 : (u < -8.5 && C.noise(s * 0.31 + u * 0.47) < 0.15) ? 0 : 1
-        : (s, u) => { const a = Math.abs(u); if (a >= 4.95 && a <= 5.5) return 0; if (C.mudW(s, u) > 0.28) return 0; if (a < 4.95) return rutAt(s, u) > 0.3 || C.surfAt(s, u) ? 0 : 0.42; return 1; },
+        : (s, u) => { const a = Math.abs(u); if (a >= 4.95 && a <= 5.5) return 0; if (C.mudW(s, u) > 0.28) return 0; if (a < 4.95) return Math.abs(u - 1.6 * C.noise(s * 0.018 + 5)) < 0.4 && !C.surfAt(s, u) && C.noise(s * 0.2) > -0.2 ? 0.32 : 0; return 1; },
       grassK: fj ? 0.55 : 1, flowerK: fj ? 0.4 : 1 });
   }
   // Hinder: stokker, hoppkanter, pytter og bekker
@@ -1922,13 +1975,13 @@ function buildChunk(ci) {
       } else if (f.type === 'creek') {
         const sc = f.s0 + f.L / 2, HS = (f.L + 3) / 2 * 0.86, us = [];
         for (let u = -34; u <= 34.01; u += Math.abs(u) < 7 ? 0.5 : 1.5) us.push(u);
-        const NS = 12, pos = [], uvs = [], idx = [];
+        const NS = 12, pos = [], uvs = [], idx = [], edge = [];
         for (let i = 0; i <= NS; i++) {
           const t = i / NS * 2 - 1, ss = sc + t * HS;
-          for (const u0 of us) { const uu = compU(ss, u0), y = hy(ss, uu) + 0.32 - 0.5 * t * t; trackPos(ss, uu, y, P3); pos.push(P3.x, P3.y, P3.z); uvs.push(u0 / 3, ss / 3); }
+          for (const u0 of us) { const uu = compU(ss, u0), y = hy(sc, compU(sc, u0)) + 0.3; trackPos(ss, uu, y, P3); pos.push(P3.x, P3.y, P3.z); uvs.push(u0 / 3, ss / 3); edge.push(Math.abs(t)); }
         }
         const nu2 = us.length; for (let i = 0; i < NS; i++) for (let j = 0; j < nu2 - 1; j++) { const a = i * nu2 + j, b = a + nu2; idx.push(a, a + 1, b, a + 1, b + 1, b); }
-        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); g.setIndex(idx); g.computeVertexNormals();
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); g.setAttribute('aE', new THREE.Float32BufferAttribute(edge, 1)); g.setIndex(idx); g.computeVertexNormals();
         const w = new THREE.Mesh(g, M_CREEK); w.receiveShadow = true; w.renderOrder = 1; grp.add(w); disp.push(g);
         for (let q = 0; q < 10; q++) { const ss = sc + (r() - 0.5) * (f.L + 4), u = compU(ss, (r() < 0.5 ? -1 : 1) * (5.8 + r() * 10)); rocks.push({ ...place(ss, u, hy(ss, u) - 0.1), s: 0.2 + r() * 0.35, ry: r() * 6, c: pick(ROCK_C) }); }
       }
@@ -1965,7 +2018,6 @@ function buildChunk(ci) {
     inst(Q.veg ? VEG.boulder[1] : DG.rock, Q.veg ? VEG.mat.rock : DM.rock, rocks, true), inst(DG.tuft, tuftMat, tufts, false), inst(DG.flower, tuftMat, flowers, false), inst(fj ? DG.rpost : DG.post, fj ? DM.post : DM.wood, posts, true), inst(DG.rail, DM.wood, rails, true), inst(DG.bale, DM.bale, bales, true), inst(DG.log, DM.log, logs, true)]) {
     if (im) { grp.add(im); disp.push({ dispose: () => im.dispose() }); }
   }
-  for (let k = Math.ceil((s0 - C.STARTX) / 100); C.STARTX + k * 100 < s0 + CH; k++) { if (k >= 1) buildGate(C.STARTX + k * 100, `${k * 100} m`, false, grp, disp); }
   if (s0 <= C.STARTX + 16 && C.STARTX + 16 < s0 + CH) buildGate(C.STARTX + 16, 'START', true, grp, disp);
   const cc = trackPos(s0 + CH / 2, 0, C.prof(s0 + CH / 2), new V3());
   return { grp, disp, lod: null, vegFn: vlod, cx: cc.x, cz: cc.z };
@@ -2684,7 +2736,6 @@ function buildChunkMtn(ci) {
   for (const im of [inst(DGM.gstone, DGM.mat.granite, stones, true), inst(DGM.pole, DGM.mat.pole, poles, true), inst(DGM.poleTop, DGM.mat.poleTop, poles, false), inst(Q.veg ? VEG.boulder[2] : DG.rock, rockMat, rocks, true),
     inst(DGM.sheepW, DGM.mat.wool, sheepL, true), inst(DGM.sheepD, DGM.mat.dark, sheepL, true), inst(DG.trunk, DM.trunk, trunks, true), inst(DG.spruce, DM.leaf, spr, true), inst(DG.birch, DM.leaf, birches, true)]) if (im) { grp.add(im); disp.push({ dispose: () => im.dispose() }); }
   // Skilt med høyde over havet hver 100. meter, mål på toppen
-  for (let q = Math.ceil((sA - C.STARTX) / 100); C.STARTX + q * 100 < sB; q++) { const s = C.STARTX + q * 100; if (q >= 1 && s < MT.S_END - 30) buildGate(s, `${Math.round(MT.BASE + C.prof(s))} moh`, false, grp, disp); }
   if (sA <= C.STARTX + 16 && C.STARTX + 16 < sB) buildGate(C.STARTX + 16, 'START', true, grp, disp);
   if (sA <= MT.S_END - 2 && MT.S_END - 2 < sB) buildGate(MT.S_END - 2, t('summitGate'), true, grp, disp);
   if (sB >= MT.S_END) grp.userData.summit = buildSummit(grp, disp);
@@ -2916,7 +2967,7 @@ function charMats(P, pid) {
 }
 const ARM_UP = [[0, 0.054], [0.25, 0.05], [0.55, 0.046], [1, 0.039]], ARM_LO = [[0, 0.041], [0.3, 0.04], [0.75, 0.032], [1, 0.027]];
 const LEG_UP = [[0, 0.088], [0.3, 0.08], [0.75, 0.064], [1, 0.054]], LEG_LO = [[0, 0.053], [0.3, 0.054], [0.7, 0.042], [1, 0.035]];
-function buildFigure(pid, pose) {
+function buildFigureOld(pid, pose) {
   const P = PLAYERS[pid], M = charMats(P, pid), F = FACE[pid], g = new THREE.Group(), J = {}; for (const k in pose) J[k] = v3(pose[k]);
   const b = F.build, top = P.top, torsoM = top === 'polo' ? M.shirt : M.outer;
   const sleeveM = top === 'blazer' ? M.outer : M.shirt;
@@ -2972,12 +3023,12 @@ function buildFigure(pid, pose) {
 const POSES = {
   stand: { pelvis: [0, 0.97, 0], chest: [0.01, 1.4, 0], head: [0.02, 1.66, 0], shL: [0, 1.42, -0.19], shR: [0, 1.42, 0.19], elL: [-0.02, 1.13, -0.22], elR: [-0.02, 1.13, 0.22], haL: [0.02, 0.865, -0.23], haR: [0.02, 0.865, 0.23],
     hipL: [0, 0.93, -0.09], hipR: [0, 0.93, 0.09], knL: [0.015, 0.51, -0.095], knR: [0.015, 0.51, 0.095], ftL: [0, 0.085, -0.1], ftR: [0, 0.085, 0.1] },
-  car: { pelvis: [-0.42, 0.4, 0.27], chest: [-0.33, 0.82, 0.27], head: [-0.26, 1.07, 0.27], shL: [-0.33, 0.8, 0.08], shR: [-0.33, 0.8, 0.46], elL: [-0.08, 0.62, 0.05], elR: [-0.08, 0.62, 0.5], haL: [0.17, 0.66, 0.15], haR: [0.17, 0.66, 0.39],
-    hipL: [-0.38, 0.38, 0.17], hipR: [-0.38, 0.38, 0.37], knL: [0.08, 0.52, 0.15], knR: [0.08, 0.52, 0.39], ftL: [0.38, 0.28, 0.15], ftR: [0.38, 0.28, 0.39] },
+  car: { pelvis: [-0.42, 0.33, 0.3], chest: [-0.37, 0.7, 0.3], head: [-0.31, 0.93, 0.3], shL: [-0.37, 0.69, 0.11], shR: [-0.37, 0.69, 0.49], elL: [-0.1, 0.5, 0.08], elR: [-0.1, 0.5, 0.52], haL: [0.18, 0.62, 0.17], haR: [0.18, 0.62, 0.43],
+    hipL: [-0.38, 0.31, 0.2], hipR: [-0.38, 0.31, 0.4], knL: [0.08, 0.42, 0.2], knR: [0.08, 0.42, 0.4], ftL: [0.42, 0.12, 0.2], ftR: [0.42, 0.12, 0.4] },
   bike: { pelvis: [-0.27, 0.7, 0], chest: [0.02, 1.02, 0], head: [0.14, 1.25, 0], shL: [0.02, 1.0, -0.19], shR: [0.02, 1.0, 0.19], elL: [0.22, 0.88, -0.29], elR: [0.22, 0.88, 0.29], haL: [0.44, 0.8, -0.34], haR: [0.44, 0.8, 0.34],
     hipL: [-0.25, 0.66, -0.13], hipR: [-0.25, 0.66, 0.13], knL: [0.12, 0.58, -0.23], knR: [0.12, 0.58, 0.23], ftL: [-0.03, 0.12, -0.21], ftR: [-0.03, 0.12, 0.21] },
-  racer: { pelvis: [-0.46, 0.18, 0], chest: [-0.37, 0.52, 0], head: [-0.35, 0.76, 0], shL: [-0.38, 0.5, -0.17], shR: [-0.38, 0.5, 0.17], elL: [-0.15, 0.42, -0.17], elR: [-0.15, 0.42, 0.17], haL: [0.0, 0.47, -0.1], haR: [0.0, 0.47, 0.1],
-    hipL: [-0.44, 0.14, -0.1], hipR: [-0.44, 0.14, 0.1], knL: [0.0, 0.2, -0.1], knR: [0.0, 0.2, 0.1], ftL: [0.4, 0.05, -0.1], ftR: [0.4, 0.05, 0.1] }
+  racer: { pelvis: [-0.6, 0.36, 0.26], chest: [-0.6, 0.75, 0.26], head: [-0.56, 1.0, 0.26], shL: [-0.6, 0.73, 0.07], shR: [-0.6, 0.73, 0.45], elL: [-0.28, 0.6, 0.05], elR: [-0.28, 0.6, 0.47], haL: [0.12, 0.64, 0.14], haR: [0.12, 0.64, 0.38],
+    hipL: [-0.58, 0.34, 0.16], hipR: [-0.58, 0.34, 0.36], knL: [-0.12, 0.44, 0.16], knR: [-0.12, 0.44, 0.36], ftL: [0.3, 0.06, 0.16], ftR: [0.3, 0.06, 0.36] }
 };
 // Setter valgt spiller som sjåfør i alle kjøretøy
 function applyDriver() {
@@ -3024,6 +3075,117 @@ function animateSelect(dt, time) {
 function renderSelect() {
   $('psCards').innerHTML = PIDS.map(pid => { const P = PLAYERS[pid], sv = pid === PLAYER ? save : loadSave(pid);
     return `<button class="pcard${pid === SEL.pick ? ' sel' : ''}" data-pid="${pid}" aria-pressed="${pid === SEL.pick}"><b>${P.name}</b><small>${t(P.tag)}</small><span class="pcoins"><span class="coin"></span>${sv.coins}</span></button>`; }).join('');
+}
+
+// ================= Karikaturfigurer: store hoder, enkle kropper, tydelige kjennetegn =================
+const CARI = {
+  christoffer: { skin: '#f2c4a4', hair: '#a07a4e', shirt: '#3f7fd6', pants: '#2c3444', shoes: '#f4f2ec', top: 'polo', tall: 1.0, slim: 1.0, hairStyle: 'swept', glasses: null },
+  francin: { skin: '#8d5a3c', hair: '#1c1512', shirt: '#b9b6ae', outer: '#1d2a48', pants: '#2a2f3a', shoes: '#3a2e26', top: 'vest', tall: 1.07, slim: 0.86, hairStyle: 'curly', glasses: { col: '#2b1d14', r: 0.06, t: 0.013 }, beard: '#3a2618' },
+  finn: { skin: '#f4cdb2', hair: '#e2c06c', shirt: '#cdbb9e', outer: '#1d2740', pants: '#1f2533', shoes: '#2a221c', top: 'blazer', tall: 1.0, slim: 1.0, hairStyle: 'blond', glasses: { col: '#c9a54e', r: 0.056, t: 0.006 } }
+};
+function cariHead(K, M) {
+  const h = new THREE.Group(), R = 0.2;
+  const sk = new THREE.SphereGeometry(R, 40, 30); sk.scale(1.0, 1.08, 0.96);
+  const skull = mk(sk, M.skin, h); skull.castShadow = true;
+  const sk2 = [];
+  for (const z of [-1, 1]) sk2.push(new THREE.SphereGeometry(0.045, 14, 10).scale(0.6, 1, 0.5).translate(-0.01, -0.01, z * 0.19));
+  sk2.push(new THREE.SphereGeometry(0.036, 16, 12).scale(1.15, 0.95, 1.05).translate(0.2, -0.025, 0));
+  mk(merge(sk2), M.skin, h);
+  // Øyne: blanke ovaler med høylys, bryn og et stort smil
+  const eyes = [], hl = [], brows = [];
+  for (const z of [-1, 1]) {
+    eyes.push(new THREE.SphereGeometry(1, 16, 12).scale(0.016, 0.03, 0.022).translate(0.183, 0.035, z * 0.066));
+    hl.push(new THREE.SphereGeometry(0.0075, 8, 6).translate(0.2, 0.048, z * 0.066 + 0.006));
+    brows.push(tubeAlong([[0.178, 0.085, z * 0.03], [0.188, 0.095, z * 0.065], [0.178, 0.09, z * 0.1]], 0.009, 6));
+  }
+  mk(merge(eyes), M.eye, h, false); mk(merge(hl), M.white, h, false); mk(merge(brows), M.brow, h, false);
+  const sm = new THREE.TorusGeometry(0.06, 0.012, 8, 24, Math.PI * 0.9); sm.rotateZ(Math.PI + Math.PI * 0.05); sm.rotateY(Math.PI / 2); sm.scale(1, 0.85, 1.1); sm.translate(0.178, -0.045, 0);
+  mk(sm, M.mouth, h, false);
+  const teeth = new THREE.SphereGeometry(1, 14, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2); teeth.scale(0.012, 0.028, 0.05); teeth.rotateZ(Math.PI); teeth.translate(0.186, -0.072, 0);
+  mk(teeth, M.white, h, false);
+  const ck = []; for (const z of [-1, 1]) ck.push(new THREE.SphereGeometry(1, 12, 8).scale(0.012, 0.022, 0.035).translate(0.172, -0.035, z * 0.12));
+  mk(merge(ck), M.cheek, h, false);
+  // Hår
+  const hair = [], r = rng(K.hairStyle.length * 77 + 5);
+  if (K.hairStyle === 'curly') {
+    const cap = new THREE.SphereGeometry(R * 1.02, 30, 20, 0, Math.PI * 2, 0, Math.PI * 0.42); cap.scale(1, 1.1, 0.98); cap.translate(-0.012, 0.012, 0); hair.push(cap);
+    for (let i = 0; i < 70; i++) { const th = r() * Math.PI * 2, ph = r() * 1.05; const v = new V3(Math.cos(th) * Math.sin(ph), Math.cos(ph), Math.sin(th) * Math.sin(ph)); if (v.x > 0.55 && v.y < 0.72) continue; const rr = 0.04 + r() * 0.022; hair.push(new THREE.IcosahedronGeometry(rr, 1).translate(v.x * R * 1.03 - 0.01, v.y * R * 1.12 + 0.03, v.z * R * 1.0)); }
+  } else if (K.hairStyle === 'swept') {
+    const cap = new THREE.SphereGeometry(R * 1.03, 30, 20, 0, Math.PI * 2, 0, Math.PI * 0.45); cap.scale(1, 1.08, 1.0); cap.translate(-0.015, 0.008, 0); hair.push(cap);
+    // Sveis: feid opp og til siden
+    for (let i = 0; i < 6; i++) { const t = i / 5, e = new THREE.SphereGeometry(1, 16, 12); e.scale(0.085, 0.05, 0.075); e.rotateX(0.5 - t * 0.4); e.rotateZ(0.35); e.translate(0.12 - t * 0.04, 0.175 + Math.sin(t * Math.PI) * 0.03, -0.1 + t * 0.2); hair.push(e); }
+    for (const z of [-1, 1]) { const sb = new THREE.SphereGeometry(1, 12, 10); sb.scale(0.05, 0.08, 0.03); sb.translate(0.03, 0.02, z * 0.185); hair.push(sb); }
+  } else {
+    const cap = new THREE.SphereGeometry(R * 1.05, 30, 20, 0, Math.PI * 2, 0, Math.PI * 0.5); cap.scale(1.02, 1.1, 1.04); cap.translate(-0.02, 0.0, 0); hair.push(cap);
+    // Lys lugg med sideskill som faller over pannen og ørene
+    for (let i = 0; i < 7; i++) { const t = i / 6, e = new THREE.SphereGeometry(1, 16, 12); e.scale(0.07, 0.055, 0.06); e.rotateZ(-0.5); e.translate(0.15 - Math.abs(t - 0.3) * 0.05, 0.13 - t * 0.03, -0.12 + t * 0.25); hair.push(e); }
+    for (const z of [-1, 1]) { const sd = new THREE.SphereGeometry(1, 14, 10); sd.scale(0.08, 0.1, 0.045); sd.translate(-0.02, 0.06, z * 0.19); hair.push(sd); }
+  }
+  const hm = mk(merge(hair), M.hair, h); hm.castShadow = true;
+  if (K.beard) { const bd = new THREE.SphereGeometry(R * 1.005, 30, 16, -Math.PI * 0.42, Math.PI * 0.84, Math.PI * 0.6, Math.PI * 0.3); bd.rotateY(Math.PI / 2); bd.scale(1, 1.08, 0.96); mk(bd, M.beard, h, false); }
+  if (K.glasses) {
+    const G = K.glasses, gl = [];
+    for (const z of [-1, 1]) {
+      const ring = new THREE.TorusGeometry(G.r, G.t, 8, 28); ring.rotateY(Math.PI / 2); ring.translate(0.212, 0.035, z * 0.068); gl.push(ring);
+      gl.push(tubeAlong([[0.21, 0.05, z * (0.068 + G.r)], [0.15, 0.055, z * 0.19], [0.0, 0.045, z * 0.2]], G.t * 0.8, 5));
+    }
+    gl.push(tubeAlong([[0.215, 0.045, -0.012], [0.222, 0.05, 0], [0.215, 0.045, 0.012]], G.t * 0.8, 5));
+    mk(merge(gl), M.glass, h, false);
+    const ln = []; for (const z of [-1, 1]) { const c = new THREE.CircleGeometry(G.r, 24); c.rotateY(Math.PI / 2); c.translate(0.21, 0.035, z * 0.068); ln.push(c); }
+    const lm = mk(merge(ln), M.lens, h, false); lm.renderOrder = 2;
+  }
+  return h;
+}
+function buildFigure(pid, pose) {
+  const K = CARI[pid], g = new THREE.Group(), J = {}; for (const k in pose) J[k] = v3(pose[k]);
+  const M = {
+    skin: std({ color: K.skin, roughness: 0.62 }), hair: std({ color: K.hair, roughness: 0.7 }), shirt: std({ color: K.shirt, roughness: 0.8 }),
+    outer: K.outer ? std({ color: K.outer, roughness: 0.85 }) : null, pants: std({ color: K.pants, roughness: 0.85 }), shoes: std({ color: K.shoes, roughness: 0.5 }),
+    eye: std({ color: '#191311', roughness: 0.25 }), white: std({ color: '#ffffff', roughness: 0.3 }), brow: std({ color: new THREE.Color(K.hair).multiplyScalar(0.6), roughness: 0.8 }),
+    mouth: std({ color: '#7a2a22', roughness: 0.5 }), cheek: std({ color: new THREE.Color(K.skin).lerp(new THREE.Color('#ff6f6f'), 0.35), roughness: 0.7 }),
+    glass: K.glasses ? std({ color: K.glasses.col, metalness: K.glasses.t < 0.01 ? 0.85 : 0.1, roughness: 0.3 }) : null,
+    lens: new THREE.MeshPhysicalMaterial({ color: '#e8f4ff', transparent: true, opacity: 0.15, roughness: 0.05, depthWrite: false }),
+    beard: K.beard ? std({ color: K.beard, roughness: 0.95, transparent: true, opacity: 0.55 }) : null, button: std({ color: '#f1ede4', roughness: 0.4 })
+  };
+  const sl = K.slim, top = K.top, torsoM = top === 'polo' ? M.shirt : M.outer, sleeveM = top === 'blazer' ? M.outer : M.shirt;
+  // Kraftig, rund overkropp
+  const neck = J.chest.clone().add(new V3(0, 0.06, 0)), tL = J.pelvis.distanceTo(neck);
+  const T = [[-0.08, 0.13, 0.2 * sl], [0.0, 0.135, 0.205 * sl], [0.3, 0.13, 0.2 * sl], [0.6, 0.135, 0.215 * sl], [0.82, 0.125, 0.215 * sl], [0.95, 0.1, 0.17 * sl], [1.02, 0.06, 0.08], [1.05, 0.002, 0.002]];
+  const torso = new THREE.Mesh(loft(T.map(([y, rx, rz]) => [y * tL, rx, rz, 0]), 28), torsoM); torso.userData.L = tL; torso.castShadow = true; g.add(torso); aimSeg(torso, J.pelvis, neck);
+  if (top === 'vest') { const inner = new THREE.Mesh(loft([[0.7, 0.11, 0.16 * sl], [1.0, 0.07, 0.09], [1.06, 0.06, 0.07]].map(([y, rx, rz]) => [y * tL, rx, rz, 0.02]), 20), M.shirt); inner.userData.L = tL; g.add(inner); aimSeg(inner, J.pelvis, neck);
+    const zp = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.46, 0.012), M.button); zp.position.copy(J.pelvis).lerp(neck, 0.5).add(new V3(0.14, 0, 0)); g.add(zp); }
+  if (top === 'polo') {
+    const col = []; for (const z of [-1, 1]) { const c = new THREE.BoxGeometry(0.1, 0.02, 0.09); c.rotateX(z * 0.35); c.rotateZ(-0.3); c.translate(0.07, 0.02, z * 0.06); col.push(c); }
+    const cg = new THREE.Mesh(merge(col), M.shirt); cg.position.copy(neck); g.add(cg);
+    for (let i = 0; i < 2; i++) { const bt = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 6), M.button); bt.position.copy(neck).add(new V3(0.135, -0.08 - i * 0.05, 0)); g.add(bt); }
+  }
+  if (top === 'blazer') {
+    const tn = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.085, 0.09, 18), M.shirt); tn.position.copy(neck).add(new V3(0.005, 0.02, 0)); g.add(tn);
+    const vee = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.3, 3), M.shirt); vee.rotation.z = Math.PI; vee.scale.set(0.14, 1, 1.1); vee.position.copy(J.chest).add(new V3(0.13, -0.04, 0)); g.add(vee);
+    for (const z of [-1, 1]) { const lp = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.26, 0.06), M.outer); lp.position.copy(J.chest).add(new V3(0.138, -0.05, z * 0.06)); lp.rotation.x = z * 0.35; g.add(lp); }
+    const bt = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 6), std({ color: '#0d1220' })); bt.position.copy(J.pelvis).lerp(J.chest, 0.35).add(new V3(0.135, 0, 0)); g.add(bt);
+  }
+  // Armer (tykke, myke) med votteaktige hender
+  const parts = { arms: [] }, aw = 0.058 * (sl > 0.95 ? 1 : 0.92);
+  for (const sd of ['L', 'R']) {
+    const sh = new THREE.Mesh(new THREE.SphereGeometry(aw * 1.25, 14, 10), top === 'vest' ? M.shirt : torsoM); sh.position.copy(J['sh' + sd]); g.add(sh);
+    const shortS = top === 'polo';
+    const up = limb(J['sh' + sd], J['el' + sd], [[0, aw * 1.15], [1, aw]], shortS || top === 'vest' ? M.shirt : sleeveM, g, 1);
+    const lo = limb(J['el' + sd], J['ha' + sd], [[0, aw * 0.95], [1, aw * 0.85]], shortS ? M.skin : sleeveM, g, 1);
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(aw * 1.15, 14, 10), M.skin); hand.scale.set(1.1, 1, 0.85); hand.position.copy(J['ha' + sd]); g.add(hand);
+    parts.arms.push({ sd, up, lo, cuff: null, hand });
+  }
+  // Bein og store sko
+  const hip = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 12), M.pants); hip.scale.set(0.13, 0.1, 0.19 * sl); hip.position.copy(J.pelvis).add(new V3(0, -0.02, 0)); g.add(hip);
+  for (const sd of ['L', 'R']) {
+    limb(J['hip' + sd], J['kn' + sd], [[0, 0.085 * sl], [1, 0.07]], M.pants, g, 1); limb(J['kn' + sd], J['ft' + sd], [[0, 0.07], [1, 0.06]], M.pants, g, 1);
+    const kn = new THREE.Mesh(new THREE.SphereGeometry(0.072, 12, 10), M.pants); kn.position.copy(J['kn' + sd]); g.add(kn);
+    const shoe = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 12), M.shoes); shoe.scale.set(0.15, 0.07, 0.085); shoe.position.copy(J['ft' + sd]).add(new V3(0.06, -0.01, 0)); shoe.castShadow = true; g.add(shoe);
+  }
+  limb(neck.clone().add(new V3(0, -0.03, 0)), J.head.clone().add(new V3(0, -0.05, 0)), [[0, 0.065], [1, 0.06]], M.skin, g, 1);
+  const head = cariHead(K, M); head.position.copy(J.head).add(new V3(0.0, 0.11, 0)); g.add(head);
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  return { g, head, parts, J, M };
 }
 
 
@@ -3648,6 +3810,384 @@ function buildRange(R0, R1, hMax, seed) {
 }
 window.__sky = { CSV, SKYFX };
 
+// ================= Tett gressteppe rundt bilen: tusenvis av malte gresstuster som følger terrenget =================
+const GF = { NU: 80, NS: 176, uMin: -32, du: 0.8, ds: 0.6, data: null, tex: null, mesh: null, mat: null, key: '', b0: 0, b1: -1, P: new V3() };
+const GFU = { uFld: { value: null }, uFP: { value: new THREE.Vector4() }, uFB: { value: new THREE.Vector2() }, uFU: { value: new THREE.Vector4() }, uGFade: { value: new THREE.Vector2(40, 58) } };
+function gfAtlas() {
+  const S = 512, c = document.createElement('canvas'); c.width = c.height = S * 2; const x = c.getContext('2d'), r = rng(4242);
+  const blades = (ox, oy, n, hMin, warm) => {
+    for (let i = 0; i < n; i++) {
+      const t = i / n, bx = ox + S * (0.05 + 0.9 * r()), h = S * (hMin + (1 - hMin) * r()) * 0.98, lean = (r() - 0.5) * S * 0.3, bw = S * (0.009 + 0.012 * r());
+      const tipX = bx + lean, tipY = oy + S - h, L = 0.72 + 0.4 * t + (r() - 0.5) * 0.18, hue = 78 + r() * 22 - warm * 10;
+      const g = x.createLinearGradient(0, oy + S, 0, tipY);
+      g.addColorStop(0, `hsl(${hue + 18},60%,${10 * L}%)`); g.addColorStop(0.35, `hsl(${hue + 8},58%,${26 * L}%)`); g.addColorStop(0.75, `hsl(${hue},62%,${44 * L}%)`); g.addColorStop(1, `hsl(${hue - 12 - warm * 6},70%,${62 * L}%)`);
+      x.fillStyle = g; x.beginPath(); x.moveTo(bx - bw, oy + S); x.quadraticCurveTo(bx - bw * 0.5 + lean * 0.35, oy + S - h * 0.55, tipX, tipY); x.quadraticCurveTo(bx + bw * 0.5 + lean * 0.35, oy + S - h * 0.55, bx + bw, oy + S); x.closePath(); x.fill();
+    }
+  };
+  const flower = (fx, fy, rad, petal, mid) => {
+    x.strokeStyle = 'hsl(95,45%,28%)'; x.lineWidth = 2.5; x.beginPath(); x.moveTo(fx, fy + rad); x.lineTo(fx + (r() - 0.5) * 8, fy + S * 0.5); x.stroke();
+    x.fillStyle = petal; for (let k = 0; k < 9; k++) { const a = k / 9 * 6.28; x.beginPath(); x.ellipse(fx + Math.cos(a) * rad * 0.62, fy + Math.sin(a) * rad * 0.45, rad * 0.5, rad * 0.2, a, 0, 6.28); x.fill(); }
+    x.fillStyle = mid; x.beginPath(); x.arc(fx, fy, rad * 0.3, 0, 6.28); x.fill();
+  };
+  blades(0, 0, 150, 0.35, 0); blades(S, 0, 150, 0.45, 1);
+  blades(0, S, 120, 0.35, 0.3); for (let k = 0; k < 6; k++) flower(S * (0.1 + 0.8 * r()), S + S * (0.2 + 0.4 * r()), 16 + r() * 8, '#fbfaf2', '#f2c331');
+  blades(0, S, 30, 0.2, 0.3);
+  blades(S, S, 120, 0.4, 0.6); for (let k = 0; k < 5; k++) flower(S + S * (0.1 + 0.8 * r()), S + S * (0.15 + 0.4 * r()), 11 + r() * 5, '#f6d22e', '#e0a515');
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.generateMipmaps = true; return t;
+}
+function gfMaterial() {
+  const m = new THREE.MeshStandardMaterial({ map: gfAtlas(), alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.95, metalness: 0, alphaToCoverage: true });
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, GFU); sh.uniforms.uTime = WIND; sh.uniforms.uWindStr = WSTR; sh.uniforms.uSunV = SUNV; sh.uniforms.uDay = DAYU;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
+uniform sampler2D uFld; uniform vec4 uFP; uniform vec2 uFB; uniform vec4 uFU; uniform vec2 uGFade; uniform float uTime; uniform float uWindStr;
+attribute vec3 aP; attribute float aH; varying vec3 vGV;
+vec4 gfT(int cx, int cy){ return texelFetch(uFld, ivec2(clamp(cx, 0, ${GF.NU - 1}), int(mod(float(cy), ${GF.NS.toFixed(1)}))), 0); }
+vec4 gfS(vec2 c){ vec2 i = floor(c), f = c - i; int x0 = int(i.x), y0 = int(i.y);
+  return mix(mix(gfT(x0, y0), gfT(x0 + 1, y0), f.x), mix(gfT(x0, y0 + 1), gfT(x0 + 1, y0 + 1), f.x), f.y); }
+float gfH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float gfN(vec2 p){ vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f); return mix(mix(gfH(i), gfH(i + vec2(1, 0)), u.x), mix(gfH(i + vec2(0, 1)), gfH(i + vec2(1, 1)), u.x), u.y); }`)
+      .replace('#include <uv_vertex>', `#include <uv_vertex>
+{ float vr = aP.z < 0.42 ? 0.0 : aP.z < 0.86 ? 1.0 : aP.z < 0.95 ? 2.0 : 3.0; vMapUv = (vMapUv + vec2(mod(vr, 2.0), floor(vr / 2.0))) * 0.5; }`)
+      .replace('#include <begin_vertex>', `vec3 transformed = vec3(position);
+{
+  float sAbs = uFP.x + mod(aP.x - uFP.x, uFP.y);
+  float vis = step(uFB.x, sAbs) * step(sAbs, uFB.y);
+  vec4 F = gfS(vec2((aP.y - uFU.x) / uFU.y, sAbs / uFP.z));
+  float h1 = fract(aP.z * 13.73), h2 = fract(aP.z * 71.37), h3 = fract(aP.z * 193.1);
+  vis *= step(h1, F.w);
+  float fade = 1.0 - smoothstep(uGFade.x, uGFade.y, distance(cameraPosition.xz, F.xz));
+  float edge = smoothstep(uFB.x, uFB.x + 5.0, sAbs) * (1.0 - smoothstep(uFB.y - 7.0, uFB.y, sAbs));
+  float patchN = gfN(F.xz * 0.07), tall = 0.7 + 0.75 * patchN;
+  float sc = vis * fade * edge * (0.8 + 0.45 * h2);
+  float rot = h3 * 6.2832, cr = cos(rot), sr = sin(rot);
+  transformed.xz = mat2(cr, -sr, sr, cr) * transformed.xz * sc;
+  transformed.y *= sc * tall;
+  float gph = F.x * 0.19 + F.z * 0.13;
+  float gsw = (sin(uTime * 1.9 + gph) + 0.55 * sin(uTime * 3.4 + gph * 1.7) + 0.7 * sin(uTime * 0.65 + gph * 0.27)) * uWindStr;
+  transformed.xz += vec2(0.1, 0.045) * gsw * aH * aH * sc * tall;
+  transformed += F.xyz;
+  vGV = vec3(aH, h2, gfN(F.xz * 0.025));
+}`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGV; uniform vec3 uSunV; uniform float uDay;')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+diffuseColor.rgb *= mix(0.5, 1.06, vGV.x) * (0.88 + 0.22 * vGV.y) * mix(vec3(0.92, 1.0, 0.9), vec3(1.1, 1.06, 0.82), vGV.z);`)
+      .replace('#include <normal_fragment_begin>', NOFLIP).replace('#include <lights_fragment_end>', BACKLIT('0.4'));
+  };
+  m.customProgramCacheKey = () => 'gfield-1';
+  return m;
+}
+function gfGeo(N, Ls, uAbs) {
+  const g = new THREE.InstancedBufferGeometry(), pos = [], uv = [], hh = [], nrm = [], idx = [];
+  for (let q = 0; q < 3; q++) {
+    const a = q * Math.PI / 3 + 0.2, ca = Math.cos(a), sa = Math.sin(a), w = 0.44, h = 0.56, i0 = pos.length / 3;
+    for (const [sx, sy] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { pos.push(ca * w * sx, sy * h - 0.05, sa * w * sx); uv.push((sx + 1) / 2, sy * 0.98 + 0.01); hh.push(sy); nrm.push(0, 1, 0); }
+    idx.push(i0, i0 + 1, i0 + 2, i0, i0 + 2, i0 + 3);
+  }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3)); g.setAttribute('aH', new THREE.Float32BufferAttribute(hh, 1)); g.setIndex(idx);
+  const ap = new Float32Array(N * 3), r = rng(9091);
+  for (let i = 0; i < N; i++) { const side = r() < 0.5 ? -1 : 1; ap[i * 3] = r() * Ls; ap[i * 3 + 1] = side * (5.8 + (uAbs - 5.8) * Math.pow(r(), 1.45)); ap[i * 3 + 2] = r(); }
+  g.setAttribute('aP', new THREE.InstancedBufferAttribute(ap, 3)); g.instanceCount = N;
+  g.boundingSphere = new THREE.Sphere(new V3(), 1e7);
+  return g;
+}
+// Terreng og tetthet for et punkt (s, u) på hver bane
+function gfPoint(s, u, bg, out) {
+  const a = Math.abs(u); let uc = u, y, d = 1;
+  if (save.track === 'mountain') {
+    if (a > 5.6) uc = mtU(s, u);
+    y = mtY(s, uc);
+    if (a < 6.5 || Math.abs(uc - u) > 0.4) d = 0;
+    else { const hgt = C.MT.BASE + y; d *= 1 - smooth(940, 1015, hgt); d *= 1 - smooth(0.6, 0.95, mtSlope(s, uc)); }
+  } else {
+    if (a > 5.6) { uc = compU(s, u); y = C.sideH(s, uc, bg); } else y = C.groundVis(s, u);
+    if (a < 5.85) d = 0;
+    else { if (C.mudW(s, uc) > 0.22) d = 0; if (C.dip(s) < -0.06) d = 0; }
+  }
+  trackPos(s, uc, y, out);
+  if (d > 0 && FARMZ.size) for (const [, zs] of FARMZ) for (const z of zs) if ((z.x - out.x) ** 2 + (z.z - out.z) ** 2 < (z.r * 0.8) ** 2) d = 0;
+  if (d > 0) d *= 0.62 + 0.38 * smooth(-0.5, 0.25, C.noise(s * 0.045 + u * 0.06 + 3.1));
+  return d;
+}
+function gfBakeRow(R) {
+  const s = R * GF.ds, slot = ((R % GF.NS) + GF.NS) % GF.NS, bg = save.track === 'mountain' ? 0 : C.bgH(s), D = GF.data, P = GF.P;
+  for (let j = 0; j < GF.NU; j++) {
+    const u = GF.uMin + j * GF.du, d = gfPoint(s, u, bg, P), k = (slot * GF.NU + j) * 4;
+    D[k] = P.x; D[k + 1] = P.y; D[k + 2] = P.z; D[k + 3] = d;
+  }
+}
+function gfSetup() {
+  const Q = QUAL[save.set.q], N = save.set.q === 'high' ? 22000 : save.set.q === 'mid' ? 10000 : 0;
+  const key = save.set.q + '|' + save.track;
+  if (GF.key === key) return;
+  GF.key = key; GF.b0 = 0; GF.b1 = -1;
+  if (GF.mesh) { scene.remove(GF.mesh); GF.mesh.geometry.dispose(); GF.mesh = null; }
+  if (!N || !Q.veg) return;
+  if (!GF.data) { GF.data = new Float32Array(GF.NU * GF.NS * 4); GF.tex = new THREE.DataTexture(GF.data, GF.NU, GF.NS, THREE.RGBAFormat, THREE.FloatType); GF.tex.magFilter = GF.tex.minFilter = THREE.NearestFilter; GFU.uFld.value = GF.tex; }
+  if (!GF.mat) GF.mat = gfMaterial();
+  const Ls = (GF.NS - 4) * GF.ds;
+  GF.mesh = new THREE.Mesh(gfGeo(N, Ls, -GF.uMin - 1), GF.mat); GF.mesh.frustumCulled = false; GF.mesh.receiveShadow = true; GF.mesh.castShadow = false; scene.add(GF.mesh);
+  GFU.uFU.value.set(GF.uMin, GF.du, GF.NU, 0);
+  GFU.uGFade.value.set(save.set.q === 'high' ? 44 : 30, save.set.q === 'high' ? 62 : 44);
+}
+function gfUpdate(maxRows) {
+  gfSetup(); if (!GF.mesh) return;
+  const vs = veh.x, ds = GF.ds, w0 = Math.floor((vs - 22) / ds), w1 = w0 + GF.NS - 5;
+  if (w0 < GF.b0 - 2 || w0 > GF.b1 + 4 || GF.b1 < GF.b0) { GF.b0 = w0; GF.b1 = w0 - 1; }
+  if (w0 > GF.b0) GF.b0 = w0;
+  let n = 0; const lim = maxRows ?? 14;
+  while (GF.b1 < w1 && n < lim) { GF.b1++; gfBakeRow(GF.b1); n++; }
+  if (n) GF.tex.needsUpdate = true;
+  GFU.uFP.value.set(w0 * ds, (GF.NS - 4) * ds, ds, GF.NS);
+  GFU.uFB.value.set(GF.b0 * ds, (GF.b1 - 1) * ds);
+  GF.mesh.visible = GF.b1 > GF.b0 && state !== 'loading';
+}
+function gfReset() { GF.key = ''; }
+
+// ================= Hovedmeny (tittelskjerm) og mål underveis =================
+function goTitle(first) {
+  state = 'title'; resetInp();
+  veh = C.newVehicle(vtype, C.STARTX); P = C.params(vtype, save.veh[vtype].lv); resetItems();
+  SEL.g.visible = false; for (const k of VEHS) VIS[k].root.visible = k === vtype;
+  show('menu', false); show('hud', false); show('over', false); show('pause', false); show('pselect', false); show('title', true);
+  renderTitle(); if (first) titleCam(camPos, camLook, 0);
+  setTimeout(() => { const b = $('tPlay'); if (b) b.focus(); }, 50);
+}
+function renderTitle() {
+  $('tCoins').textContent = save.coins; $('tTrackName').textContent = t(save.track); $('tVehName').textContent = t(vtype); $('tWhoName').textContent = PLAYERS[PLAYER].name;
+  $('tBest').textContent = `${t('best')}: ${save.veh[vtype].best[save.track]} m`;
+}
+let titleT = 0;
+function titleCam(out, look, dt) {
+  titleT += dt;
+  const side = save.track === 'mountain' ? 1 : -1, port = camera.aspect < 0.9;
+  const s0 = C.STARTX - (port ? 11 : 8.5) + Math.sin(titleT * 0.05) * 1.5, u0 = side * ((port ? 2.6 : 5.2) + Math.sin(titleT * 0.037) * 0.8);
+  trackPos(s0, u0, terrainY(s0, u0) + (port ? 2.4 : 1.9) + Math.sin(titleT * 0.06) * 0.2, out);
+  const s1 = C.STARTX + (port ? 8 : 16);
+  trackPos(s1, side * (port ? -0.3 : -2.2), C.prof(s1) + (port ? 1.2 : 2.1), look);
+}
+$('tPlay').addEventListener('click', () => { audioInit(); startRun(); });
+$('tTrack').addEventListener('click', () => { audioInit(); tick(); tab = 'track'; toMenu(); });
+$('tVeh').addEventListener('click', () => { audioInit(); tick(); tab = 'veh'; toMenu(); });
+$('tWho').addEventListener('click', () => { audioInit(); tick(); show('title', false); goSelect(); });
+$('tSet').addEventListener('click', () => { audioInit(); tick(); openSettings('title'); });
+$('bBack').addEventListener('click', () => { tick(); goTitle(); });
+$('pMain').addEventListener('click', () => { tick(); goTitle(); });
+$('oMain').addEventListener('click', () => { tick(); goTitle(); });
+// ---- Mål: x / 400, x / 1200 … i stedet for avstandsportaler ----
+const GOALS = { meadow: [400, 1200, 2500, 4000, 6000, 8500, 11000, 14000, 18000, 23000, 30000, 40000, 50000] };
+const GL = { i: 0, list: [] };
+function goalList() { if (save.track === 'mountain') { const S = Math.round(C.MT.S_END - C.STARTX); return [Math.round(S * 0.25), Math.round(S * 0.5), Math.round(S * 0.75), S]; } return GOALS.meadow; }
+function resetGoals() { GL.list = goalList(); GL.i = 0; setGoalText(); }
+function setGoalText() { const g = GL.list[GL.i], mt = save.track === 'mountain'; $('hGoal').textContent = g ? ` / ${mt ? GL.list[GL.list.length - 1] : g} m` : ' m'; }
+function updateGoals() {
+  const g = GL.list[GL.i]; if (!g) return;
+  const d = distNow();
+  if (d >= g) {
+    const mt = save.track === 'mountain', last = GL.i === GL.list.length - 1;
+    GL.i++;
+    if (mt && last) return;
+    const bonus = Math.round(g / 20); runCoins += bonus; save.coins += bonus;
+    const nxt = GL.list[GL.i];
+    if (mt) toast(`${[t('quarter'), t('half'), t('threeQ')][GL.i - 1] || ''} +${bonus}`);
+    else toast(`${t('reached')} ${g} m! +${bonus}` + (nxt ? ` · ${t('nextGoal')} ${nxt} m` : ''));
+    blip([523, 659, 784], 0.1, 'triangle', 0.16);
+    for (let k = 0; k < 24; k++) emit(VP.x, VP.y + 1.2, VP.z, (Math.random() - 0.5) * 6, 3 + Math.random() * 4, (Math.random() - 0.5) * 6, 0.07, 1.2, GOLD, 4);
+    setGoalText();
+  }
+}
+
+// ================= Nye kjøretøy: ekte terrengbil og veteranbil fra 30-tallet =================
+function sideShape(pts) { const s = new THREE.Shape(); s.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) s.lineTo(pts[i][0], pts[i][1]); s.closePath(); return s; }
+function glassQuad(a, b, c, d) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, ...c, ...a, ...c, ...d], 3)); g.computeVertexNormals(); return g; }
+// ---------- Terrengbil: kantete 4x4 med hardtopp, snorkel, takstativ og reservehjul ----------
+function buildCar2() {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const W = 0.8;
+  // Karosseri sett fra siden, med hjulbuer
+  const s = new THREE.Shape();
+  s.moveTo(-1.95, -0.2); s.lineTo(-1.95, 0.42); s.quadraticCurveTo(-1.95, 0.48, -1.89, 0.48); s.lineTo(0.56, 0.48); s.lineTo(0.64, 0.53);
+  s.lineTo(1.9, 0.48); s.quadraticCurveTo(2.0, 0.47, 2.0, 0.38); s.lineTo(2.0, -0.1); s.quadraticCurveTo(2.0, -0.2, 1.9, -0.2); s.lineTo(1.79, -0.2);
+  const a0 = Math.asin(0.15 / 0.62);
+  s.absarc(1.2, -0.35, 0.62, a0, Math.PI - a0, false); s.lineTo(-0.56, -0.2); s.absarc(-1.15, -0.35, 0.62, a0, Math.PI - a0, false); s.lineTo(-1.95, -0.2);
+  const shell = new THREE.ExtrudeGeometry(s, { depth: W * 2 - 0.1, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 4, curveSegments: 36 });
+  shell.translate(0, 0, -(W - 0.05));
+  mk(shell, MAT.paint, body);
+  // Hjulbuer med svarte utvidere
+  const flares = [];
+  for (const cx of [-1.15, 1.2]) for (const z of [-W - 0.02, W + 0.02]) {
+    const pts = []; for (let k = 0; k <= 26; k++) { const a = a0 * 0.6 + (Math.PI - a0 * 1.2) * k / 26; pts.push(new V3(cx + Math.cos(a) * 0.66, -0.35 + Math.sin(a) * 0.66, z + Math.sign(z) * 0.05 * Math.sin(a))); }
+    flares.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 52, 0.07, 8, false));
+  }
+  // Steinbeskyttelse, støtfangere og skjermer
+  for (const z of [-1, 1]) flares.push(at(rbox(1.08, 0.1, 0.12, 0.03), 0.02, -0.27, z * (W + 0.04)));
+  flares.push(at(rbox(0.24, 0.2, 1.92, 0.04), 2.08, -0.18), at(rbox(0.2, 0.2, 1.8, 0.04), -2.03, -0.16));
+  flares.push(at(rbox(0.04, 0.38, 0.92, 0.01), 2.02, 0.14));
+  for (const z of [-1, 1]) flares.push(at(rbox(0.03, 0.28, 0.3, 0.02), 1.72, -0.06, z * 0.86), at(rbox(0.03, 0.28, 0.3, 0.02), -1.62, -0.06, z * 0.86));
+  mk(merge(flares), MAT.black, body);
+  // Grill med vertikale spiler, runde lykter og kufanger
+  const chrome = [];
+  for (let k = 0; k < 9; k++) chrome.push(at(new THREE.BoxGeometry(0.03, 0.3, 0.035), 2.035, 0.14, -0.36 + k * 0.09));
+  for (const z of [-1, 1]) { const b = new THREE.TorusGeometry(0.115, 0.02, 10, 28); b.rotateY(Math.PI / 2); b.translate(2.02, 0.25, z * 0.62); chrome.push(b); }
+  for (const z of [-1, 1]) chrome.push(tubeGeo([[2.18, -0.1, z * 0.75], [2.28, 0.15, z * 0.7], [2.26, 0.42, z * 0.55], [2.22, 0.45, 0]].map(p => p), 0.032, 24));
+  chrome.push(tubeGeo([[2.26, 0.42, -0.55], [2.22, 0.45, 0], [2.26, 0.42, 0.55]], 0.032, 20), segGeo([2.18, 0.05, -0.7], [2.18, 0.05, 0.7], 0.03));
+  const exh = new THREE.CylinderGeometry(0.045, 0.045, 0.3, 14); exh.rotateZ(Math.PI / 2); exh.translate(-2.0, -0.28, -0.5); chrome.push(exh);
+  for (const z of [-1, 1]) chrome.push(at(rbox(0.06, 0.03, 0.18, 0.01), 0.15, 0.32, z * (W + 0.05)));
+  mk(merge(chrome), MAT.chrome, body);
+  const lamps = [];
+  for (const z of [-1, 1]) { const l = new THREE.CylinderGeometry(0.1, 0.1, 0.03, 26); l.rotateZ(Math.PI / 2); l.translate(2.03, 0.25, z * 0.62); lamps.push(l); }
+  for (let k = 0; k < 4; k++) { const l = new THREE.CylinderGeometry(0.07, 0.07, 0.05, 20); l.rotateZ(Math.PI / 2); l.translate(0.36, 1.55, -0.45 + k * 0.3); lamps.push(l); }
+  mk(merge(lamps), MAT.lamp, body, false);
+  mk(merge([at(rbox(0.04, 0.12, 0.1, 0.02), 2.02, 0.03, 0.62), at(rbox(0.04, 0.12, 0.1, 0.02), 2.02, 0.03, -0.62)]), std({ color: '#ff9a1f', emissive: '#ff8a00', emissiveIntensity: 0.4 }), body, false);
+  mk(merge([at(rbox(0.04, 0.3, 0.1, 0.02), -1.97, 0.22, 0.72), at(rbox(0.04, 0.3, 0.1, 0.02), -1.97, 0.22, -0.72)]), MAT.tail, body, false);
+  // Hytte: stolper i lakk, tak i mønsterfarge, glass rundt
+  const RY = 1.34, pil = [];
+  const pillars = [[0.62, 0.5, 0.42, RY], [-0.42, 0.48, -0.44, RY], [-1.12, 0.48, -1.12, RY], [-1.88, 0.48, -1.86, RY]];
+  for (const [x0, y0, x1, y1] of pillars) for (const z of [-1, 1]) pil.push(segGeo([x0, y0, z * (W - 0.03)], [x1, y1 - 0.02, z * (W - 0.05)], 0.045, 8));
+  pil.push(segGeo([0.62, 0.5, -(W - 0.03)], [0.62, 0.5, W - 0.03], 0.04), segGeo([-1.9, 0.5, -(W - 0.03)], [-1.9, 0.5, W - 0.03], 0.04));
+  mk(merge(pil), MAT.paint, body);
+  mk(at(rbox(2.5, 0.08, W * 2 + 0.06, 0.035), -0.73, RY), MAT.stripe, body);
+  const gl = [glassQuad([0.6, 0.52, -W + 0.06], [0.6, 0.52, W - 0.06], [0.44, RY - 0.03, W - 0.07], [0.44, RY - 0.03, -W + 0.07]), glassQuad([-1.9, 0.52, W - 0.05], [-1.9, 0.52, -W + 0.05], [-1.88, RY - 0.03, -W + 0.06], [-1.88, RY - 0.03, W - 0.06])];
+  for (const z of [-1, 1]) {
+    const zz = z * (W - 0.04);
+    gl.push(glassQuad([0.58, 0.52, zz], [-0.42, 0.5, zz], [-0.44, RY - 0.03, zz], [0.42, RY - 0.03, zz]));
+    gl.push(glassQuad([-0.46, 0.5, zz], [-1.1, 0.5, zz], [-1.12, RY - 0.03, zz], [-0.46, RY - 0.03, zz]));
+    gl.push(glassQuad([-1.14, 0.5, zz], [-1.86, 0.5, zz], [-1.86, RY - 0.03, zz], [-1.14, RY - 0.03, zz]));
+  }
+  mk(merge(gl), MAT.glass, body, false);
+  // Takstativ med kanner, snorkel, speil, reservehjul, dørhåndtak
+  const dark = [];
+  for (const z of [-1, 1]) dark.push(segGeo([-1.75, RY + 0.12, z * 0.72], [0.3, RY + 0.12, z * 0.72], 0.022));
+  for (let k = 0; k < 5; k++) { const x = -1.7 + k * 0.48; dark.push(segGeo([x, RY + 0.04, -0.72], [x, RY + 0.12, -0.72], 0.018), segGeo([x, RY + 0.04, 0.72], [x, RY + 0.12, 0.72], 0.018), segGeo([x, RY + 0.12, -0.72], [x, RY + 0.12, 0.72], 0.018)); }
+  dark.push(segGeo([0.36, RY + 0.12, -0.6], [0.36, RY + 0.12, 0.6], 0.03));
+  // Snorkel på høyre side
+  dark.push(tubeGeo([[1.25, 0.5, -W - 0.06], [0.75, 0.56, -W - 0.06], [0.58, 0.8, -W - 0.06], [0.46, RY + 0.1, -W - 0.04]], 0.045, 24));
+  dark.push(at(rbox(0.16, 0.12, 0.12, 0.04), 0.48, RY + 0.16, -W - 0.04));
+  for (const z of [-1, 1]) dark.push(segGeo([0.58, 0.62, z * (W + 0.0)], [0.66, 0.72, z * (W + 0.18)], 0.015), at(rbox(0.05, 0.14, 0.2, 0.03), 0.67, 0.76, z * (W + 0.24)));
+  dark.push(at(rbox(0.2, 0.06, 1.4, 0.02), 0.6, 0.55)); // dashbord-kant
+  mk(merge(dark), MAT.dark, body);
+  const cans = [];
+  for (const z of [-0.35, 0.35]) cans.push(at(rbox(0.44, 0.3, 0.16, 0.04), -1.25, RY + 0.27, z));
+  mk(merge(cans), std({ color: '#3f5a2a', roughness: 0.6 }), body);
+  mk(at(rbox(0.5, 0.18, 0.5, 0.04), -0.45, RY + 0.21, 0), std({ color: '#5a4a35', roughness: 0.9 }), body);
+  const spare = new THREE.Group(); spare.position.set(-2.12, 0.42, 0); spare.rotation.y = Math.PI / 2; body.add(spare);
+  { mk(tireGeo(0.44, 0.3, 0.27, 20, 0.44), MAT.rubber, spare); const rimG = new THREE.CylinderGeometry(0.27, 0.27, 0.22, 24); rimG.rotateX(Math.PI / 2); mk(rimG, MAT.rim, spare); const cv = new THREE.CylinderGeometry(0.2, 0.2, 0.05, 24); cv.rotateX(Math.PI / 2); cv.translate(0, 0, -0.14); mk(cv, MAT.stripe, spare, false); }
+  // Interiør: seter og ratt
+  const seats = [];
+  for (const z of [0.3, -0.32]) { seats.push(at(rbox(0.46, 0.12, 0.44, 0.05), -0.42, 0.18, z), at(rbox(0.12, 0.62, 0.44, 0.05), -0.66, 0.48, z, 0.12)); }
+  const sw = new THREE.TorusGeometry(0.17, 0.022, 8, 28); sw.rotateY(Math.PI / 2); sw.rotateZ(Math.atan2(-0.3, 0.2)); sw.translate(0.22, 0.6, 0.3); seats.push(sw);
+  mk(merge(seats), MAT.seat, body);
+  // Startnummer på dørene
+  for (const z of [1, -1]) { const p = new THREE.PlaneGeometry(0.38, 0.38); if (z < 0) p.rotateY(Math.PI); p.translate(0.05, 0.14, z * (W + 0.006)); mk(p, DECAL.car.mat, body, false); }
+  // Antenne med vimpel
+  const flagG = new THREE.Group(); flagG.position.set(-1.8, 2.25, -0.72); body.add(flagG);
+  mk(segGeo([-1.8, 0.5, -0.74], [-1.8, 2.26, -0.72], 0.01, 6), MAT.dark, body);
+  const fl = new THREE.BufferGeometry(); fl.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, -0.38, -0.09, 0, 0, -0.2, 0], 3)); fl.computeVertexNormals();
+  const flag = mk(fl, MAT.stripe.clone(), flagG, false); flag.material.side = THREE.DoubleSide; MAT.flag = flag.material;
+  // Hjul og hjuloppheng (dynamiske)
+  const wheels = [[carWheel(false), carWheel(true)], [carWheel(false), carWheel(true)]];
+  wheels.flat().forEach(w => { if (w.far) w.hub.rotation.y = Math.PI; root.add(w.hub); });
+  const springG = new THREE.TubeGeometry(new Helix(0.075, 8), 140, 0.015, 6, false), damperG = unitCyl(0.032), armG = unitBox(0.08, 0.08), axleG = unitCyl(0.06);
+  const susp = [];
+  for (let i = 0; i < 2; i++) for (const sd of [1, -1]) susp.push({ i, sd, spring: mk(springG, MAT.spring, root), damper: mk(damperG, MAT.dark, root), arm: mk(armG, MAT.dark, root) });
+  const axles = [mk(axleG, MAT.dark, root), mk(axleG, MAT.dark, root)];
+  const diffs = [mk(new THREE.SphereGeometry(0.15, 16, 12), MAT.dark, root), mk(new THREE.SphereGeometry(0.15, 16, 12), MAT.dark, root)];
+  body.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  return { type: 'car', root, body, wheels, susp, axles, diffs, flagG, wz: 0.98 };
+}
+// ---------- Veteranbil: 30-talls roadster med frittstående skjermer, stigtrinn og eikehjul ----------
+function vintageWheel(far) {
+  if (!GEO.vtTire) {
+    const R = 0.4, w = 0.15;
+    const prof = [[0.3, -w * 0.45], [R - 0.05, -w * 0.5], [R - 0.01, -w * 0.38], [R, -w * 0.15], [R, w * 0.15], [R - 0.01, w * 0.38], [R - 0.05, w * 0.5], [0.3, w * 0.45]];
+    const t = new THREE.LatheGeometry(prof.map(([a, b]) => new V2(a, b)), 48); t.rotateX(Math.PI / 2); GEO.vtTire = t;
+    const ww = new THREE.RingGeometry(0.305, 0.355, 48); ww.translate(0, 0, w * 0.5 + 0.003); GEO.vtWhite = ww;
+    const rim = new THREE.TorusGeometry(0.29, 0.018, 8, 48); GEO.vtRim = rim;
+    const sp = []; for (let k = 0; k < 36; k++) { const a = k / 36 * Math.PI * 2, sd = k % 2 ? 1 : -1; sp.push(segGeo([Math.cos(a) * 0.05, Math.sin(a) * 0.05, sd * 0.05], [Math.cos(a + 0.15 * sd) * 0.285, Math.sin(a + 0.15 * sd) * 0.285, 0], 0.005, 4)); }
+    GEO.vtSpokes = merge(sp);
+    const hb = new THREE.CylinderGeometry(0.06, 0.075, 0.12, 20); hb.rotateX(Math.PI / 2); hb.translate(0, 0, 0.04); GEO.vtHub = hb;
+  }
+  const hub = new THREE.Group(), spin = new THREE.Group(); hub.add(spin);
+  mk(GEO.vtTire, MAT.rubber, spin); mk(GEO.vtWhite, MAT.white2 || (MAT.white2 = std({ color: '#f3f0e6', roughness: 0.7, side: THREE.DoubleSide })), spin, false);
+  mk(GEO.vtRim, MAT.chrome, spin, false); mk(GEO.vtSpokes, MAT.chrome, spin, false); mk(GEO.vtHub, MAT.chrome, spin, false);
+  return { hub, spin, far };
+}
+function fenderGeo(cx, cy, r0, a0, a1, width, zc) {
+  const sh = new THREE.Shape(); sh.absarc(0, 0, r0 + 0.035, a0, a1, false); sh.absarc(0, 0, r0, a1, a0, true); sh.closePath();
+  const g = new THREE.ExtrudeGeometry(sh, { depth: width, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.02, bevelSegments: 3, curveSegments: 40 });
+  g.translate(cx, cy, zc - width / 2); return g;
+}
+function buildVintage() {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const FB = std({ color: '#141518', roughness: 0.25, metalness: 0.3 });
+  // Ramme, stigtrinn og skjermer (svarte)
+  const blk = [at(rbox(3.4, 0.08, 0.9, 0.02), 0.0, -0.08)];
+  for (const z of [-1, 1]) {
+    blk.push(at(rbox(1.25, 0.04, 0.26, 0.015), -0.05, -0.18, z * 0.72));
+    blk.push(fenderGeo(1.15, -0.12, 0.46, 0.15, 2.7, 0.27, z * 0.71));
+    blk.push(fenderGeo(-1.2, -0.12, 0.46, 0.35, 3.0, 0.27, z * 0.71));
+    // Overgang fra skjerm ned til stigtrinnet
+    blk.push(tubeGeo([[0.62, -0.17, z * 0.71], [0.55, -0.18, z * 0.72]], 0.02, 4));
+  }
+  mk(merge(blk), FB, body);
+  // Motorpanser: avrundet, smalt, med kjølespjeld
+  const hood = loft([[0, 0.22, 0.36], [0.5, 0.235, 0.36], [1.0, 0.24, 0.34]].map(([y, rx, rz]) => [y, rx, rz]), 28);
+  hood.rotateZ(-Math.PI / 2); hood.translate(0.55, 0.3, 0); hood.scale(1, 1, 1);
+  const hm = new THREE.Mesh(hood, MAT.paint); body.add(hm); hm.castShadow = true;
+  // Karosseri: cockpit og avrundet bakparti
+  const tub = new THREE.Shape(); tub.moveTo(0.58, -0.04); tub.lineTo(0.58, 0.56); tub.lineTo(0.26, 0.6); tub.quadraticCurveTo(0.18, 0.6, 0.18, 0.5); tub.lineTo(0.18, 0.12); tub.lineTo(-1.02, 0.12); tub.lineTo(-1.02, 0.5); tub.quadraticCurveTo(-1.3, 0.62, -1.55, 0.52);
+  tub.quadraticCurveTo(-1.95, 0.38, -1.95, 0.12); tub.quadraticCurveTo(-1.95, -0.04, -1.75, -0.04); tub.closePath();
+  const tubG = new THREE.ExtrudeGeometry(tub, { depth: 1.12, bevelEnabled: true, bevelThickness: 0.07, bevelSize: 0.06, bevelSegments: 5, curveSegments: 24 }); tubG.translate(0, 0, -0.56);
+  mk(tubG, MAT.paint, body);
+  // Lave dører på hver side av cockpiten
+  const door = new THREE.Shape(); door.moveTo(0.2, 0.1); door.lineTo(0.2, 0.52); door.quadraticCurveTo(-0.4, 0.4, -1.04, 0.5); door.lineTo(-1.04, 0.1); door.closePath();
+  for (const z of [-1, 1]) { const dg = new THREE.ExtrudeGeometry(door, { depth: 0.06, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 3, curveSegments: 16 }); dg.translate(0, 0, z * 0.56 - 0.03); mk(dg, MAT.paint, body); }
+  // Kjølergrill i krom med vertikale spiler, lykter på bøyle, støtfangere
+  const ch = [at(rbox(0.12, 0.72, 0.56, 0.05), 1.6, 0.26)];
+  const grill = []; for (let k = 0; k < 11; k++) grill.push(at(new THREE.BoxGeometry(0.02, 0.58, 0.018), 1.665, 0.25, -0.2 + k * 0.04));
+  for (const z of [-1, 1]) { const b = new THREE.SphereGeometry(0.15, 20, 14, 0, Math.PI * 2, 0, Math.PI / 2); b.rotateZ(-Math.PI / 2); b.translate(1.6, 0.5, z * 0.48); ch.push(b); ch.push(segGeo([1.55, 0.5, z * 0.48], [1.55, 0.5, 0], 0.016)); }
+  ch.push(segGeo([1.95, -0.12, -0.75], [1.95, -0.12, 0.75], 0.035), segGeo([-2.0, -0.08, -0.7], [-2.0, -0.08, 0.7], 0.035));
+  for (const z of [-1, 1]) ch.push(segGeo([1.95, -0.12, z * 0.5], [1.7, -0.1, z * 0.4], 0.02), segGeo([-2.0, -0.08, z * 0.5], [-1.85, -0.05, z * 0.4], 0.02));
+  ch.push(at(new THREE.SphereGeometry(0.035, 10, 8), 1.6, 0.66), segGeo([1.6, 0.66, 0], [1.66, 0.74, 0], 0.012));
+  // Frontrute-ramme
+  for (const z of [-1, 1]) ch.push(segGeo([0.48, 0.58, z * 0.52], [0.44, 1.02, z * 0.52], 0.018));
+  ch.push(segGeo([0.44, 1.02, -0.52], [0.44, 1.02, 0.52], 0.018), segGeo([0.48, 0.58, -0.52], [0.48, 0.58, 0.52], 0.018));
+  // Eksosrør og sidespeil
+  ch.push(segGeo([0.3, -0.16, -0.62], [-1.6, -0.16, -0.62], 0.03), segGeo([0.55, 0.62, 0.56], [0.6, 0.74, 0.64], 0.01));
+  mk(merge(ch), MAT.chrome, body); mk(merge(grill), MAT.dark, body);
+  const lamps = []; for (const z of [-1, 1]) { const l = new THREE.CircleGeometry(0.13, 24); l.rotateY(Math.PI / 2); l.translate(1.605, 0.5, z * 0.48); lamps.push(l); }
+  mk(merge(lamps), MAT.lamp, body, false);
+  mk(merge([at(new THREE.SphereGeometry(0.05, 12, 10), -1.96, 0.3, 0.42), at(new THREE.SphereGeometry(0.05, 12, 10), -1.96, 0.3, -0.42)]), MAT.tail, body, false);
+  mk(glassQuad([0.47, 0.6, -0.5], [0.47, 0.6, 0.5], [0.44, 1.0, 0.5], [0.44, 1.0, -0.5]), MAT.glass, body, false);
+  // Panserlister og kjølespjeld
+  const lv = []; for (const z of [-1, 1]) for (let k = 0; k < 7; k++) lv.push(at(new THREE.BoxGeometry(0.03, 0.14, 0.012), 1.25 - k * 0.07, 0.3, z * 0.365));
+  mk(merge(lv), MAT.dark, body);
+  // Skinnseter, sammenslått kalesje, ratt
+  const leather = std({ color: '#7a3e22', roughness: 0.6 });
+  mk(merge([at(rbox(0.5, 0.16, 1.0, 0.07), -0.62, 0.2), at(rbox(0.16, 0.5, 1.0, 0.07), -0.86, 0.45, 0, 0.18)]), leather, body);
+  const top = new THREE.CylinderGeometry(0.13, 0.13, 1.08, 16); top.rotateX(Math.PI / 2); top.scale(1.4, 1, 1); top.translate(-1.2, 0.62, 0);
+  mk(top, std({ color: '#d9cdae', roughness: 0.9 }), body);
+  const sw = new THREE.TorusGeometry(0.2, 0.015, 8, 30); sw.rotateY(Math.PI / 2); sw.rotateZ(-0.6); sw.translate(0.18, 0.58, 0.26);
+  mk(merge([sw, segGeo([0.18, 0.58, 0.26], [0.45, 0.3, 0.26], 0.018), at(rbox(0.06, 0.3, 1.1, 0.02), 0.45, 0.42)]), FB, body);
+  // Reservehjul bak
+  const spare = new THREE.Group(); spare.position.set(-2.03, 0.28, 0); spare.rotation.y = Math.PI / 2; body.add(spare);
+  { const w = vintageWheel(false); spare.add(w.hub); }
+  // Startnummer på sidene
+  for (const z of [1, -1]) { const p = new THREE.PlaneGeometry(0.32, 0.32); if (z < 0) p.rotateY(Math.PI); p.translate(-1.3, 0.26, z * 0.625); mk(p, DECAL.racer.mat, body, false); }
+  // Skjerf som vaier
+  const scarfG = new THREE.Group(); scarfG.position.set(-0.6, 0.95, 0.38); body.add(scarfG);
+  const sc = new THREE.BufferGeometry(); sc.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, -0.5, -0.05, 0.02, -0.48, -0.14, 0.03, 0, 0, 0, -0.48, -0.14, 0.03, 0, -0.08, 0], 3)); sc.computeVertexNormals();
+  const scarf = mk(sc, MAT.stripe.clone(), scarfG, false); scarf.material.side = THREE.DoubleSide; MAT.scarf = scarf.material;
+  // Hjul (dynamiske)
+  const wheels = [[vintageWheel(false), vintageWheel(true)], [vintageWheel(false), vintageWheel(true)]];
+  wheels.flat().forEach(w => { if (w.far) w.hub.rotation.y = Math.PI; root.add(w.hub); });
+  const arms = [];
+  for (let i = 0; i < 2; i++) for (const sd of [1, -1]) arms.push({ i, sd, up: 0.02, m: mk(unitBox(0.05, 0.05), FB, root) });
+  body.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  return { type: 'racer', root, body, wheels, arms, scarfG, wz: 0.71 };
+}
+
 
 // ================= Mynter og drivstoff =================
 const itemsG = new THREE.Group(); scene.add(itemsG);
@@ -3868,9 +4408,9 @@ const inp = { gas: false, brake: false, left: false, right: false };
 const steerIn = () => (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
 const VIS = {};
 const PATG = {
-  car: { uHalfZ: 0.7, uFront: 1.97, uBack: -1.82, uBand: 0.12, uYMin: -0.3, uYMax: 0.46, uRaceY: 0.25, uGTop: 0.08, uGBot: -0.42 },
+  car: { uHalfZ: 0.84, uFront: 2.02, uBack: -1.96, uBand: 0.16, uYMin: -0.22, uYMax: 0.53, uRaceY: 0.44, uGTop: 0.12, uGBot: -0.25 },
   bike: { uHalfZ: 0.21, uFront: 0.56, uBack: -1.3, uBand: 0.4, uYMin: 0.2, uYMax: 0.62, uRaceY: 0.45, uGTop: 0.5, uGBot: 0.0 },
-  racer: { uHalfZ: 0.36, uFront: 1.98, uBack: -1.97, uBand: 0.02, uYMin: -0.33, uYMax: 0.36, uRaceY: 0.12, uGTop: 0.0, uGBot: -0.34 }
+  racer: { uHalfZ: 0.6, uFront: 1.6, uBack: -1.98, uBand: 0.3, uYMin: -0.05, uYMax: 0.6, uRaceY: 0.5, uGTop: 0.15, uGBot: -0.06 }
 };
 function applyPaint() {
   const p = save.veh[vtype].paint, u = MAT.paint.userData.u;
@@ -3917,29 +4457,39 @@ function syncVehicle(time, dt = 1 / 60) {
   const V = VIS[vtype];
   trackPos(veh.x, veh.u, veh.y, VP); V.root.position.copy(VP);
   const yaw = C.heading(veh.x) + veh.psi;
-  const want = vtype === 'bike' ? clamp(Math.atan(veh.vx * veh.yaw / 9.8) * 0.9, -0.6, 0.6) : clamp(-0.03 * veh.vx * veh.yaw, -0.08, 0.08);
+  const want = vtype === 'bike' ? clamp(Math.atan(veh.vx * veh.yaw / 9.8) * 0.9, -0.6, 0.6) : 0;
   roll += (want - roll) * Math.min(1, dt * 8);
   V.root.rotation.set(roll, -yaw, veh.a, 'YZX');
   if (vtype === 'car' || vtype === 'racer') {
-    const S = C.SPECS[vtype], wz = vtype === 'car' ? 0.95 : 0.78;
+    const S = C.SPECS[vtype], wz = V.wz || 0.95, steerA = veh.steer * 0.5 / (1 + Math.abs(veh.vx) / 16);
+    let rl = 0;
     for (let i = 0; i < 2; i++) {
-      const wh = veh.wh[i], L = wheelLocal(wh, tD);
+      const wh = veh.wh[i], L = wheelLocal(wh, tD), sw = veh.x + L.x, g0 = C.groundVis(sw, veh.u);
       for (const w of V.wheels[i]) {
-        w.hub.position.set(L.x, L.y, w.far ? -wz : wz);
-        if (w.far) { w.hub.rotation.set(0, Math.PI, 0); w.spin.rotation.z = wh.rot + veh.a; } else { w.hub.rotation.set(0, 0, 0); w.spin.rotation.z = -wh.rot - veh.a; }
+        const sd = w.far ? -1 : 1, gs = C.groundVis(sw, veh.u + sd * wz * Math.cos(veh.psi)) - g0, off = wh.on ? clamp(gs, -0.22, 0.22) : 0;
+        w.off = (w.off || 0) + (off - (w.off || 0)) * Math.min(1, dt * 14);
+        w.hub.position.set(L.x, L.y + w.off, sd * wz);
+        const st = i === 1 ? steerA : 0;
+        if (w.far) { w.hub.rotation.set(0, Math.PI + st, 0); w.spin.rotation.z = wh.rot + veh.a; } else { w.hub.rotation.set(0, st, 0); w.spin.rotation.z = -wh.rot - veh.a; }
+        rl += sd * w.off;
       }
-      if (V.axles) { V.axles[i].position.set(L.x, L.y, -0.86); V.axles[i].rotation.set(Math.PI / 2, 0, 0); V.axles[i].scale.set(1, 1.72, 1); }
+      if (V.axles) { V.axles[i].position.set(L.x, L.y + (V.wheels[i][0].off + V.wheels[i][1].off) / 2, -wz + 0.1); V.axles[i].rotation.set(Math.PI / 2, 0, Math.atan2(V.wheels[i][0].off - V.wheels[i][1].off, 2 * wz)); V.axles[i].scale.set(1, 2 * wz - 0.2, 1); }
+      if (V.diffs) V.diffs[i].position.set(L.x, L.y + (V.wheels[i][0].off + V.wheels[i][1].off) / 2, 0);
     }
+    // Karosseriet krenger litt med terrenget og i svingene
+    const bodyRoll = clamp(Math.atan2(rl / 2, 2 * wz) * 0.7 - (vtype === 'car' ? 0.05 : 0.03) * veh.vx * veh.yaw, -0.18, 0.18);
+    V.bodyRoll = (V.bodyRoll || 0) + (bodyRoll - (V.bodyRoll || 0)) * Math.min(1, dt * 6);
+    V.body.rotation.x = V.bodyRoll;
     if (vtype === 'car') {
       for (const s of V.susp) {
-        const ax = S.anch[s.i][0], L = wheelLocal(veh.wh[s.i], tD);
-        tA.set(ax, 0.06, s.sd * 0.6); tB.set(L.x, L.y, s.sd * 0.84);
+        const ax = S.anch[s.i][0], L = wheelLocal(veh.wh[s.i], tD), wo = V.wheels[s.i][s.sd > 0 ? 0 : 1].off || 0;
+        tA.set(ax, 0.08, s.sd * 0.62); tB.set(L.x, L.y + wo, s.sd * 0.8);
         placeSeg(s.spring, tB, tA); placeSeg(s.damper, tB, tA);
         tC.set(ax - Math.sign(ax) * 0.55, -0.35, s.sd * 0.45); placeSeg(s.arm, tC, tB);
       }
       V.flagG.rotation.y = Math.sin(time * 9) * 0.25 + clamp(-veh.vx * 0.03, -0.5, 0.5);
     } else {
-      for (const a of V.arms) { const ax = S.anch[a.i][0], L = wheelLocal(veh.wh[a.i], tD); tA.set(ax - Math.sign(ax) * 0.1, a.up, a.sd * 0.27); tB.set(L.x, L.y + a.up * 0.5, a.sd * 0.68); placeSeg(a.m, tA, tB); }
+      for (const a of V.arms) { const ax = S.anch[a.i][0], L = wheelLocal(veh.wh[a.i], tD), wo = V.wheels[a.i][a.sd > 0 ? 0 : 1].off || 0; tA.set(ax - Math.sign(ax) * 0.1, -0.06, a.sd * 0.38); tB.set(L.x, L.y + wo, a.sd * 0.62); placeSeg(a.m, tA, tB); }
       V.scarfG.rotation.y = Math.sin(time * 11) * 0.3 + 0.2; V.scarfG.rotation.z = clamp(veh.vx * 0.02, 0, 0.5) * -1 + Math.sin(time * 7) * 0.1;
     }
   } else {
@@ -4018,7 +4568,9 @@ function updateCamera(dt) {
   const W = innerWidth, H = innerHeight, tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
   trackPos(veh.x, veh.u, veh.y, VP);
   const h0 = C.heading(veh.x), hv = h0 + veh.psi;
-  if (state === 'select') {
+  if (state === 'title') {
+    titleCam(tA, tB, dt); camPos.lerp(tA, 1 - Math.exp(-dt * 3)); camLook.lerp(tB, 1 - Math.exp(-dt * 3)); camYaw = C.heading(veh.x);
+  } else if (state === 'select') {
     selectCam(tA, tB); camPos.lerp(tA, 1 - Math.exp(-dt * 4)); camLook.lerp(tB, 1 - Math.exp(-dt * 5)); camYaw = C.heading(veh.x);
   } else if (state === 'menu' || state === 'loading') {
     if (!orbitDrag) { orbitIdle += dt; if (orbitIdle > 2) orbitA += dt * 0.12; }
@@ -4265,7 +4817,7 @@ function renderSettings() {
   $('fps').classList.toggle('hidden', !save.set.fps);
 }
 function openSettings(from) { settingsFrom = from; $('sConfirm').classList.add('hidden'); renderSettings(); $('settings').classList.remove('hidden'); if (from === 'pause') $('pause').classList.add('hidden'); $('sDone').focus(); }
-function closeSettings() { $('settings').classList.add('hidden'); if (settingsFrom === 'pause') $('pause').classList.remove('hidden'); }
+function closeSettings() { $('settings').classList.add('hidden'); if (settingsFrom === 'pause') $('pause').classList.remove('hidden'); if (state === 'title') renderTitle(); }
 $('bSettings').addEventListener('click', () => { audioInit(); tick(); openSettings('menu'); });
 $('sDone').addEventListener('click', () => { tick(); closeSettings(); });
 $('settings').addEventListener('click', e => { if (e.target.id === 'settings') closeSettings(); });
@@ -4300,6 +4852,7 @@ function startRun() {
   $('hint').textContent = t(coarse ? 'hintTouch' : 'hintKeys'); $('hint').style.opacity = 1; camYaw = C.heading(veh.x);
   $('hBest').textContent = `${t('best')} ${save.veh[vtype].best[save.track]} m`;
   $('hCoins').textContent = '0';
+  resetGoals(); show('title', false);
   blip([392, 523], 0.1, 'triangle', 0.14);
 }
 const distNow = () => Math.max(0, Math.floor(veh.x - C.STARTX));
@@ -4335,7 +4888,7 @@ function switchPlayer(pid) {
 function leaveSelect() {
   if (SEL.pick !== PLAYER) switchPlayer(SEL.pick);
   SEL.g.visible = false; show('pselect', false); for (const k of VEHS) VIS[k].root.visible = k === vtype;
-  blip([392, 523, 659], 0.09, 'triangle', 0.14); toMenu();
+  blip([392, 523, 659], 0.09, 'triangle', 0.14); goTitle();
 }
 $('psCards').addEventListener('click', e => { const b = e.target.closest('[data-pid]'); if (!b) return; audioInit(); SEL.pick = b.dataset.pid; renderSelect(); tick(); const c = document.querySelector('.pcard.sel'); if (c) c.focus(); });
 $('psCards').addEventListener('dblclick', e => { if (e.target.closest('[data-pid]')) leaveSelect(); });
@@ -4350,7 +4903,7 @@ function toMenu() {
   state = 'menu';
   veh = C.newVehicle(vtype, C.STARTX); P = C.params(vtype, save.veh[vtype].lv);
   resetItems(); resetInp();
-  show('hud', false); show('over', false); show('pause', false); show('pselect', false); show('menu', true);
+  show('hud', false); show('over', false); show('pause', false); show('pselect', false); show('title', false); show('menu', true);
   renderMenu(); layout = menuLayout(); requestAnimationFrame(() => { layout = menuLayout(); });
 }
 function pauseGame() { if (state !== 'play') return; state = 'paused'; resetInp(); show('pause', true); $('pResume').focus(); }
@@ -4384,7 +4937,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyC' && (state === 'play' || state === 'paused')) cycleCam();
   if (e.code === 'Escape' || e.code === 'KeyP') {
     if (!$('settings').classList.contains('hidden')) closeSettings();
-    else if (state === 'play') pauseGame(); else if (state === 'paused') resumeGame();
+    else if (state === 'play') pauseGame(); else if (state === 'paused') resumeGame(); else if (state === 'menu' || state === 'select') { if (state === 'select') leaveSelect(); else goTitle(); }
   }
 });
 addEventListener('keyup', e => { const k = KEYS[e.code]; if (k) inp[k] = false; });
@@ -4468,6 +5021,8 @@ function update(dt, time) {
   updateAnimals(dt);
   updateSkyFx(dt);
   if (typeof updateAmbient === 'function') updateAmbient(dt, time);
+  gfUpdate();
+  if (state === 'play') updateGoals();
   updateParticles(dt);
   WIND.value = time;
   const wt = TEX.water || null; if (wt) { wt.offset.x = time * 0.02; wt.offset.y = time * 0.015; }
@@ -4532,14 +5087,14 @@ function frame(now) {
 
 // ================= Oppstart =================
 initDeco(); buildFar(); buildMtnWorld();
-VIS.car = buildCar(); VIS.bike = buildBike(); VIS.racer = buildRacer();
+VIS.car = buildCar2(); VIS.bike = buildBike(); VIS.racer = buildVintage();
 scene.add(VIS.car.root, VIS.bike.root, VIS.racer.root);
 switchVehicle(save.sel);
 applyQuality();
 applyLang();
 applyDriver();
 if (save.track === 'mountain') orbitA = Math.PI - 0.95;
-goSelect(true);
+goTitle(true);
 resize(); layout = menuLayout();
 for (let i = 0; i < 120; i++) C.step(veh, P, 1 / 600, false, false, true, 0);
 selectCam(camPos, camLook);
