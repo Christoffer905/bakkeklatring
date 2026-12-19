@@ -2980,7 +2980,7 @@ const SKYK = [[0, '#050a1a', '#121b34'], [4.4, '#0a1430', '#1d2846'], [5.5, '#22
   [16.9, '#3a82d4', '#d9e6ee'], [18.1, '#3f5c9e', '#ff9a62'], [19.0, '#26386e', '#9a6a86'], [20.2, '#0f1838', '#28324f'], [24, '#050a1a', '#121b34']].map(([h, z, o]) => [h, new THREE.Color(z), new THREE.Color(o)]);
 const cZ = new THREE.Color(), cH = new THREE.Color(), RAINSKY = new THREE.Color('#7d8894'), RAINZEN = new THREE.Color('#5c6774');
 const SUNLOW = new THREE.Color('#ffa565'), SUNHI = new THREE.Color('#fff1da'), MOONC = new THREE.Color('#9fb4ff');
-const HDAY = new THREE.Color('#dcefff'), HNIGHT = new THREE.Color('#2c3d70'), GDAY = new THREE.Color('#5f8a3c'), GNIGHT = new THREE.Color('#141c14');
+const HDAY = new THREE.Color('#dcefff'), HNIGHT = new THREE.Color('#3d5291'), GDAY = new THREE.Color('#5f8a3c'), GNIGHT = new THREE.Color('#141c14');
 const CLOUD_DAY = new THREE.Color('#ffffff'), CLOUD_NIGHT = new THREE.Color('#3a4560'), CLOUD_RAIN = new THREE.Color('#8a939e');
 const sunDir = new V3(), moonDir = new V3();
 let dayF = 1, night = 0;
@@ -3012,12 +3012,12 @@ function updateWorldLight(dt) {
   const moonUp = moonDir.y > sunDir.y, ldir = moonUp ? moonDir : sunDir;
   sun.position.copy(VP).addScaledVector(ldir, 50); sun.target.position.copy(VP); sun.target.updateMatrixWorld();
   if (!moonUp) { sun.color.lerpColors(SUNLOW, SUNHI, smooth(0.04, 0.5, se)); sun.intensity = 3.3 * smooth(-0.03, 0.12, se) * (1 - 0.7 * rain); }
-  else { sun.color.copy(MOONC); sun.intensity = 0.55 * smooth(0, 0.3, moonDir.y) * (1 - 0.7 * rain); }
+  else { sun.color.copy(MOONC); sun.intensity = 0.8 * smooth(0, 0.3, moonDir.y) * (1 - 0.7 * rain); }
   hemi.color.lerpColors(HNIGHT, HDAY, dayF); hemi.groundColor.lerpColors(GNIGHT, GDAY, dayF);
-  hemi.intensity = lerp(0.45, 1.05, dayF) * (0.72 + 0.28 * smooth(0.08, 0.45, se) + 0.28 * night) * (1 - 0.25 * rain) + flash * 3;
+  hemi.intensity = lerp(0.62, 1.05, dayF) * (0.72 + 0.28 * smooth(0.08, 0.45, se) + 0.28 * night) * (1 - 0.25 * rain) + flash * 3;
   { camera.getWorldDirection(tE); const fs = Math.pow(Math.max(0, tE.x * sunDir.x + tE.y * sunDir.y + tE.z * sunDir.z), 2) * smooth(-0.06, 0.08, se) * (1 - smooth(0.25, 0.6, se)) * (1 - rain); scene.fog.color.lerp(SUNLOW, fs * 0.55); } flash = Math.max(0, flash - dt * 6);
   scene.environmentIntensity = lerp(0.12, 0.5, dayF);
-  renderer.toneMappingExposure = 1.0 + night * 0.35;
+  renderer.toneMappingExposure = 1.0 + night * 0.5;
   M_CLOUD.color.lerpColors(CLOUD_NIGHT, CLOUD_DAY, dayF).lerp(CLOUD_RAIN.clone().multiplyScalar(0.3 + 0.7 * dayF), rain); M_CLOUD.emissiveIntensity = 0.06 + 0.38 * dayF * (1 - rain * 0.6);
   M_CLOUD.emissive.copy(M_CLOUD.color);
   clouds.scale.set(1, 1 + rain * 0.6, 1);
