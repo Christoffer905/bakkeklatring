@@ -650,6 +650,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 
 const C = window.Core;
 const $ = id => document.getElementById(id);
@@ -723,7 +724,7 @@ const STR = {
 
 // ================= Lagring =================
 const KEY = 'bakkeklatring-v3';
-const VEHS = ['car', 'bike', 'racer'], TRACKS = ['meadow', 'fjord', 'mountain'];
+const VEHS = ['car', 'bike', 'racer'], TRACKS = ['meadow', 'mountain'];
 const UPG = { car: ['motor', 'fjaering', 'dekk', 'firehjul', 'tank', 'luft'], bike: ['motor', 'fjaering', 'dekk', 'balanse', 'tank', 'luft'], racer: ['motor', 'fjaering', 'dekk', 'aero', 'tank', 'luft'] };
 const DEF_PAINT = {
   car: { body: '#1f6fe0', pat: 1, patc: '#f4f4f4', rim: '#c9ced6', helmet: '#ffc400', suit: '#ff8a1f', numOn: true, num: 7 },
@@ -856,13 +857,30 @@ function setShadows(q) {
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.035;
 }
 let composer = null, bloomPass = null;
+const GradeShader = {
+  uniforms: { tDiffuse: { value: null }, uSat: { value: 1.14 }, uWarm: { value: 0.035 }, uVig: { value: 0.3 }, uLift: { value: 0.012 } },
+  vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uSat, uWarm, uVig, uLift; varying vec2 vUv;
+void main() {
+  vec4 c = texture2D(tDiffuse, vUv);
+  float l = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
+  c.rgb = max(mix(vec3(l), c.rgb, uSat), 0.0);
+  c.rgb *= vec3(1.0 + uWarm, 1.0 + uWarm * 0.3, 1.0 - uWarm);
+  c.rgb += uLift * vec3(0.9, 0.95, 1.1);
+  float d = distance(vUv, vec2(0.5));
+  c.rgb *= 1.0 - uVig * smoothstep(0.3, 0.85, d);
+  gl_FragColor = c;
+}`
+};
 function setupComposer() {
   if (composer) { composer.dispose(); composer = null; }
-  if (!QUAL[save.set.q].bloom) return;
-  composer = new EffectComposer(renderer);
+  const Q = QUAL[save.set.q];
+  if (!Q.bloom && !Q.veg) return;
+  const rt = new THREE.WebGLRenderTarget(innerWidth * renderer.getPixelRatio(), innerHeight * renderer.getPixelRatio(), { type: THREE.HalfFloatType, samples: 4 });
+  composer = new EffectComposer(renderer, rt);
   composer.addPass(new RenderPass(scene, camera));
-  bloomPass = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.32, 0.55, 0.9);
-  composer.addPass(bloomPass);
+  if (Q.bloom) { bloomPass = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.3, 0.55, 0.9); composer.addPass(bloomPass); }
+  composer.addPass(new ShaderPass(GradeShader));
   composer.addPass(new OutputPass());
 }
 
@@ -1121,39 +1139,75 @@ function buildTextures(size) {
   for (const k in LTM) { LTM[k].dispose(); delete LTM[k]; }
 }
 const LTM = {};
+const NOTILE_GLSL = `
+varying vec3 vMix;
+uniform sampler2D dirtMap, mudMap, asphMap, dirtN, mudN, asphN;
+uniform float uWet, uMudGloss;
+float lhash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float lnoise(vec2 p) { vec2 i = floor(p), f = fract(p), u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(lhash(i), lhash(i + vec2(1.0, 0.0)), u.x), mix(lhash(i + vec2(0.0, 1.0)), lhash(i + vec2(1.0, 1.0)), u.x), u.y); }
+float lfbm(vec2 p) { return lnoise(p) * 0.55 + lnoise(p * 2.03 + 17.0) * 0.3 + lnoise(p * 4.07 + 31.0) * 0.15; }
+// Tekstur uten synlig gjentakelse: blander to forskjøvne utgaver styrt av støy
+vec4 texNT(sampler2D s, vec2 uv, float k) {
+  float idx = k * 8.0, i = floor(idx), f = fract(idx);
+  vec2 oa = sin(vec2(3.0, 7.0) * i), ob = sin(vec2(3.0, 7.0) * (i + 1.0));
+  vec2 dx = dFdx(uv), dy = dFdy(uv);
+  vec4 a = textureGrad(s, uv + oa, dx, dy), b = textureGrad(s, uv + ob, dx, dy);
+  return mix(a, b, smoothstep(0.2, 0.8, f - 0.1 * dot(a.rgb - b.rgb, vec3(1.0))));
+}
+`;
 function landTexMat(kind = 'std') {
   if (LTM[kind]) return LTM[kind];
   const mt = kind === 'mtn'; if (mt && !TEX.grav) for (const k of ['grav', 'rock', 'snow']) TEX[k] = makeSurface(k, TEX.size);
+  const hiQ = TEX.size >= 1024;
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, map: TEX.grass.map, normalMap: TEX.grass.normal, normalScale: new THREE.Vector2(0.9, 0.9) });
   const A = mt ? TEX.grav : TEX.dirt, B = mt ? TEX.rock : TEX.mud, Cc = mt ? TEX.snow : TEX.asph;
-  const u = { dirtMap: { value: A.map }, mudMap: { value: B.map }, asphMap: { value: Cc.map }, dirtN: { value: A.normal }, mudN: { value: B.normal }, asphN: { value: Cc.normal }, uWet: WET };
+  const u = { dirtMap: { value: A.map }, mudMap: { value: B.map }, asphMap: { value: Cc.map }, dirtN: { value: A.normal }, mudN: { value: B.normal }, asphN: { value: Cc.normal }, uWet: WET, uMudGloss: { value: mt ? 0 : 1 } };
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aMix;\nvarying vec3 vMix;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMix = aMix;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vMix;\nuniform sampler2D dirtMap, mudMap, asphMap, dirtN, mudN, asphN;\nuniform float uWet;')
+      .replace('#include <common>', '#include <common>\n' + NOTILE_GLSL + (hiQ ? '#define LAND_HI\n' : '') + (mt ? '#define LAND_MTN\n' : ''))
       .replace('#include <map_fragment>', `#ifdef USE_MAP
-  vec4 sampledDiffuseColor = texture2D( map, vMapUv );
-  sampledDiffuseColor = mix(sampledDiffuseColor, texture2D(dirtMap, vMapUv), vMix.x);
-  sampledDiffuseColor = mix(sampledDiffuseColor, texture2D(asphMap, vMapUv * 0.8), vMix.z);
-  sampledDiffuseColor = mix(sampledDiffuseColor, texture2D(mudMap, vMapUv), vMix.y);
+  vec2 P = vMapUv * 2.5;
+  float k1 = lnoise(P * 0.09), k2 = lnoise(P * 0.05 + 11.0);
+  vec2 uvG = vMapUv * 0.62;
+  vec4 grass = texNT(map, uvG, k1);
+#ifdef LAND_HI
+  vec4 grass2 = texNT(map, vec2(uvG.y, -uvG.x) * 0.47 + 0.31, k2);
+  grass = mix(grass, grass2, smoothstep(0.35, 0.65, lfbm(P * 0.07 + 3.0)));
+#endif
+  // Store fargeflekker: frodig, tørt, mørkt, kløver og bar jord
+  float m1 = lfbm(P * 0.028), m2 = lfbm(P * 0.09 + 7.0), m3 = lnoise(P * 0.55 + 3.0), m4 = lfbm(P * 0.21 + 40.0);
+  vec3 tint = mix(vec3(0.86, 1.04, 0.8), vec3(1.2, 1.1, 0.7), smoothstep(0.52, 0.78, m1));
+  tint = mix(tint, vec3(0.7, 0.86, 0.66), smoothstep(0.55, 0.8, m2) * 0.75);
+  tint = mix(tint, vec3(0.78, 1.08, 0.74), smoothstep(0.6, 0.85, 1.0 - m1) * 0.5);
+  grass.rgb *= tint * (0.9 + 0.2 * m3);
+  vec4 dirt = texNT(dirtMap, vMapUv * 0.8, k2);
+#ifndef LAND_MTN
+  grass = mix(grass, dirt * vec4(0.95, 0.92, 0.88, 1.0), smoothstep(0.74, 0.84, m4) * 0.65 * (1.0 - vMix.z));
+#endif
+  vec4 sampledDiffuseColor = mix(grass, dirt * (0.92 + 0.16 * m3), vMix.x);
+  sampledDiffuseColor = mix(sampledDiffuseColor, texNT(asphMap, vMapUv * 0.7, k1), vMix.z);
+  sampledDiffuseColor = mix(sampledDiffuseColor, texNT(mudMap, vMapUv * 0.75, k2) * (0.9 + 0.2 * m3), vMix.y);
   sampledDiffuseColor.rgb *= 1.0 - 0.3 * uWet * (1.0 - vMix.z * 0.4);
   diffuseColor *= sampledDiffuseColor;
 #endif`)
       .replace('#include <normal_fragment_maps>', `#ifdef USE_NORMALMAP_TANGENTSPACE
-  vec3 nG = texture2D( normalMap, vNormalMapUv ).xyz;
-  nG = mix(nG, texture2D(dirtN, vNormalMapUv).xyz, vMix.x);
-  nG = mix(nG, texture2D(asphN, vNormalMapUv * 0.8).xyz, vMix.z);
-  nG = mix(nG, texture2D(mudN, vNormalMapUv).xyz, vMix.y);
+  vec2 Pn = vNormalMapUv * 2.5;
+  vec3 nG = texNT(normalMap, vNormalMapUv * 0.62, lnoise(Pn * 0.09)).xyz;
+  nG = mix(nG, texture2D(dirtN, vNormalMapUv * 0.8).xyz, vMix.x);
+  nG = mix(nG, texture2D(asphN, vNormalMapUv * 0.7).xyz, vMix.z);
+  nG = mix(nG, texture2D(mudN, vNormalMapUv * 0.75).xyz, vMix.y);
   vec3 mapN = nG * 2.0 - 1.0;
   mapN.xy *= normalScale * (1.0 - 0.6 * uWet * (vMix.z + vMix.y));
   normal = normalize( tbn * mapN );
 #endif`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
   roughnessFactor = mix(roughnessFactor, 0.72, vMix.z);
-  roughnessFactor = mix(roughnessFactor, 0.28, clamp(uWet * 0.8 + vMix.y * 0.5, 0.0, 1.0));`);
+  roughnessFactor = mix(roughnessFactor, 0.28, clamp(uWet * 0.8 + vMix.y * 0.5 * uMudGloss, 0.0, 1.0));`);
   };
-  m.customProgramCacheKey = () => 'land-tex';
+  m.customProgramCacheKey = () => 'land-tex-' + kind + (hiQ ? '-hi' : '');
   LTM[kind] = m;
   return m;
 }
@@ -1688,7 +1742,6 @@ function buildChunk(ci) {
         mix[k * 3] = md; mix[k * 3 + 1] = mm; mix[k * 3 + 2] = ma;
         if (tex) {
           const v = 0.88 + n * 0.2; col.setRGB(v, v, v);
-          if (!fj && a < 5) col.multiplyScalar(stripe ? 1.0 : 0.9);
           if (fj && a > 5.6 && md > 0.3) col.setRGB(v * 0.82, v * 0.86, v * 0.95);
           if (a > 12) col.r *= 1 + 0.06 * smooth(14, 36, a);
         } else if (!fj) {
