@@ -3099,7 +3099,7 @@ function genItems() {
 }
 
 // ================= Partikler (støv, gjørme, vannsprut, gnister) =================
-const PMAX = 320, pIM = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), std({ color: '#ffffff', roughness: 0.9, flatShading: true }), PMAX);
+const PMAX = 360, pIM = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), std({ color: '#ffffff', roughness: 0.95 }), PMAX);
 pIM.frustumCulled = false; scene.add(pIM);
 const PS = Array.from({ length: PMAX }, () => ({ life: 0 }));
 let pNext = 0;
@@ -3287,6 +3287,20 @@ function switchTrack(tr) {
   orbitA = tr === 'mountain' ? Math.PI - 0.95 : 0.95;
 }
 
+// ================= Myk skygge under kjøretøyet =================
+const BLOB = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 6, 64, 64, 64);
+  g.addColorStop(0, 'rgba(0,0,0,0.75)'); g.addColorStop(0.55, 'rgba(0,0,0,0.38)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c), geo = new THREE.PlaneGeometry(1, 1); geo.rotateX(-Math.PI / 2);
+  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, opacity: 0.6, polygonOffset: true, polygonOffsetFactor: -4 }));
+  m.renderOrder = 1; scene.add(m); return m;
+})();
+function syncBlob() {
+  const g = C.groundVis(veh.x, veh.u), sl = (C.prof(veh.x + 1) - C.prof(veh.x - 1)) / 2, hgt = veh.y - g;
+  trackPos(veh.x, veh.u, g + 0.04, BLOB.position); BLOB.rotation.set(0, -(C.heading(veh.x) + veh.psi), Math.atan(sl), 'YZX');
+  const L = vtype === 'bike' ? 2.4 : 4.6, W = vtype === 'bike' ? 0.95 : vtype === 'racer' ? 1.9 : 2.5, k = 1 + Math.max(0, hgt - 0.6) * 0.25;
+  BLOB.scale.set(L * k, 1, W * k); BLOB.material.opacity = 0.62 * clamp(1 - (hgt - 0.7) / 3.5, 0, 1); BLOB.visible = VIS[vtype].root.visible && state !== 'select';
+}
 // ================= Synk av 3D-modell med fysikk =================
 const tA = new V3(), tB = new V3(), tC = new V3(), tD = new V3(), tE = new V3(), VP = new V3();
 let roll = 0, grime = 0.45;
@@ -3900,7 +3914,7 @@ function frame(now) {
     for (let i = 0; i < sub; i++) C.step(veh, P, dt / sub, live && inp.gas, live && inp.brake, fuel > 0 || !live, st);
   }
   update(dt, time);
-  syncVehicle(time, dt);
+  syncVehicle(time, dt); syncBlob();
   updateCamera(dt);
   if (composer) composer.render(); else renderer.render(scene, camera);
   if (save.set.fps) { fpsN++; fpsT += dt; if (fpsT > 0.5) { $('fps').textContent = Math.round(fpsN / fpsT) + ' FPS'; fpsN = 0; fpsT = 0; } }
@@ -3925,7 +3939,7 @@ $('loading').classList.add('hidden');
 window.__ready = true;
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { applyPaint(); clearChunks(); updateChunks(veh.x, true); });
 window.__game = {
-  advance(sec) { const n = Math.round(sec * 60); for (let k = 0; k < n; k++) { const live = state === 'play'; if (state !== 'paused') for (let i = 0; i < 10; i++) C.step(veh, P, 1 / 600, live && inp.gas, live && inp.brake, fuel > 0 || !live, live ? steerIn() : 0); update(1 / 60, performance.now() / 1000 + k / 60); syncVehicle(k / 60); updateCamera(1 / 60); } },
+  advance(sec) { const n = Math.round(sec * 60); for (let k = 0; k < n; k++) { const live = state === 'play'; if (state !== 'paused') for (let i = 0; i < 10; i++) C.step(veh, P, 1 / 600, live && inp.gas, live && inp.brake, fuel > 0 || !live, live ? steerIn() : 0); update(1 / 60, performance.now() / 1000 + k / 60); syncVehicle(k / 60); syncBlob(); updateCamera(1 / 60); } },
   get state() { return state; }, get veh() { return veh; }, inp, startRun, toMenu, renderer, scene,
   switchVehicle: v => { switchVehicle(v); renderMenu(); }, switchTrack: tr => { switchTrack(tr); renderMenu(); },
   setTime: h => { dayH = h; updateWorldLight(0); updateEnv(); }, setRain: r => { rain = rainTarget = r; C.ENV.wet = r; updateWorldLight(0); }, setMist: v => { mist = mistTarget = v; updateWorldLight(0); }, spawnMoose,
