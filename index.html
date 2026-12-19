@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Bakkeklatring</title>
+<meta name="description" content="Kjør den blå bilen så langt du kan over gressbakkene. Samle mynter og drivstoff, og oppgrader bilen i garasjen.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{--blue:#1f6fe0;--blue-d:#134a9c;--grass:#4fae25;--grass-d:#3a8517;--red:#e5484d;--ink:#1d2433;--mute:#5b6475}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#8fd3ff;font:16px/1.45 Nunito,system-ui,sans-serif;color:var(--ink);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid #ffbf00;outline-offset:2px}
+.hidden{display:none!important}
+.coin{display:inline-block;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3a6,#ffc400 55%,#e09c00);box-shadow:inset 0 0 0 2px #c98a00;vertical-align:middle;flex:none}
+.coin.s{width:15px;height:15px;margin:0 5px 0 7px;vertical-align:-2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Spillbanen"></canvas>
+
+<style>
+#hud{position:fixed;inset:0;pointer-events:none}
+#hud .top{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:max(10px,env(safe-area-inset-top)) 14px 0}
+.big{font-family:'Lilita One',system-ui;font-size:clamp(24px,4vw,34px);line-height:1.1;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.35);display:flex;align-items:center;gap:8px}
+.small{font-size:14px;font-weight:800;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.55)}
+.right{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.fuel{flex:0 1 260px;margin-top:6px}
+.fuel .small{display:block;text-align:center;margin-bottom:4px}
+.bar{height:16px;border-radius:9px;background:rgba(0,0,0,.35);padding:3px;box-shadow:0 2px 0 rgba(0,0,0,.2)}
+.bar i{display:block;height:100%;width:100%;border-radius:6px;background:#3fd16a;transition:background .2s}
+.bar i.low{background:#ff5a4e;animation:blink .6s infinite alternate}
+@keyframes blink{to{opacity:.45}}
+#quit{pointer-events:auto;border:0;border-radius:10px;padding:6px 12px;min-height:36px;background:rgba(0,0,0,.35);color:#fff;font-weight:800;font-size:14px}
+#hint{position:absolute;left:50%;bottom:max(150px,18vh);transform:translateX(-50%);background:rgba(0,0,0,.45);color:#fff;font-weight:800;padding:8px 16px;border-radius:999px;font-size:15px;white-space:nowrap;transition:opacity .6s}
+.pedal{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));width:clamp(96px,15vw,132px);height:clamp(96px,15vw,132px);border-radius:24px;border:0;font-family:'Lilita One',system-ui;font-size:clamp(20px,3vw,26px);color:#fff;pointer-events:auto;touch-action:none;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+#brake{left:18px;background:var(--red);box-shadow:0 7px 0 #a8262b}
+#gas{right:18px;background:var(--grass);box-shadow:0 7px 0 var(--grass-d)}
+.pedal.down{transform:translateY(5px);box-shadow:0 2px 0 rgba(0,0,0,.25)!important}
+</style>
+<div id="hud" class="hidden">
+  <div class="top">
+    <div><div id="dist" class="big">0 m</div><div id="best" class="small">Rekord 0 m</div></div>
+    <div class="fuel"><span class="small">Drivstoff</span><div class="bar"><i id="fuelbar"></i></div></div>
+    <div class="right"><div class="big"><span class="coin"></span><span id="coins">0</span></div><button id="quit">Avslutt</button></div>
+  </div>
+  <div id="hint">Hold GASS for å kjøre · i lufta vipper GASS og BREMS bilen</div>
+  <button id="brake" class="pedal" aria-label="Brems og rygg">BREMS</button>
+  <button id="gas" class="pedal" aria-label="Gass">GASS</button>
+</div>
+
+<style>
+.screen{position:fixed;inset:0;display:flex;padding:16px;overflow:auto;touch-action:pan-y;background:linear-gradient(180deg,rgba(10,40,90,.05),rgba(10,40,90,.45))}
+.panel{width:100%;max-width:800px;margin:auto;background:#fff;border-radius:22px;padding:22px clamp(16px,3vw,30px) 20px;box-shadow:0 10px 0 var(--blue-d),0 24px 50px rgba(0,0,0,.25)}
+.panel.sm{max-width:430px;text-align:center}
+h1{font-family:'Lilita One',system-ui;font-weight:400;font-size:clamp(38px,6vw,52px);line-height:1.05;margin:0;color:var(--blue)}
+h2{font-size:17px;margin:18px 0 10px}
+.row{display:flex;gap:12px 18px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.wallet{display:flex;align-items:center;gap:8px;background:#fff4c2;border-radius:999px;padding:6px 16px 6px 8px;font-family:'Lilita One',system-ui;font-size:24px}
+.rec{color:var(--mute);font-weight:800}
+.rec b{color:var(--ink)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,215px),1fr));gap:12px}
+.card{border:2px solid #e3e8f2;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.ct{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.ct b{font-size:17px}
+.ct span{font-size:13px;color:var(--mute);font-weight:800}
+.card p{margin:0;font-size:14px;color:#4a5263;flex:1}
+.pips{display:grid;grid-template-columns:repeat(10,1fr);gap:3px}
+.pips i{height:8px;border-radius:3px;background:#e3e8f2}
+.pips i.on{background:var(--blue)}
+.card button{min-height:44px;border:0;border-radius:12px;background:var(--grass);color:#fff;font-weight:800;font-size:15px;box-shadow:0 4px 0 var(--grass-d)}
+.card button:active:not(:disabled){transform:translateY(2px);box-shadow:0 2px 0 var(--grass-d)}
+.card button:disabled{background:#d5dae3;box-shadow:0 4px 0 #b8bfcb;color:#6b7383;cursor:default}
+.go{display:block;width:100%;margin-top:18px;min-height:60px;border:0;border-radius:16px;background:var(--grass);color:#fff;font-family:'Lilita One',system-ui;font-size:26px;box-shadow:0 6px 0 var(--grass-d)}
+.go:active{transform:translateY(3px);box-shadow:0 3px 0 var(--grass-d)}
+.ghost{display:block;width:100%;margin-top:12px;min-height:50px;border:2px solid #d5dae3;border-radius:14px;background:#fff;color:var(--ink);font-weight:800;font-size:17px}
+.keys{text-align:center;font-size:13px;color:var(--mute);margin:12px 0 0}
+.result{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0 4px}
+.result div{background:#f2f5fa;border-radius:14px;padding:12px}
+.result span{display:block;font-size:13px;color:var(--mute);font-weight:800}
+.result b{font-family:'Lilita One',system-ui;font-weight:400;font-size:30px;display:flex;align-items:center;justify-content:center;gap:6px}
+#newrec{margin:10px 0 0;color:#c98a00;font-family:'Lilita One',system-ui;font-size:22px}
+#reason.crash{color:var(--red)}
+</style>
+<div id="garage" class="screen">
+  <div class="panel">
+    <h1>Bakkeklatring</h1>
+    <div class="row">
+      <div class="wallet"><span class="coin"></span><b id="gcoins">0</b></div>
+      <div class="rec">Rekord: <b id="gbest">0 m</b></div>
+    </div>
+    <h2>Garasjen – oppgrader den blå bilen</h2>
+    <div id="cards" class="cards"></div>
+    <button id="start" class="go">Kjør på gressbanen</button>
+    <p class="keys">Tastatur: → eller D er gass · ← eller A er brems og rygging</p>
+  </div>
+</div>
+
+<div id="over" class="screen hidden">
+  <div class="panel sm">
+    <h1 id="reason">Krasj!</h1>
+    <div class="result">
+      <div><span>Distanse</span><b id="odist">0 m</b></div>
+      <div><span>Mynter</span><b><span class="coin"></span><span id="ocoins">0</span></b></div>
+    </div>
+    <p id="newrec" class="hidden">Ny rekord!</p>
+    <button id="again" class="go">Kjør igjen</button>
+    <button id="togarage" class="ghost">Til garasjen</button>
+  </div>
+</div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const cv = $('c'), ctx = cv.getContext('2d');
+let W = 0, H = 0, DPR = 1, S = 40;
+function resize() {
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  W = innerWidth; H = innerHeight;
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  S = Math.min(H / 12, W / 14);
+}
+addEventListener('resize', resize);
+resize();
+
+// ---------- Lagring og oppgraderinger ----------
+const UPG = [
+  { id: 'motor',    navn: 'Motor',          tekst: 'Mer kraft og høyere toppfart.' },
+  { id: 'fjaering', navn: 'Fjæring',        tekst: 'Stivere og mer stabil over humper og hopp.' },
+  { id: 'dekk',     navn: 'Dekk',           tekst: 'Bedre grep, så hjulene ikke spinner i bratte bakker.' },
+  { id: 'firehjul', navn: 'Firehjulstrekk', tekst: 'Gir kraft til forhjulet også. Hjelper mye oppover.' },
+  { id: 'tank',     navn: 'Drivstofftank',  tekst: 'Større tank, så du kommer lenger mellom kannene.' },
+  { id: 'luft',     navn: 'Luftkontroll',   tekst: 'Lettere å vippe bilen i lufta og lande på hjulene.' }
+];
+const MAXL = 10;
+const KEY = 'bakkeklatring-v1';
+const save = { coins: 0, best: 0, levels: { motor: 0, fjaering: 0, dekk: 0, firehjul: 0, tank: 0, luft: 0 } };
+try {
+  const s = JSON.parse(localStorage.getItem(KEY));
+  if (s) { save.coins = s.coins | 0; save.best = s.best | 0; Object.assign(save.levels, s.levels || {}); }
+} catch (e) {}
+function store() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} }
+const cost = l => Math.round(100 * Math.pow(1.55, l) / 10) * 10;
+
+function params() {
+  const L = save.levels;
+  return {
+    torque: 30 + 6 * L.motor,
+    maxSpeed: 13 + 1.7 * L.motor,
+    kSus: 240 + 28 * L.fjaering,
+    cSus: 18 + 2.4 * L.fjaering,
+    grip: 1.0 + 0.11 * L.dekk,
+    front: 0.1 * L.firehjul,
+    fuelMax: 35 + 7 * L.tank,
+    air: 30 + 7 * L.luft
+  };
+}
+let P = params();
+
+// ---------- Terreng (gressbane) ----------
+function hash(i) { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return (x - Math.floor(x)) * 2 - 1; }
+function noise(t) { const i = Math.floor(t), f = t - i, u = f * f * (3 - 2 * f); return hash(i) * (1 - u) + hash(i + 1) * u; }
+function ground(x) {
+  if (x < -8) return (-8 - x) * 2.5;
+  if (x < 12) return 0;
+  const d = x - 12, ramp = Math.min(1, d / 50), g = Math.min(2.6, 1 + d / 450);
+  return ramp * (noise(d / 45 + 200) * 6 * g + noise(d / 18) * 3.2 * g + noise(d / 7 + 50) * 0.8 * Math.min(g, 2));
+}
+function contact(px, py) {
+  const h = ground(px), s = (ground(px + 0.05) - ground(px - 0.05)) / 0.1, k = 1 / Math.sqrt(1 + s * s);
+  return { d: (py - h) * k, nx: -s * k, ny: k, tx: k, ty: s * k };
+}
+
+// ---------- Bilen ----------
+const M = 10, I = 10.3, MW = 1.2, R = 0.45, IW = 0.6 * MW * R * R, G = 9.8;
+const KLAT = 6000, CLAT = 120;
+const ANCH = [[-1.15, -0.35], [1.2, -0.35]];
+const HULL = [[-1.7, -0.3], [-0.85, -0.3], [0, -0.3], [0.85, -0.3], [1.7, -0.3], [1.75, 0.12], [1.1, 0.32], [-1.3, 0.42], [-1.72, 0.25], [-1.05, 1.12]];
+const HEAD = [-0.15, 1.15], HEADR = 0.27;
+const STARTX = 4;
+let car;
+function newCar() {
+  const x = STARTX, y = 1.0;
+  car = { x, y, vx: 0, vy: 0, a: 0, w: 0, headHit: false,
+    wh: ANCH.map(([ax, ay]) => ({ x: x + ax, y: y + ay, vx: 0, vy: 0, om: 0, rot: 0, on: false, slip: 0 })) };
+}
+newCar();
+
+const input = { gas: false, brake: false };
+let state = 'garage', fuel = 0, runCoins = 0, items = [], nextCoinX = 0, nextFuelX = 0, fuelGap = 200;
+let crashT = 0, crashReason = '', emptyT = 0, playT = 0;
+const cam = { x: STARTX + 3, y: 1 };
+const parts = [];
+
+function step(dt, live) {
+  const gas = live && input.gas, brk = live && input.brake;
+  let ca = Math.cos(car.a), sa = Math.sin(car.a);
+  car.vy -= G * dt;
+  let anyOn = false;
+  for (let i = 0; i < 2; i++) {
+    const wh = car.wh[i], lx = ANCH[i][0], ly = ANCH[i][1];
+    const rx = lx * ca - ly * sa, ry = lx * sa + ly * ca;
+    const ax = car.x + rx, ay = car.y + ry;
+    const vax = car.vx - car.w * ry, vay = car.vy + car.w * rx;
+    const dx = ax - wh.x, dy = ay - wh.y, dvx = vax - wh.vx, dvy = vay - wh.vy;
+    const dl = dx * ca + dy * sa, du = -dx * sa + dy * ca;
+    const dvl = dvx * ca + dvy * sa, dvu = -dvx * sa + dvy * ca;
+    const fl = KLAT * dl + CLAT * dvl;
+    let fu = P.kSus * du + P.cSus * dvu;
+    if (du < -0.42) fu += 3000 * (du + 0.42) + 60 * dvu;
+    if (du > 0.3) fu += 3000 * (du - 0.3) + 60 * dvu;
+    const fx = fl * ca - fu * sa, fy = fl * sa + fu * ca;
+    wh.vx += fx / MW * dt; wh.vy += fy / MW * dt - G * dt;
+    car.vx -= fx / M * dt; car.vy -= fy / M * dt;
+    car.w += (rx * -fy - ry * -fx) / I * dt;
+    if (wh.on) anyOn = true;
+  }
+
+  // Motor, brems og rygging
+  const maxOm = P.maxSpeed / R;
+  for (let i = 0; i < 2; i++) {
+    const wh = car.wh[i], share = i === 0 ? 1 : P.front * 0.8;
+    if (gas && fuel > 0) {
+      if (share > 0) wh.om += P.torque * share / IW * dt * Math.max(0, 1 - wh.om / maxOm);
+    } else if (brk) {
+      if (wh.om > 0.3) wh.om = Math.max(0, wh.om - 70 * dt);
+      else if (fuel > 0 && share > 0) wh.om -= P.torque * share * 0.7 / IW * dt * Math.max(0, 1 + wh.om / (maxOm * 0.35));
+    } else {
+      wh.om *= 1 - 0.3 * dt;
+    }
+  }
+  const dir = gas ? 1 : brk ? -1 : 0;
+  if (dir) {
+    if (!anyOn) car.w += dir * P.air / I * dt;
+    else if (fuel > 0) car.w += dir * P.torque * 0.25 / I * dt;
+  }
+  car.w *= 1 - 0.4 * dt;
+  car.w = Math.max(-7, Math.min(7, car.w));
+  car.vx *= 1 - 0.02 * dt;
+
+  car.x += car.vx * dt; car.y += car.vy * dt; car.a += car.w * dt;
+  for (const wh of car.wh) { wh.x += wh.vx * dt; wh.y += wh.vy * dt; wh.rot += wh.om * dt; }
+
+  // Hjul mot bakken
+  for (const wh of car.wh) {
+    const c = contact(wh.x, wh.y), pen = R - c.d;
+    wh.on = false;
+    if (pen > 0) {
+      wh.on = true;
+      wh.x += c.nx * pen; wh.y += c.ny * pen;
+      const vn = wh.vx * c.nx + wh.vy * c.ny;
+      if (vn < 0) { wh.vx -= vn * c.nx; wh.vy -= vn * c.ny; }
+      const vt = wh.vx * c.tx + wh.vy * c.ty, slip = vt - wh.om * R;
+      wh.slip = slip;
+      let j = -slip / (1 / MW + R * R / IW);
+      const cap = P.grip * (M / 2 + MW) * G * dt * 1.6;
+      j = Math.max(-cap, Math.min(cap, j));
+      wh.vx += j / MW * c.tx; wh.vy += j / MW * c.ty;
+      wh.om -= j * R / IW;
+    } else wh.slip = 0;
+  }
+
+  // Karosseriet mot bakken
+  ca = Math.cos(car.a); sa = Math.sin(car.a);
+  for (const [lx, ly] of HULL) {
+    const rx = lx * ca - ly * sa, ry = lx * sa + ly * ca;
+    const c = contact(car.x + rx, car.y + ry);
+    if (c.d < 0) {
+      car.x -= c.nx * c.d; car.y -= c.ny * c.d;
+      const vpx = car.vx - car.w * ry, vpy = car.vy + car.w * rx;
+      const vn = vpx * c.nx + vpy * c.ny;
+      if (vn < 0) {
+        const rn = rx * c.ny - ry * c.nx;
+        const j = -vn * 1.05 / (1 / M + rn * rn / I);
+        car.vx += c.nx * j / M; car.vy += c.ny * j / M; car.w += rn * j / I;
+        const vt = (car.vx - car.w * ry) * c.tx + (car.vy + car.w * rx) * c.ty;
+        const rt = rx * c.ty - ry * c.tx;
+        let jt = -vt / (1 / M + rt * rt / I);
+        const lim = 0.6 * j;
+        jt = Math.max(-lim, Math.min(lim, jt));
+        car.vx += c.tx * jt / M; car.vy += c.ty * jt / M; car.w += rt * jt / I;
+      }
+    }
+  }
+
+  // Hodet til sjåføren
+  const hx = car.x + HEAD[0] * ca - HEAD[1] * sa, hy = car.y + HEAD[0] * sa + HEAD[1] * ca;
+  if (contact(hx, hy).d < HEADR) car.headHit = true;
+}
+
+// ---------- Mynter og drivstoff ----------
+function genItems() {
+  while (nextCoinX < car.x + 90) {
+    const n = 5 + Math.floor((hash(nextCoinX * 0.37) + 1) * 2);
+    for (let k = 0; k < n; k++) {
+      const x = nextCoinX + k * 1.3;
+      items.push({ x, y: ground(x) + 1.0, type: 'coin', value: 5, taken: false });
+    }
+    nextCoinX += 38 + (hash(nextCoinX * 0.11) + 1) * 18;
+  }
+  while (nextFuelX < car.x + 90) {
+    items.push({ x: nextFuelX, y: ground(nextFuelX) + 0.75, type: 'fuel', taken: false });
+    nextFuelX += fuelGap; fuelGap += 30;
+  }
+  items = items.filter(it => it.x > car.x - 40 && !(it.taken && it.t > 0.6));
+}
+function collect(dt) {
+  for (const it of items) {
+    if (it.taken) { it.t += dt; continue; }
+    const near = Math.hypot(it.x - car.x, it.y - car.y) < 1.6 || car.wh.some(w => Math.hypot(it.x - w.x, it.y - w.y) < 0.95);
+    if (!near) continue;
+    it.taken = true; it.t = 0;
+    if (it.type === 'coin') { runCoins += it.value; save.coins += it.value; }
+    else fuel = P.fuelMax;
+  }
+}
+
+// ---------- Spillflyt ----------
+const hud = $('hud'), garage = $('garage'), over = $('over');
+function startRun() {
+  P = params();
+  newCar();
+  fuel = P.fuelMax; runCoins = 0; items = []; nextCoinX = 25; nextFuelX = 130; fuelGap = 200;
+  emptyT = 0; playT = 0; parts.length = 0;
+  cam.x = car.x + 3; cam.y = car.y;
+  input.gas = input.brake = false;
+  state = 'play';
+  garage.classList.add('hidden'); over.classList.add('hidden'); hud.classList.remove('hidden');
+  $('hint').style.opacity = 1;
+  $('best').textContent = 'Rekord ' + save.best + ' m';
+}
+function distNow() { return Math.max(0, Math.floor(car.x - STARTX)); }
+function endRun(reason) {
+  state = 'over';
+  const d = distNow(), rec = d > save.best;
+  if (rec) save.best = d;
+  store();
+  input.gas = input.brake = false;
+  document.querySelectorAll('.pedal').forEach(p => p.classList.remove('down'));
+  $('reason').textContent = reason;
+  $('reason').classList.toggle('crash', reason === 'Krasj!');
+  $('odist').textContent = d + ' m';
+  $('ocoins').textContent = runCoins;
+  $('newrec').classList.toggle('hidden', !rec);
+  hud.classList.add('hidden'); over.classList.remove('hidden');
+}
+function toGarage() {
+  state = 'garage';
+  newCar(); P = params(); items = []; parts.length = 0;
+  cam.x = car.x + 3; cam.y = car.y;
+  over.classList.add('hidden'); hud.classList.add('hidden'); garage.classList.remove('hidden');
+  renderGarage();
+}
+function renderGarage() {
+  $('gcoins').textContent = save.coins;
+  $('gbest').textContent = save.best + ' m';
+  $('cards').innerHTML = UPG.map(u => {
+    const l = save.levels[u.id], max = l >= MAXL, c = cost(l);
+    const pips = Array.from({ length: MAXL }, (_, i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('');
+    const label = max ? 'Maks nivå' : `Oppgrader<span class="coin s"></span>${c}`;
+    return `<div class="card"><div class="ct"><b>${u.navn}</b><span>Nivå ${l}/${MAXL}</span></div><p>${u.tekst}</p><div class="pips">${pips}</div><button data-id="${u.id}" ${max || save.coins < c ? 'disabled' : ''}>${label}</button></div>`;
+  }).join('');
+}
+$('cards').addEventListener('click', e => {
+  const b = e.target.closest('button[data-id]');
+  if (!b) return;
+  const id = b.dataset.id, l = save.levels[id], c = cost(l);
+  if (l >= MAXL || save.coins < c) return;
+  save.coins -= c; save.levels[id] = l + 1;
+  store(); P = params(); renderGarage();
+});
+$('start').addEventListener('click', startRun);
+$('again').addEventListener('click', startRun);
+$('togarage').addEventListener('click', toGarage);
+$('quit').addEventListener('click', () => { if (state === 'play') endRun('Avsluttet'); });
+
+// ---------- Kontroller ----------
+function bindPedal(el, key) {
+  const on = e => { e.preventDefault(); input[key] = true; el.classList.add('down'); try { el.setPointerCapture(e.pointerId); } catch (_) {} };
+  const off = () => { input[key] = false; el.classList.remove('down'); };
+  el.addEventListener('pointerdown', on);
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => el.addEventListener(t, off));
+  el.addEventListener('contextmenu', e => e.preventDefault());
+}
+bindPedal($('gas'), 'gas');
+bindPedal($('brake'), 'brake');
+const KEYS = { ArrowRight: 'gas', KeyD: 'gas', ArrowUp: 'gas', KeyW: 'gas', ArrowLeft: 'brake', KeyA: 'brake', ArrowDown: 'brake', KeyS: 'brake' };
+addEventListener('keydown', e => {
+  const k = KEYS[e.code];
+  if (k && state === 'play') { input[k] = true; e.preventDefault(); }
+  if (e.code === 'Enter' && state === 'over') startRun();
+});
+addEventListener('keyup', e => { const k = KEYS[e.code]; if (k) input[k] = false; });
+addEventListener('blur', () => { input.gas = input.brake = false; });
+
+// ---------- Oppdatering ----------
+function update(dt) {
+  const look = Math.max(-2, Math.min(5, car.vx * 0.35));
+  const f = Math.min(1, dt * 4);
+  cam.x += (car.x + look + (state === 'garage' ? 3 : 0) - cam.x) * f;
+  cam.y += (car.y - cam.y) * f;
+
+  // Støv fra hjulene
+  for (const wh of car.wh) {
+    if (wh.on && Math.abs(wh.slip) > 1.5 && Math.random() < 0.5) {
+      parts.push({ x: wh.x - Math.sign(wh.slip) * 0.2, y: wh.y - R + 0.1, vx: -wh.slip * 0.25 + (Math.random() - 0.5), vy: 1 + Math.random() * 1.5, life: 0.6, r: 0.08 + Math.random() * 0.1 });
+    }
+  }
+  for (const p of parts) { p.vy -= 4 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; }
+  for (let i = parts.length - 1; i >= 0; i--) if (parts[i].life <= 0) parts.splice(i, 1);
+
+  if (state === 'play') {
+    playT += dt;
+    if (playT > 4) $('hint').style.opacity = 0;
+    fuel = Math.max(0, fuel - dt * (input.gas ? 1 : 0.3));
+    genItems(); collect(dt);
+    if (car.headHit) { state = 'crashed'; crashT = 1.2; crashReason = 'Krasj!'; }
+    const speed = Math.hypot(car.vx, car.vy);
+    if (fuel <= 0 && speed < 0.4) { emptyT += dt; if (emptyT > 2) endRun('Tomt for drivstoff'); } else emptyT = 0;
+    $('dist').textContent = distNow() + ' m';
+    $('coins').textContent = runCoins;
+    const fb = $('fuelbar'), pct = fuel / P.fuelMax;
+    fb.style.width = (pct * 100).toFixed(1) + '%';
+    fb.classList.toggle('low', pct < 0.25);
+  } else if (state === 'crashed') {
+    for (const it of items) if (it.taken) it.t += dt;
+    crashT -= dt;
+    if (crashT <= 0) endRun(crashReason);
+  }
+}
+
+// ---------- Tegning ----------
+let ox = 0, oy = 0;
+function toScreen(x, y) { return [ox + (x - cam.x) * S, oy - (y - cam.y) * S]; }
+function drawSky(t) {
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#4fb2ff'); g.addColorStop(1, '#cdeeff');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#fff6b8';
+  ctx.beginPath(); ctx.arc(W * 0.82, H * 0.16, Math.min(W, H) * 0.06, 0, Math.PI * 2); ctx.fill();
+  // Skyer
+  ctx.fillStyle = 'rgba(255,255,255,.9)';
+  for (let i = 0; i < 6; i++) {
+    const span = W + 400;
+    const x = ((i * 337 - cam.x * S * 0.08 + t * 6) % span + span) % span - 200;
+    const y = H * (0.1 + (i % 3) * 0.08);
+    const s = 1 + (i % 2) * 0.4;
+    ctx.beginPath();
+    ctx.ellipse(x, y, 60 * s, 18 * s, 0, 0, Math.PI * 2);
+    ctx.ellipse(x + 30 * s, y - 14 * s, 36 * s, 20 * s, 0, 0, Math.PI * 2);
+    ctx.ellipse(x - 28 * s, y - 8 * s, 28 * s, 16 * s, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // Åser i bakgrunnen
+  const layers = [[0.12, '#a6dcb0', 0.55, 0.2, 380], [0.3, '#7cc27a', 0.68, 0.16, 220]];
+  for (const [par, col, base, amp, sc] of layers) {
+    ctx.fillStyle = col;
+    ctx.beginPath(); ctx.moveTo(0, H);
+    for (let sx = 0; sx <= W + 8; sx += 8) {
+      const wx = cam.x * S * par + sx;
+      ctx.lineTo(sx, H * base - (noise(wx / sc) * 0.5 + 0.5) * H * amp - (cam.y * S * par * 0.3));
+    }
+    ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+  }
+}
+function drawTerrain() {
+  const xl = cam.x - ox / S - 1, xr = cam.x + (W - ox) / S + 1, bottom = cam.y - (H - oy) / S - 2;
+  const path = off => {
+    ctx.beginPath(); ctx.moveTo(xl, bottom);
+    for (let x = xl; x <= xr + 0.3; x += 0.3) ctx.lineTo(x, ground(x) - off);
+    ctx.lineTo(xr + 0.3, bottom); ctx.closePath();
+  };
+  ctx.fillStyle = '#8f5d2c'; path(0); ctx.fill();
+  ctx.fillStyle = '#764a20'; path(1.4); ctx.fill();
+  ctx.fillStyle = '#5f3a18'; path(3.2); ctx.fill();
+  const line = off => {
+    ctx.beginPath();
+    for (let x = xl; x <= xr + 0.3; x += 0.3) { const y = ground(x) - off; x === xl ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
+  };
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  ctx.strokeStyle = '#3f9a1c'; ctx.lineWidth = 0.5; line(0.22); ctx.stroke();
+  ctx.strokeStyle = '#6cd236'; ctx.lineWidth = 0.14; line(0.04); ctx.stroke();
+}
+function drawWheel(wh) {
+  ctx.save(); ctx.translate(wh.x, wh.y); ctx.rotate(-wh.rot);
+  ctx.fillStyle = '#1e1f24'; ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#3a3c44'; ctx.lineWidth = 0.05;
+  for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; ctx.beginPath(); ctx.moveTo(Math.cos(a) * 0.36, Math.sin(a) * 0.36); ctx.lineTo(Math.cos(a) * 0.44, Math.sin(a) * 0.44); ctx.stroke(); }
+  ctx.fillStyle = '#cdd3dc'; ctx.beginPath(); ctx.arc(0, 0, 0.26, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#8a93a0'; ctx.lineWidth = 0.06;
+  for (let i = 0; i < 5; i++) { const a = i * Math.PI * 2 / 5; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * 0.24, Math.sin(a) * 0.24); ctx.stroke(); }
+  ctx.fillStyle = '#4b505a'; ctx.beginPath(); ctx.arc(0, 0, 0.08, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+function poly(pts) { ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); }
+function drawCar() {
+  const ca = Math.cos(car.a), sa = Math.sin(car.a);
+  // Fjæringsstag
+  ctx.strokeStyle = '#39414f'; ctx.lineWidth = 0.13; ctx.lineCap = 'round';
+  car.wh.forEach((wh, i) => {
+    const [lx, ly] = ANCH[i];
+    ctx.beginPath(); ctx.moveTo(car.x + (lx) * ca - (ly + 0.3) * sa, car.y + lx * sa + (ly + 0.3) * ca); ctx.lineTo(wh.x, wh.y); ctx.stroke();
+  });
+  ctx.save(); ctx.translate(car.x, car.y); ctx.rotate(car.a);
+  // Bøyle
+  ctx.strokeStyle = '#2b2f38'; ctx.lineWidth = 0.09; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(-1.25, 0.4); ctx.lineTo(-1.05, 1.12); ctx.lineTo(-0.7, 1.12); ctx.stroke();
+  // Sjåfør
+  ctx.fillStyle = '#ff8a1f';
+  ctx.beginPath(); ctx.roundRect(-0.58, 0.28, 0.5, 0.66, 0.16); ctx.fill();
+  ctx.strokeStyle = '#ff8a1f'; ctx.lineWidth = 0.13;
+  ctx.beginPath(); ctx.moveTo(-0.25, 0.78); ctx.lineTo(0.22, 0.66); ctx.stroke();
+  ctx.strokeStyle = '#2b2f38'; ctx.lineWidth = 0.07;
+  ctx.beginPath(); ctx.moveTo(0.18, 0.42); ctx.lineTo(0.34, 0.86); ctx.stroke();
+  ctx.fillStyle = '#ffd2a8'; ctx.beginPath(); ctx.arc(HEAD[0], HEAD[1], HEADR, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ffd400'; ctx.beginPath(); ctx.arc(HEAD[0], HEAD[1] + 0.02, HEADR + 0.03, -0.15, Math.PI + 0.15); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#e5484d'; ctx.fillRect(HEAD[0] - 0.04, HEAD[1] + 0.05, 0.08, 0.26);
+  ctx.fillStyle = '#1d2433'; ctx.beginPath(); ctx.arc(HEAD[0] + 0.15, HEAD[1] - 0.04, 0.035, 0, Math.PI * 2); ctx.fill();
+  // Frontrute
+  ctx.strokeStyle = 'rgba(190,230,255,.9)'; ctx.lineWidth = 0.07;
+  ctx.beginPath(); ctx.moveTo(0.55, 0.34); ctx.lineTo(0.32, 0.98); ctx.stroke();
+  // Karosseri
+  const body = [[-1.68, -0.3], [1.66, -0.3], [1.75, 0.12], [1.1, 0.32], [0.55, 0.36], [-1.3, 0.42], [-1.72, 0.25]];
+  ctx.fillStyle = '#1f6fe0'; poly(body); ctx.fill();
+  ctx.strokeStyle = '#134a9c'; ctx.lineWidth = 0.06; ctx.lineJoin = 'round'; poly(body); ctx.stroke();
+  ctx.fillStyle = '#5c9cf6'; poly([[-1.6, 0.18], [1.0, 0.18], [1.08, 0.26], [-1.3, 0.34], [-1.62, 0.24]]); ctx.fill();
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 0.07;
+  ctx.beginPath(); ctx.moveTo(-1.5, -0.02); ctx.lineTo(1.55, -0.02); ctx.stroke();
+  ctx.fillStyle = '#134a9c';
+  ctx.beginPath(); ctx.arc(-1.15, -0.3, 0.55, 0, Math.PI); ctx.fill();
+  ctx.beginPath(); ctx.arc(1.2, -0.3, 0.55, 0, Math.PI); ctx.fill();
+  ctx.fillStyle = '#ffe066'; ctx.beginPath(); ctx.arc(1.66, 0.07, 0.08, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ff5a4e'; ctx.fillRect(-1.74, 0.02, 0.08, 0.14);
+  ctx.fillStyle = '#2b2f38'; ctx.fillRect(1.62, -0.3, 0.2, 0.16); ctx.fillRect(-1.84, -0.24, 0.18, 0.1);
+  ctx.restore();
+  car.wh.forEach(drawWheel);
+}
+function drawParticles() {
+  for (const p of parts) {
+    ctx.globalAlpha = Math.max(0, p.life / 0.6) * 0.8;
+    ctx.fillStyle = '#a5753f';
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+function drawItems(t) {
+  for (const it of items) {
+    let [sx, sy] = toScreen(it.x, it.y);
+    if (sx < -60 || sx > W + 60) continue;
+    let a = 1;
+    if (it.taken) { a = Math.max(0, 1 - it.t / 0.6); sy -= it.t * S * 3; }
+    ctx.globalAlpha = a;
+    if (it.type === 'coin') {
+      const r = 0.32 * S, sc = Math.max(0.15, Math.abs(Math.cos(t * 3 + it.x)));
+      ctx.save(); ctx.translate(sx, sy); ctx.scale(sc, 1);
+      ctx.fillStyle = '#d69400'; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffc400'; ctx.beginPath(); ctx.arc(0, 0, r * 0.82, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffe77a'; ctx.beginPath(); ctx.arc(-r * 0.2, -r * 0.2, r * 0.32, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    } else {
+      const w = 0.7 * S, h = 0.85 * S;
+      ctx.save(); ctx.translate(sx, sy);
+      ctx.fillStyle = '#b3261e'; ctx.beginPath(); ctx.roundRect(-w / 2, -h / 2, w, h, w * 0.15); ctx.fill();
+      ctx.fillStyle = '#e5484d'; ctx.beginPath(); ctx.roundRect(-w / 2 + w * 0.08, -h / 2 + h * 0.08, w * 0.84, h * 0.84, w * 0.1); ctx.fill();
+      ctx.fillStyle = '#2b2f38'; ctx.fillRect(w * 0.1, -h / 2 - h * 0.14, w * 0.25, h * 0.16);
+      ctx.fillStyle = '#fff'; ctx.font = `${Math.round(h * 0.5)}px 'Lilita One', system-ui`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('F', 0, h * 0.04);
+      ctx.restore();
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+function drawSigns() {
+  const first = Math.max(1, Math.floor((cam.x - ox / S - STARTX) / 100));
+  for (let k = first; k < first + 3; k++) {
+    const x = STARTX + k * 100, [sx, sy] = toScreen(x, ground(x));
+    if (sx < -100 || sx > W + 100) continue;
+    ctx.fillStyle = '#6b4520'; ctx.fillRect(sx - 0.06 * S, sy - 1.9 * S, 0.12 * S, 1.9 * S);
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = '#1d2433'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(sx - 0.9 * S, sy - 2.6 * S, 1.8 * S, 0.8 * S, 6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#1d2433'; ctx.font = `${Math.round(0.45 * S)}px 'Lilita One', system-ui`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(k * 100 + ' m', sx, sy - 2.2 * S);
+  }
+}
+function draw(t) {
+  ox = W * 0.36; oy = H * 0.58;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  drawSky(t);
+  drawSigns();
+  ctx.setTransform(DPR * S, 0, 0, -DPR * S, DPR * (ox - cam.x * S), DPR * (oy + cam.y * S));
+  drawTerrain();
+  drawParticles();
+  drawCar();
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  drawItems(t);
+}
+
+// ---------- Hovedløkke ----------
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.033, Math.max(0, (now - last) / 1000));
+  last = now;
+  const sub = 10, live = state === 'play';
+  for (let i = 0; i < sub; i++) step(dt / sub, live);
+  update(dt);
+  draw(now / 1000);
+  requestAnimationFrame(frame);
+}
+renderGarage();
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
