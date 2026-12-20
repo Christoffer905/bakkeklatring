@@ -31,14 +31,14 @@ $('oMain').addEventListener('click', () => { tick(); goTitle(); });
 // ---- Mål: x / 400, x / 1200 … i stedet for avstandsportaler ----
 const GOALS = { meadow: [400, 1200, 2500, 4000, 6000, 8500, 11000, 14000, 18000, 23000, 30000, 40000, 50000] };
 const GL = { i: 0, list: [] };
-function goalList() { if (save.track === 'mountain') { const S = Math.round(C.MT.S_END - C.STARTX); return [Math.round(S * 0.25), Math.round(S * 0.5), Math.round(S * 0.75), S]; } return GOALS.meadow; }
+function goalList() { if (save.track === 'mountain' || save.track === 'winter') { const S = Math.round((save.track === 'winter' ? C.WT.S_END : C.MT.S_END) - C.STARTX); return [Math.round(S * 0.25), Math.round(S * 0.5), Math.round(S * 0.75), S]; } return GOALS.meadow; }
 function resetGoals() { GL.list = goalList(); GL.i = 0; setGoalText(); }
-function setGoalText() { const g = GL.list[GL.i], mt = save.track === 'mountain'; $('hGoal').textContent = g ? ` / ${mt ? GL.list[GL.list.length - 1] : g} m` : ' m'; }
+function setGoalText() { const g = GL.list[GL.i], mt = save.track === 'mountain' || save.track === 'winter'; $('hGoal').textContent = g ? ` / ${mt ? GL.list[GL.list.length - 1] : g} m` : ' m'; }
 function updateGoals() {
   const g = GL.list[GL.i]; if (!g) return;
   const d = distNow();
   if (d >= g) {
-    const mt = save.track === 'mountain', last = GL.i === GL.list.length - 1;
+    const mt = save.track === 'mountain' || save.track === 'winter', last = GL.i === GL.list.length - 1;
     GL.i++;
     if (mt && last) return;
     const bonus = Math.round(g / (mt ? 8 : 10) / 5) * 5; runCoins += bonus; runBonus += bonus; save.coins += bonus;

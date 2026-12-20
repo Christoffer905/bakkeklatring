@@ -22,20 +22,29 @@ const canTpl = (() => {
   return g;
 })();
 let items = [], nextCoinS = 0, nextFuelS = 0, fuelGap = 200;
-function resetItems() { items.forEach(it => itemsG.remove(it.obj)); items = []; nextCoinS = 25; nextFuelS = 130; fuelGap = 200; }
+let jcDone = false;
+function resetItems() { jcDone = false; items.forEach(it => itemsG.remove(it.obj)); items = []; nextCoinS = 25; nextFuelS = 130; fuelGap = 200; }
 function addCoin(s, u, y) {
   const o = new THREE.Group(); mk(coinGeo, coinM, o); const gl = new THREE.Sprite(coinGlow); gl.scale.setScalar(1.25); gl.renderOrder = 3; o.add(gl);
   trackPos(s, u, y, o.position); itemsG.add(o);
   // Mynter lenger ut i løypa er verdt mer (5 → 10 → 25 → 50), og er litt større
-  const q = C.track === 'mountain' ? s / C.MT.S_END : s / 6000, value = q < 0.2 ? 5 : q < 0.5 ? 10 : q < 1 ? 25 : 50;
+  const q = C.track === 'mountain' ? s / C.MT.S_END : C.track === 'winter' ? s / C.WT.S_END : s / 6000, value = q < 0.2 ? 5 : q < 0.5 ? 10 : q < 1 ? 25 : 50;
   if (value > 5) o.scale.multiplyScalar(1 + 0.13 * Math.log2(value / 5));
   items.push({ s, u, y, type: 'coin', value, taken: false, t: 0, obj: o });
 }
+// Mynter i en bue over hoppbakken: følger et typisk svev
+function jumpCoins() {
+  const W = C.WT, v = 21, vx = v * Math.cos(Math.atan(0.18)), lipY = C.prof(W.LIP);
+  for (let x = 4; x <= 46; x += 3.5) { const y = lipY - 0.18 * x - 4.9 * x * x / (vx * vx) + 1.4; addCoin(W.LIP + x, 0, y); }
+  for (let x = 52; x <= 70; x += 6) { const y = lipY - 0.18 * x - 4.9 * x * x / (24.5 * 24.5) + 1.4; addCoin(W.LIP + x, 0, Math.max(y, C.prof(W.LIP + x) + 1.2)); }
+}
 function genItems() {
   const uL = s => C.track === 'mountain' ? Math.max(1.2, C.MT.RH(s) - 0.6) : 3.6;
-  const endS = C.track === 'mountain' ? C.MT.S_END - 15 : Infinity;
+  const endS = C.track === 'mountain' ? C.MT.S_END - 15 : C.track === 'winter' ? C.WT.S_END - 15 : Infinity;
+  const noCoin = s => C.track === 'winter' && ((s > C.WT.J0 - 4 && s < C.WT.J1 - 40) || (s > C.WT.BR0 - 3 && s < C.WT.BR1 + 3));
   while (nextCoinS < veh.x + 170 && nextCoinS < endS) {
     const s = nextCoinS; let f = null;
+    if (noCoin(s)) { const inJ = s > C.WT.J0 - 10 && s < C.WT.J1; if (inJ && !jcDone) { jumpCoins(); jcDone = true; } nextCoinS = inJ ? C.WT.J1 - 30 : s + 12; continue; }
     for (let kk = Math.floor(s / C.SEG); kk <= Math.floor(s / C.SEG) + 1 && !f; kk++) { const ff = C.featAt(kk); if (ff && ff.s0 >= s && ff.s0 < s + 40) f = ff; }
     if (f && f.type === 'ramp') {
       const lip = f.s0 + f.L, yl = C.prof(lip) + f.H;
@@ -52,10 +61,11 @@ function genItems() {
     }
   }
   while (nextFuelS < veh.x + 170 && nextFuelS < endS) {
+    if (noCoin(nextFuelS)) { nextFuelS += 15; continue; }
     const u = clamp(C.hash(nextFuelS * 0.3 + 1) * 3, -uL(nextFuelS), uL(nextFuelS)), y = C.groundAt(nextFuelS, u) + 0.8, o = canTpl.clone();
     trackPos(nextFuelS, u, y, o.position); o.rotation.y = -C.heading(nextFuelS); itemsG.add(o);
     items.push({ s: nextFuelS, u, y, type: 'fuel', taken: false, t: 0, obj: o });
-    nextFuelS += fuelGap; fuelGap = C.track === 'mountain' ? Math.min(430, fuelGap + 14) : fuelGap + 30;
+    nextFuelS += fuelGap; fuelGap = C.track === 'mountain' ? Math.min(430, fuelGap + 14) : C.track === 'winter' ? Math.min(380, fuelGap + 18) : fuelGap + 30;
   }
   items = items.filter(it => { const keep = it.s > veh.x - 30 && !(it.taken && it.t > 0.5); if (!keep) itemsG.remove(it.obj); return keep; });
 }

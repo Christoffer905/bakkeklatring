@@ -27,6 +27,8 @@ const STR = {
     meadow: 'Grønne enger', meadowSub: 'Gressløype med gjørme, vannpytter, bekker, stokker, dumper og hoppkanter.',
     fjord: 'Fjordvegen', fjordSub: 'Svingete asfaltvei høyt over fjorden, med hårnålssvinger, rekkverk og fossefall.',
     whoPlays: 'Hvem kjører?', pickPlayer: 'Velg spiller', play: 'Spill!', tagChristoffer: 'Blå skjorte', tagFrancin: 'Briller og krøller', tagFinn: 'Dress og briller',
+    winter: 'Vintereventyret', winterSub: 'Julekveld i bygda, isveien over vannet, hoppbakken, isfallet i juvet og nordlys over vidda. Glatt is, snøfonner og snømenn å kjøre ned – og et svev du ikke glemmer.', lodge: 'Du kom fram til fjellstua!', firstLodge: 'Første gang på fjellstua!', lodgeBonus: 'Målbonus',
+    hintWinter: 'Isen er glatt – rolig i svingene. I hoppbakken: slipp gassen i lufta og land med nesa ned!',
     mountain: 'Fjelltoppen', mountainSub: 'Fra bygda på 200 moh til toppen på 1600 moh. Hårnålssvinger, steinbru, tunnel og en hylle uten rekkverk – tar du svingene for fort, sklir du utfor.', summit: 'Du nådde toppen!', summitGate: 'TOPPEN', moh: 'moh', summitBonus: 'Toppbonus',
     selected: 'Valgt', stPower: 'Kraft', stGrip: 'Grep', stAir: 'Luftkontroll', vehNote: 'Hvert kjøretøy har egne oppgraderinger, egen lakk og egen rekord på hver bane.',
     trackNote: 'Rekorden vises for kjøretøyet du har valgt.',
@@ -60,6 +62,8 @@ const STR = {
     meadow: 'Green Meadows', meadowSub: 'Grass track with mud, puddles, streams, logs, bumps and jumps.',
     fjord: 'Fjord Road', fjordSub: 'Winding tarmac road high above the fjord, with hairpins, guard rails and waterfalls.',
     whoPlays: "Who's driving?", pickPlayer: 'Choose player', play: 'Play!', tagChristoffer: 'Blue shirt', tagFrancin: 'Glasses and curls', tagFinn: 'Suit and glasses',
+    winter: 'Winter Adventure', winterSub: 'Christmas Eve in the village, the ice road across the lake, the ski jump, the frozen waterfall in the gorge and northern lights over the plateau. Slippery ice, snowdrifts and snowmen to knock over – and a flight you will never forget.', lodge: 'You made it to the mountain lodge!', firstLodge: 'First time at the lodge!', lodgeBonus: 'Finish bonus',
+    hintWinter: 'The ice is slippery – easy in the bends. On the ski jump: let go of the gas in the air and land nose down!',
     mountain: 'The Summit', mountainSub: 'From the village at 200 m to the summit at 1600 m. Hairpin bends, a stone bridge, a tunnel and a ledge with no railing – take the bends too fast and you slide off.', summit: 'You reached the summit!', summitGate: 'SUMMIT', moh: 'm a.s.l.', summitBonus: 'Summit bonus',
     selected: 'Selected', stPower: 'Power', stGrip: 'Grip', stAir: 'Air control', vehNote: 'Each vehicle has its own upgrades, paint and best distance on each track.',
     trackNote: 'Records are shown for the vehicle you have selected.',
@@ -89,7 +93,7 @@ const STR = {
 
 // ================= Lagring =================
 const KEY = 'bakkeklatring-v3';
-const VEHS = ['car', 'bike', 'racer'], TRACKS = ['meadow', 'mountain'];
+const VEHS = ['car', 'bike', 'racer'], TRACKS = ['meadow', 'mountain', 'winter'];
 const UPG = { car: ['motor', 'fjaering', 'dekk', 'firehjul', 'tank', 'luft'], bike: ['motor', 'fjaering', 'dekk', 'balanse', 'tank', 'luft'], racer: ['motor', 'fjaering', 'dekk', 'aero', 'tank', 'luft'] };
 const DEF_PAINT = {
   car: { body: '#1f6fe0', pat: 1, patc: '#f4f4f4', rim: '#c9ced6', helmet: '#ffc400', suit: '#ff8a1f', numOn: true, num: 7 },
@@ -101,8 +105,8 @@ const zeroLv = t => Object.fromEntries(UPG[t].map(k => [k, 0]));
 // Automatisk grafikkvalg ut fra enheten (kan overstyres i innstillingene)
 function autoQ() { const mob = matchMedia('(pointer: coarse)').matches, mem = navigator.deviceMemory || 8, cores = navigator.hardwareConcurrency || 8; if (mem <= 3 || cores <= 4) return mob ? 'low' : 'mid'; return mob ? 'mid' : 'high'; }
 function freshSave() {
-  const veh = {}; for (const k of VEHS) veh[k] = { lv: zeroLv(k), paint: { ...DEF_PAINT[k] }, best: { meadow: 0, fjord: 0, mountain: 0 } };
-  return { coins: 0, sel: 'car', track: 'meadow', veh, own: { car: true, bike: false, racer: false, meadow: true, mountain: false }, daily: { d: '', n: 0 }, sum1: { car: false, bike: false, racer: false },
+  const veh = {}; for (const k of VEHS) veh[k] = { lv: zeroLv(k), paint: { ...DEF_PAINT[k] }, best: { meadow: 0, fjord: 0, mountain: 0, winter: 0 } };
+  return { coins: 0, sel: 'car', track: 'meadow', veh, own: { car: true, bike: false, racer: false, meadow: true, mountain: false, winter: true }, jump: { car: 0, bike: 0, racer: 0 }, daily: { d: '', n: 0 }, sum1: { car: false, bike: false, racer: false },
     set: { lang: 'no', sound: true, vol: 0.7, evol: 0.55, nvol: 0.7, q: autoQ(), qAuto: true, shake: true, fps: false, cam: 'near', day: true, weather: 'auto', time: 7.0 } };
 }
 function deepMerge(t, s) {
@@ -137,6 +141,8 @@ for (const k of VEHS) {
   for (const u of UPG[k]) save.veh[k].lv[u] = clamp(save.veh[k].lv[u] | 0, 0, 10);
   for (const tr of TRACKS) save.veh[k].best[tr] = Math.max(0, save.veh[k].best[tr] | 0);
 }
+for (const k of VEHS) save.jump[k] = Math.max(0, +save.jump[k] || 0);
+save.own.winter = true; // Vinterbanen er en julegave: åpen for alle
 if (!['low', 'mid', 'high'].includes(save.set.q)) save.set.q = 'mid';
 if (save.set.qAuto) save.set.q = autoQ();
 // Tidligere fremgang beholdes: kjøretøy og baner du allerede har brukt, er låst opp
@@ -159,7 +165,7 @@ function store() { try { localStorage.setItem(pkey(PLAYER), JSON.stringify(save)
 const t = k => { const d = STR[save.set.lang] || STR.no; return d[k] ?? STR.no[k] ?? k; };
 const upName = k => (STR[save.set.lang] || STR.no).up[k];
 // Økonomi: oppgraderinger blir dyrere for hvert nivå, og dyrere på de råeste kjøretøyene
-const COSTMUL = { car: 1, bike: 1.25, racer: 1.6 }, PRICE = { bike: 2500, racer: 7500, mountain: 1500 };
+const COSTMUL = { car: 1, bike: 1.25, racer: 1.6 }, PRICE = { bike: 2500, racer: 7500, mountain: 1500, winter: 3000 };
 const cost = (l, k) => Math.round(120 * Math.pow(1.5, l) * (COSTMUL[k] || 1) / 10) * 10;
 const DAILY = [100, 150, 200, 300, 400, 500, 750];
 const fmtN = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');

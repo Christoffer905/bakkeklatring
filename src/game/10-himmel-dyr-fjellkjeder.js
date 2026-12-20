@@ -132,7 +132,7 @@ function updateSkyFx(dt) {
   SKYFX.t += dt; SKYFX.covT += dt;
   // Skydekket varierer sakte; regn og tåke gir tettere skyer
   const base = 0.4 + 0.16 * Math.sin(SKYFX.covT / 170) + 0.08 * Math.sin(SKYFX.covT / 61 + 1.3);
-  const target = Math.min(1, base + rain * 0.75 + mist * 0.2);
+  const target = save.track === 'winter' ? 0.36 - 0.3 * smooth(0.25, 0.6, winQ()) + mist * 0.2 : Math.min(1, base + rain * 0.75 + mist * 0.2);
   SKYFX.cov += (target - SKYFX.cov) * Math.min(1, dt * 0.5);
   const ws = 0.006 + rain * 0.006;
   CSV.y += SKYFX.wind.x * ws * dt; CSV.z += SKYFX.wind.y * ws * dt; CSV.w = SKYFX.cov;
@@ -346,7 +346,7 @@ const M_RANGE = (() => {
   };
   return m;
 })();
-function buildRange(R0, R1, hMax, seed, round) {
+function buildRange(R0, R1, hMax, seed, round, snowy) {
   const NA = round ? 720 : 640, NR = round ? 56 : 64, r = rng(seed), ox = r() * 50, oz = r() * 50;
   const vn = (x, z) => (C.n2(x, z) + 1) * 0.5;
   const H = (x, z, rr) => {
@@ -369,6 +369,7 @@ function buildRange(R0, R1, hMax, seed, round) {
     const h = hs[q], ny = nrm.getY(q), x = pos[q * 3], z = pos[q * 3 + 2], n = vn(x / 60, z / 60), rel = h / hMax;
     const tl = 0.42 + 0.14 * n, sl = 0.5 + 0.14 * vn(x / 90 + 5, z / 90);
     c.copy(FOR).lerp(FOR2, n);
+    if (snowy) { c.copy(SNOW).multiplyScalar(0.93 + 0.07 * n); const fo = smooth(0.42, 0.22, rel + 0.12 * n) * smooth(0.55, 0.8, ny) * (0.55 + 0.45 * vn(x / 35, z / 35)); c.lerp(FOR, fo * 0.85); c.lerp(ROCK, smooth(0.66, 0.45, ny) * 0.8); cols[q * 3] = c.r; cols[q * 3 + 1] = c.g; cols[q * 3 + 2] = c.b; continue; }
     if (round) { if (ny > 0.9 && rel < 0.25) c.lerp(MEAD, 0.45 * n); c.lerp(HEATH, smooth(0.55, 0.85, rel + 0.15 * n) * 0.8); c.lerp(ROCK2, smooth(0.7, 0.5, ny) * 0.7); cols[q * 3] = c.r; cols[q * 3 + 1] = c.g; cols[q * 3 + 2] = c.b; continue; }
     if (rel < 0.12 && ny > 0.85) c.lerp(MEAD, 0.5 * n);
     const rock = smooth(tl - 0.05, tl + 0.1, rel) * 0.75 + smooth(0.62, 0.42, ny) * 0.75;

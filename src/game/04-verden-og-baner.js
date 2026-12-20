@@ -108,7 +108,7 @@ const CH = 30, _c = { x: 0, z: 0 }, SEA = C.SEA;
 function trackPos(s, u, y, o) { C.center(s, _c); const h = C.heading(s); return o.set(_c.x - Math.sin(h) * u, y, _c.z + Math.cos(h) * u); }
 // Skyver terrenget på innsiden av krappe svinger sammen så det aldri bretter seg
 function compU(s, u) {
-  if (C.track === 'mountain') return u;
+  if (C.track === 'mountain' || C.track === 'winter') return u;
   const a = Math.abs(u); if (a <= 5.6) return u;
   const k = C.kappa(s); if (k * u <= 0) return u;
   const lim = clamp(0.75 / Math.max(1e-4, Math.abs(k)), 9, 60); if (lim >= 36) return u;
@@ -297,6 +297,7 @@ function boatMesh() {
 }
 function buildChunk(ci) {
   if (save.track === 'mountain') return buildChunkMtn(ci);
+  if (save.track === 'winter') return buildChunkWin(ci);
   const s0 = ci * CH, Q = QUAL[save.set.q], hi = Q.hires, tex = !!Q.tex && !!TEX.size, fj = save.track === 'fjord';
   const r = rng(ci * 7919 + (fj ? 5 : 13)), grp = new THREE.Group(), disp = [], pick = a => a[(r() * a.length) | 0];
   const col = new THREE.Color(), UL = hi ? UL_HI : UL_LO, nu = UL.length, ds = hi ? 0.5 : 1, ns = Math.round(CH / ds);
@@ -495,13 +496,13 @@ const M_CLOUD = std({ color: '#ffffff', roughness: 1, emissive: '#ffffff', emiss
 function buildFar() {
   while (far.children.length) { const m = far.children.pop(); m.geometry.dispose(); }
   while (clouds.children.length) { const m = clouds.children.pop(); m.geometry.dispose(); }
-  const fj = save.track === 'fjord', mt = save.track === 'mountain', r = rng(fj ? 91 : mt ? 63 : 77);
+  const fj = save.track === 'fjord', mt = save.track === 'mountain', wi = save.track === 'winter', r = rng(fj ? 91 : mt ? 63 : wi ? 55 : 77);
   const mc = (fj ? ['#6d7f92', '#7a8ea2', '#62768b', '#839aaf'] : ['#7d93ad', '#8aa0b8', '#6f86a1', '#90a5b9']).map(c => new THREE.Color(c).lerp(HORIZON, 0.25)), snow = new THREE.Color('#f6f9ff').lerp(HORIZON, 0.15);
   const paint = (g, cl) => { const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = cl.r; a[i * 3 + 1] = cl.g; a[i * 3 + 2] = cl.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
   const N = fj ? 46 : mt ? 60 : 40;
   // Fjellkjede rundt hele horisonten
-  const rg = mt ? buildRange(2500, 4400, 560, 63, true) : buildRange(440, 1250, 235, fj ? 91 : 77);
-  const rm = new THREE.Mesh(rg, M_RANGE); rm.position.y = mt ? 10 : -8; far.add(rm);
+  const rg = mt ? buildRange(2500, 4400, 560, 63, true) : wi ? buildRange(520, 1400, 300, 55, false, true) : buildRange(440, 1250, 235, fj ? 91 : 77);
+  const rm = new THREE.Mesh(rg, M_RANGE); rm.position.y = mt ? 10 : wi ? 20 : -8; far.add(rm);
   M_RANGE.userData.hz.uHazeR.value.set(mt ? 2000 : 380, mt ? 5600 : 1300); M_RANGE.userData.hz.uHazeK.value = mt ? 0.42 : 0.62;
   const cg = new THREE.IcosahedronGeometry(1, 1);
   for (let k = 0; k < 26; k++) {

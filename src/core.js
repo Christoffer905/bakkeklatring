@@ -225,8 +225,116 @@ window.Core = (function () {
     return bank - 0.5 * (1 - smooth(rh + 2.5, rh + 3.3, a));
   }
   function mtUp(s) { if (!MTG.built) return 1; const i = Math.max(0, Math.min(MTG.RN - 1, Math.round((s - MTG.RS0) / 2))); return MTG.UPS[i]; }
-  const prof = x => TRACK === 'fjord' ? profF(x) : TRACK === 'mountain' ? profMt(x) : profM(x);
-  const heading = s => TRACK === 'fjord' ? headingF(s) : TRACK === 'mountain' ? headingMt(s) : headingM(s);
+  // ---------- Vinterbanen: fra julebygda, over isen og gjennom hoppbakken til fjellstua ----------
+  // [lengde, retning (grader), stigning, merke]. Retningen glir mykt over fra forrige strekk.
+  const WBASE = 380, WD = 0.5;
+  const JP = 16, JR1 = 44, JST = 54, JR2 = 64, JLIP = 70, JLEN = 200;
+  const WDEF = [
+    [200, 0, 0.0, 'village'], [60, 0, 0.0, 'village'], [150, 18, 0.05, 'farm'], [150, 8, 0.12, 'sled'], [110, 0, -0.1, 'sled2'],
+    [190, -28, 0.07, 'forest'], [140, -12, 0.12, 'forest'], [130, 12, -0.12, 'shore'],
+    [170, 6, 0, 'lake'], [170, -14, 0, 'lake'], [170, 8, 0, 'lake'], [90, 20, 0.07, 'shore2'],
+    [150, 46, 0.16, 'birch'], [130, 30, 0.13, 'birch'], [190, 10, 0.2, 'jumpup'], [JLEN, 10, 0, 'jump'],
+    [130, -18, 0.05, 'outrun'], [170, -48, 0.12, 'gorge'], [60, -48, 0.0, 'wbridge'], [150, -20, 0.19, 'climb'], [140, 8, 0.23, 'drift'],
+    [210, 30, 0.06, 'vidde'], [200, 0, 0.03, 'vidde'], [190, -22, 0.08, 'vidde'], [130, -5, 0.03, 'vidde'], [190, 5, 0, 'lodge']
+  ];
+  const WSEG = []; { let s = S0, hc = 0; for (const [L, dir, g, tag] of WDEF) { const h1 = dir * Math.PI / 180; WSEG.push({ s0: s, L, h0: hc, h1, g, tag }); hc = h1; s += L; } }
+  const wTag = (tag, last) => { const a = WSEG.filter(g => g.tag === tag); return last ? a[a.length - 1] : a[0]; };
+  const WLAST = WSEG[WSEG.length - 1], WROUTE_END = WLAST.s0 + WLAST.L;
+  const WJ0 = wTag('jump').s0, WJ1 = WJ0 + JLEN, WLIPS = WJ0 + JLIP;
+  const WLK0 = wTag('lake').s0, WLK1 = wTag('lake', true).s0 + wTag('lake', true).L;
+  const WG0 = wTag('gorge').s0, WBR0 = wTag('wbridge').s0 + 18, WBR1 = WBR0 + 24, WBRc = (WBR0 + WBR1) / 2;
+  const WV0 = wTag('vidde').s0, WV1 = wTag('vidde', true).s0 + wTag('vidde', true).L, WLODGE = WLAST.s0, WS_END = WLAST.s0 + 120;
+  const WSLED = wTag('sled').s0, WFOREST = wTag('forest').s0, WBIRCH = wTag('birch').s0, WDRIFT = wTag('drift').s0;
+  function wSegAt(s) { let lo = 0, hi = WSEG.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (WSEG[m].s0 <= s) lo = m; else hi = m - 1; } return WSEG[lo]; }
+  function headingW(s) { if (s <= S0) return 0; if (s >= WROUTE_END) return WLAST.h1; const g = wSegAt(s), t = Math.min(1, (s - g.s0) / g.L); return g.h0 + (g.h1 - g.h0) * mF(t); }
+  // Hoppbakken: tilløp, hoppkant, kul og unnarenn. Unnarennet følger svevet for en farts på ca 18 m/s, litt under.
+  const JVX = 18 * Math.cos(Math.atan(0.18)), JTK = 4.9 / (JVX * JVX), JXK = 0.62 / (2 * JTK);
+  const gIn = d => d < JP ? 0 : d < JR1 ? -0.6 * smooth(JP, JR1, d) : d < JST ? -0.6 : d < JR2 ? -0.6 + 0.42 * smooth(JST, JR2, d) : -0.18;
+  const gHill = x => x <= JXK ? -0.18 - 2 * JTK * x : x < JXK + 24 ? -0.8 : x < JXK + 64 ? -0.8 + 0.9 * smooth(JXK + 24, JXK + 64, x) : x < JXK + 92 ? 0.1 : 0.1 - 0.06 * smooth(JXK + 92, JXK + 107, x);
+  const JN = Math.round(JLEN / WD) + 1, JT = new Float32Array(JN);
+  { let h = 0, d = 0; const st = 0.025; for (let i = 0; i < JN; i++) { const tgt = i * WD; while (d < tgt - 1e-9) { const m = d + st / 2; h += (m < JLIP ? gIn(m) : gHill(m - JLIP)) * st; d += st; } const x = tgt - JLIP, c = x > 0 && x < JXK ? 2.2 * Math.pow(1 - x / JXK, 1.3) * smooth(0, 1.4, x) : 0; JT[i] = h - c; } }
+  const jumpH = d => { const x = Math.max(0, Math.min(JN - 1.001, d / WD)), i = Math.floor(x), f = x - i; return JT[i] + (JT[i + 1] - JT[i]) * f; };
+  // Høyde langs veien
+  const WN = Math.ceil((WROUTE_END + 200 - S0) / WD) + 2, WGT = new Float32Array(WN);
+  {
+    const quiet = { village: 1, lake: 1, jump: 1, wbridge: 1, lodge: 1 }, gr = new Float32Array(WN);
+    for (let i = 0; i < WN; i++) { const s = S0 + i * WD, g = s >= WROUTE_END ? { g: 0, tag: 'lodge' } : wSegAt(s); gr[i] = g.g + (quiet[g.tag] ? 0 : 0.03 * noise(s / 40 + 5) + 0.018 * noise(s / 15 + 2)); }
+    const W = 28, P = new Float64Array(WN + 1); for (let i = 0; i < WN; i++) P[i + 1] = P[i] + gr[i];
+    const gs = i => { const a = Math.max(0, i - W), b = Math.min(WN, i + W + 1); return (P[b] - P[a]) / (b - a); };
+    const iJ0 = Math.round((WJ0 - S0) / WD), iJ1 = Math.round((WJ1 - S0) / WD);
+    for (let i = 1; i < WN; i++) WGT[i] = i > iJ0 && i <= iJ1 ? WGT[iJ0] + jumpH((i - iJ0) * WD) : WGT[i - 1] + gs(i - 1) * WD;
+  }
+  const profW = s => { const x = Math.max(0, Math.min(WN - 1.001, (s - S0) / WD)), i = Math.floor(x), f = x - i; return WGT[i] + (WGT[i + 1] - WGT[i]) * f; };
+  const WH_END = profW(WS_END);
+  const wInJump = s => s > WJ0 - 2 && s < WJ1 + 2;
+  // Isen på vannet: hvor bredt vannet er på hver side
+  const wLakeK = s => smooth(WLK0 - 30, WLK0 + 25, s) * (1 - smooth(WLK1 - 25, WLK1 + 30, s));
+  const wLakeW = (s, sd) => wLakeK(s) * (sd > 0 ? 62 + 30 * noise(s / 140 + 3) : 48 + 26 * noise(s / 120 + 9));
+  const WLAKEY = () => profW((WLK0 + WLK1) / 2);
+  // Elva i juvet: går langs veien på høyre side og krysser under brua
+  const wRiverU = s => s < WBRc - 70 ? 17 : s > WBRc + 70 ? -18 : 17 - 35 * smooth(WBRc - 70, WBRc + 70, s);
+  const wRiverK = s => smooth(WG0 - 40, WG0 + 10, s) * (1 - smooth(WBRc + 80, WBRc + 140, s));
+  function sideW(s, u, bg) {
+    const a = Math.abs(u), p = profW(s), sd = u > 0 ? 1 : -1, e = a - 5.0;
+    const vil = 1 - smooth(165, 225, s), vid = smooth(WV0 - 60, WV0 + 30, s) * (1 - smooth(WV1 - 10, WV1 + 60, s)), lk = wLakeK(s);
+    // Brøytekant: snø skjøvet opp langs veikanten
+    const jk = smooth(WJ0 - 10, WJ0 + 6, s) * (1 - smooth(WJ1 - 30, WJ1, s)), bk = smooth(WBR0 - 8, WBR0 - 2, s) * (1 - smooth(WBR1 + 2, WBR1 + 8, s));
+    const bankH = (0.72 + 0.22 * noise(s * 0.11 + sd * 7)) * (1 - 0.55 * vil) * (1 - 0.75 * lk) * (1 - jk) * (1 - bk);
+    const pk = 0.42 + 0.12 * noise(s * 0.07 + sd), tp = pk + 0.35 + 0.5 * (0.5 + 0.5 * noise(s * 0.09 + sd * 5)), bank = bankH * smooth(0.04, pk, e) * (1 - smooth(tp, tp + 2.4 + 0.8 * noise(s * 0.05 + sd * 3), e)) * (1 + 0.2 * n2(s * 0.35, sd * 3 + e * 0.6) + 0.18 * n2(s * 0.9, e * 1.7 + sd * 5) * smooth(0.3, 1.0, e));
+    // Vanlig terreng: småkupert, mer åpent og slakt på vidda
+    const w = smooth(5.6, 30, a), rise = Math.max(0, e) * (0.2 + 0.14 * n2(s * 0.006 + sd * 40, 3.1)) * (1 - 0.65 * vid) * (1 - 0.8 * vil);
+    const bump = n2(s * 0.03 + sd * 40, u * 0.05) * 3.2 + n2(s * 0.11, u * 0.13 + sd * 40) * 1.0 * smooth(0, 6, e) + n2(s * 0.3 + sd * 40, u * 0.35) * 0.3 * smooth(2, 8, e);
+    let t = p * (1 - w) + (bg + 0.4 + rise + bump * (0.5 + 0.5 * smooth(6, 30, e)) * (1 - 0.6 * vil)) * w;
+    if (vil > 0) t = t * (1 - vil) + (p + 0.15 + 0.6 * smooth(8, 40, a) * (0.5 + 0.5 * n2(s * 0.02, u * 0.03)) + 6 * smooth(40, 110, a)) * vil;
+    // Vannet: flat is innenfor strandlinja, strand og åser utenfor
+    if (lk > 0) { const W = wLakeW(s, sd), ly = WLAKEY(); if (W > 6) { const sh = smooth(W - 4, W + 14, a); t = t * (1 - lk * (1 - sh)) + (ly - 0.02) * lk * (1 - sh); t = Math.max(t, ly - 0.02 + Math.max(0, a - W) * 0.32 * lk); } }
+    // Akebakken: en lang, slak li på høyre side
+    const sk = smooth(WSLED - 30, WSLED + 30, s) * (1 - smooth(WSLED + 160, WSLED + 230, s));
+    if (sk > 0 && u > 0) t += sk * Math.max(0, a - 9) * 0.36 * (1 - 0.3 * smooth(40, 70, a));
+    // Hoppbakken: bred, jevn bakke med voller på sidene
+    if (s > WJ0 - 30 && s < WJ1 + 30) {
+      const k = smooth(WJ0 - 30, WJ0, s) * (1 - smooth(WJ1, WJ1 + 30, s)), hw = 15 + 3 * smooth(WLIPS, WLIPS + 40, s);
+      const hill = p + Math.max(0, a - hw) * 0.55 + 0.6 * smooth(hw - 1, hw + 2, a);
+      t = t * (1 - k) + hill * k;
+    }
+    // Juvet: bratt bergvegg på venstre side, elva nede til høyre
+    const gk = smooth(WG0 - 20, WG0 + 30, s) * (1 - smooth(WBR0 - 20, WBR0 + 5, s));
+    if (gk > 0 && u < 0) { const cl = p + Math.max(0, e - 1.5) * (1.9 + 0.5 * n2(s * 0.05, 2)) + 2.5 * n2(s * 0.09, u * 0.15) * smooth(2, 8, e) + 4 * smooth(10, 30, e) * n2(s * 0.02, 7); t = t * (1 - gk) + Math.max(t, cl) * gk; }
+    const rk = wRiverK(s);
+    if (rk > 0) { const ru = wRiverU(s), dr = Math.abs(u - ru), bed = p - 6.5 - 1.5 * smooth(WBRc - 60, WBRc + 80, s), wall = bed + 0.35 + Math.max(0, dr - 4) * 1.1; if (a > 5.4 || (s > WBR0 - 2 && s < WBR1 + 2)) t = t * (1 - rk) + Math.min(t, Math.max(bed, wall)) * rk; }
+    return t + bank;
+  }
+  const wRiverBed = s => profW(s) - 6.5 - 1.5 * smooth(WBRc - 60, WBRc + 80, s);
+  // Snømenn står der bilen kommer til å kjøre, så man treffer dem
+  function wLine(s) { const k = headingW(s + 0.5) - headingW(s - 0.5); return Math.max(-1.6, Math.min(1.6, k * 22)); }
+  function wFeat(k) {
+    const r1 = (hash(k * 1.91 + 0.2) + 1) / 2, r2 = hash(k * 3.13 + 2.7), r3 = hash(k * 6.1 + 1.9), s0 = k * SEG + 18 + r2 * 10;
+    if (s0 < 300 || (s0 > WJ0 - 70 && s0 < WJ1 + 40) || (s0 > WBR0 - 30 && s0 < WBR1 + 20) || s0 > WLODGE - 40) return null;
+    const onLake = s0 > WLK0 + 20 && s0 < WLK1 - 20;
+    if (onLake) {
+      if (r1 < 0.35) return { k, type: 'whoops', ridge: true, s0, L: 3.2, u: 0, W: 12, H: 0.3 + 0.1 * r3, n: 1 };
+      if (r1 < 0.6) return { k, type: 'drift', s0, L: 8 + (r2 + 1) * 4, u: r3 * 2.2, W: 4.5 + (r3 + 1), H: 0.18 };
+      if (r1 < 0.72) return { k, type: 'ice', s0, L: 18 + (r2 + 1) * 8, u: 0, W: 11 };
+      return null;
+    }
+    const steep = (profW(s0 + 20) - profW(s0)) / 20, deep = s0 > WDRIFT - 40 && s0 < WV1;
+    if (r1 < (deep ? 0.38 : 0.2)) return { k, type: 'drift', s0, L: 9 + (r2 + 1) * 5, u: r3 * 2.0, W: 4.2 + (r3 + 1) * 1.3, H: 0.22 + 0.1 * (r2 + 1) };
+    if (r1 < 0.36 && steep < 0.15) return { k, type: 'ice', s0, L: 14 + (r2 + 1) * 6, u: r3 * 1.2, W: 6.5 + (r3 + 1) };
+    if (r1 < 0.5) return { k, type: 'whoops', s0, L: 14, u: 0, W: 7, H: 0.28, n: 4 };
+    if (r1 < 0.62 && steep > -0.05 && steep < 0.12) return { k, type: 'ramp', s0, u: r3 * 1.2, H: 0.9 + (r2 + 1) * 0.3, L: 5.5, W: 3.6, snow: true };
+    if (r1 < 0.8) return { k, type: 'snowman', s0, u: wLine(s0) + r3 * 0.5, W: 0.9 };
+    return null;
+  }
+  const wDriftW = (f, s, u) => { const d = s - f.s0; if (d < -2 || d > f.L + 2) return 0; const n = noise(s * 0.5 + u * 0.8) * 0.5; return (1 - smooth(f.W / 2 - 1 + n, f.W / 2 + 0.5 + n, Math.abs(u - f.u))) * (1 - smooth(f.L / 2 - 1.5, f.L / 2 + 1.5, Math.abs(d - f.L / 2))); };
+  const wIceW = (f, s, u) => { const d = s - f.s0; if (d < -1 || d > f.L + 1) return 0; const n = noise(s * 0.35 + u * 0.6) * 0.8; return (1 - smooth(f.W / 2 - 1.2 + n, f.W / 2 + 0.3 + n, Math.abs(u - f.u))) * (1 - smooth(f.L / 2 - 2, f.L / 2 + 1, Math.abs(d - f.L / 2))); };
+  // Hvor glatt det er (0 = vanlig snø, 1 = blank is)
+  function wIce(s, u) {
+    let m = s > WLK0 - 5 && s < WLK1 + 5 ? 0.5 * smooth(WLK0 - 5, WLK0 + 8, s) * (1 - smooth(WLK1 - 8, WLK1 + 5, s)) : 0;
+    for (const f of featsNear(s)) if (f.type === 'ice') m = Math.max(m, wIceW(f, s, u));
+    return m;
+  }
+  const prof = x => TRACK === 'fjord' ? profF(x) : TRACK === 'mountain' ? profMt(x) : TRACK === 'winter' ? profW(x) : profM(x);
+  const heading = s => TRACK === 'fjord' ? headingF(s) : TRACK === 'mountain' ? headingMt(s) : TRACK === 'winter' ? headingW(s) : headingM(s);
   function kappa(s) { return heading(s + 0.5) - heading(s - 0.5); }
   let CX = [S0], CZ = [0];
   function ensure(s) { const need = Math.ceil((s - S0) / DS) + 2; while (CX.length < need) { const i = CX.length - 1, h = heading(S0 + (i + 0.5) * DS); CX.push(CX[i] + Math.cos(h) * DS); CZ.push(CZ[i] + Math.sin(h) * DS); } }
@@ -262,6 +370,7 @@ window.Core = (function () {
       else if (r1 < 0.62) f = { k, type: 'whoops', s0, L: 14, u: 0, W: 6.5, H: 0.24, n: 4 };
       else if (r1 < 0.74 && !high) f = { k, type: 'puddle', s0, L: 4.5 + (r2 + 1) * 1.4, u: r3 * Math.max(0.2, mtRH(s0) - 1.4), W: 2.4 + (r2 + 1) * 0.5 };
     }
+    if (TRACK === 'winter' && k >= 2) f = wFeat(k);
     FC.set(k, f); return f;
   }
   const _near = [];
@@ -281,7 +390,8 @@ window.Core = (function () {
         if (Math.abs(d) > 0.75) return 0;
         const e = (d / 0.75) ** 2 + ((u - f.u) / (f.W / 2)) ** 2; return e < 1 ? f.H * Math.sqrt(1 - e) : 0;
       }
-      case 'snow': return 0;
+      case 'snow': case 'ice': case 'snowman': return 0;
+      case 'drift': { if (d < -1 || d > f.L + 1) return 0; const lat = 1 - smooth(f.W / 2 - 0.8, f.W / 2 + 0.6, Math.abs(u - f.u)), sn = Math.sin(Math.max(0, Math.min(1, (d + 1) / (f.L + 2))) * Math.PI); return f.H * sn * sn * lat; }
       case 'log': {
         if (Math.abs(d) > 0.5) return 0;
         const lat = 1 - smooth(f.W / 2 - 0.25, f.W / 2 + 0.1, Math.abs(u - f.u)), c = Math.cos(d / 0.5 * Math.PI / 2);
@@ -303,8 +413,15 @@ window.Core = (function () {
   function groundVis(s, u) { if (TRACK === 'mountain' && Math.abs(u) > mtRH(s)) return sideH(s, u, 0); return prof(s) + (TRACK !== 'fjord' ? featSum(s, u, false) : 0); }
   function dip(s) { if (TRACK !== 'meadow') return 0; let h = 0; for (const f of featsNear(s)) if (f.type === 'creek') h += featH(f, s, 0); return h; }
   function snowW(f, s, u) { const d = s - f.s0; if (d < -2 || d > f.L + 2) return 0; const n = noise(s * 0.5 + u * 0.8) * 0.5; return (1 - smooth(f.W / 2 - 1 + n, f.W / 2 + 0.5 + n, Math.abs(u - f.u))) * (1 - smooth(f.L / 2 - 1.5, f.L / 2 + 1.5, Math.abs(d - f.L / 2))); }
+  const _sw = { t: 0, w: 0 };
   function surfAt(s, u) {
     if (TRACK === 'fjord') return null;
+    if (TRACK === 'winter') {
+      let dw = 0; for (const f of featsNear(s)) if (f.type === 'drift') dw = Math.max(dw, wDriftW(f, s, u));
+      if (dw > 0.2) { _sw.t = 3; _sw.w = dw; return _sw; }
+      const iw = wIce(s, u); if (iw > 0.15) { _sw.t = 4; _sw.w = iw; return _sw; }
+      return null;
+    }
     for (const f of featsNear(s)) {
       const d = s - f.s0;
       if (f.type === 'snow') { const w = snowW(f, s, u); if (w > 0.2) return { t: 3, w }; continue; }
@@ -315,9 +432,9 @@ window.Core = (function () {
     return null;
   }
   // Hvor mye gjørme som skal tegnes på bakken (0–1)
-  function snowAt(s, u) { if (TRACK !== 'mountain') return 0; let m = 0; for (const f of featsNear(s)) if (f.type === 'snow') m = Math.max(m, snowW(f, s, u)); return m; }
+  function snowAt(s, u) { if (TRACK === 'winter') { let m = 0; for (const f of featsNear(s)) if (f.type === 'drift') m = Math.max(m, wDriftW(f, s, u)); return m; } if (TRACK !== 'mountain') return 0; let m = 0; for (const f of featsNear(s)) if (f.type === 'snow') m = Math.max(m, snowW(f, s, u)); return m; }
   function mudW(s, u) {
-    if (TRACK === 'fjord') return 0;
+    if (TRACK === 'fjord' || TRACK === 'winter') return 0;
     let m = 0;
     for (const f of featsNear(s)) {
       const d = s - f.s0;
@@ -332,6 +449,7 @@ window.Core = (function () {
   const _mc = { x: 0, z: 0 };
   function sideH(s, u, bg) {
     const a = Math.abs(u), p = prof(s);
+    if (TRACK === 'winter') return a <= 5.0 ? p : sideW(s, u, bg);
     if (a <= (TRACK === 'mountain' ? mtRH(s) : 5.6)) return p + dip(s);
     if (TRACK === 'mountain') {
       center(s, _mc); const h = heading(s), t = mtT(_mc.x - Math.sin(h) * u, _mc.z + Math.cos(h) * u), rh = mtRH(s);
@@ -352,7 +470,7 @@ window.Core = (function () {
     const h = groundAt(px, u), s = (groundAt(px + 0.05, u) - groundAt(px - 0.05, u)) / 0.1, k = 1 / Math.sqrt(1 + s * s);
     return { d: (py - h) * k, nx: -s * k, ny: k, tx: k, ty: s * k };
   }
-  function setTrack(t) { TRACK = t === 'fjord' || t === 'mountain' ? t : 'meadow'; CX = [S0]; CZ = [0]; FC.clear(); if (TRACK === 'mountain') mtBuild(); }
+  function setTrack(t) { TRACK = t === 'fjord' || t === 'mountain' || t === 'winter' ? t : 'meadow'; CX = [S0]; CZ = [0]; FC.clear(); if (TRACK === 'mountain') mtBuild(); }
   // ---------- Kjøretøy ----------
   const SPECS = {
     car: {
@@ -387,7 +505,7 @@ window.Core = (function () {
   }
   function newVehicle(type, x) {
     const S = SPECS[type], y = prof(x) - S.anch[0][1] + S.R + 0.04;
-    return { type, spec: S, x, y, vx: 0, vy: 0, a: 0, w: 0, u: 0, psi: 0, steer: 0, yaw: 0, wall: 0, headHit: false, impact: 0, scrape: 0, mud: 0, water: 0, snow: 0,
+    return { type, spec: S, x, y, vx: 0, vy: 0, a: 0, w: 0, u: 0, psi: 0, steer: 0, yaw: 0, wall: 0, headHit: false, impact: 0, scrape: 0, mud: 0, water: 0, snow: 0, ice: 0,
       wh: S.anch.map(([ax, ay]) => ({ x: x + ax, y: y + ay, vx: 0, vy: 0, om: 0, rot: 0, on: false, slip: 0 })) };
   }
   function step(v, P, dt, gas, brk, hasFuel, steer) {
@@ -438,7 +556,8 @@ window.Core = (function () {
         const sf = surfAt(wh.x, U);
         if (sf) {
           if (sf.t === 1) { gm *= 1 - 0.25 * sf.w; if (sf.w > v.mud) v.mud = sf.w; drag = Math.max(drag, 0.9 * sf.w); }
-          else if (sf.t === 3) { gm *= 1 - 0.42 * sf.w; if (sf.w > v.snow) v.snow = sf.w; }
+          else if (sf.t === 3) { gm *= 1 - 0.42 * sf.w; if (sf.w > v.snow) v.snow = sf.w; if (TRACK === 'winter') drag = Math.max(drag, (0.7 + 0.06 * Math.abs(v.vx)) * sf.w); }
+          else if (sf.t === 4) { gm *= 1 - 0.72 * sf.w; if (sf.w > v.ice) v.ice = sf.w; }
           else { gm *= 0.8; if (sf.w > v.water) v.water = sf.w; drag = Math.max(drag, (1.4 + 0.2 * Math.abs(v.vx)) * sf.w); }
         }
         const vt = wh.vx * c.tx + wh.vy * c.ty, slip = vt - wh.om * S.R;
@@ -479,7 +598,7 @@ window.Core = (function () {
       const ut = Math.max(-lim * 0.55, Math.min(lim * 0.55, k * 22 * sv));
       const psiD = Math.max(-0.35, Math.min(0.35, (ut - v.u) * 0.32 * sv));
       const yawD = k * v.vx + (psiD - v.psi) * 3.4;
-      const amax = 6.8 * P.grip * gBase, yMax = Math.min(amax / vv, vv / S.wb * Math.tan(dmax));
+      const amax = 6.8 * P.grip * gBase * (TRACK === 'winter' ? 1 - 0.62 * wIce(v.x, v.u) : 1), yMax = Math.min(amax / vv, vv / S.wb * Math.tan(dmax));
       if (onG) { v.yaw = Math.max(-yMax, Math.min(yMax, yawD)); v.skid = Math.max(0, Math.abs(k * v.vx) - yMax) * vv; }
       else v.yaw *= 1 - 3 * dt;
       const st = Math.max(-1, Math.min(1, Math.atan(v.yaw * S.wb / vv) / 0.52 * sv));
@@ -506,5 +625,8 @@ window.Core = (function () {
     const hx = v.x + S.head[0] * ca - S.head[1] * sa, hy = v.y + S.head[0] * sa + S.head[1] * ca;
     if (contact(hx, hy, U).d < S.headR) v.headHit = true;
   }
-  return { G, STARTX, HALF, SEA, SEG, ENV, hash, noise, smooth, prof, ground: prof, heading, kappa, center, featAt, featsNear, featStart, featEnd, featH, groundAt, groundVis, dip, surfAt, mudW, bgH, sideH, contact, setTrack, get track() { return TRACK; }, n2, ridged, snowAt, MT: { RH: mtRH, PROT: mtProt, T0: MT0, T1: MT1, B0: MB0, B1: MB1, Bc: MBc, L0: ML0, L1: ML1, SUM: MSUM, FOREST: MFOREST, S_END: MS_END, S_MIN: MS_MIN, END: MROUTE_END, H_END: MH_END, BASE: MBASE, G: MTG, T: mtT, TV: mtTVis, near: mtNear, up: mtUp, inTunnel: mtInTunnel, inBridge: mtInBridge, get AX() { return MTG.cx || 0; }, get AZ() { return MTG.cz || 0; } }, MOH0: () => TRACK === 'fjord' ? -SEA : TRACK === 'mountain' ? MBASE : 180, SPECS, params, newVehicle, step, roadHalf: s => TRACK === 'mountain' ? mtRH(s) : 5.0 };
+  return { G, STARTX, HALF, SEA, SEG, ENV, hash, noise, smooth, prof, ground: prof, heading, kappa, center, featAt, featsNear, featStart, featEnd, featH, groundAt, groundVis, dip, surfAt, mudW, bgH, sideH, contact, setTrack, get track() { return TRACK; }, n2, ridged, snowAt, MT: { RH: mtRH, PROT: mtProt, T0: MT0, T1: MT1, B0: MB0, B1: MB1, Bc: MBc, L0: ML0, L1: ML1, SUM: MSUM, FOREST: MFOREST, S_END: MS_END, S_MIN: MS_MIN, END: MROUTE_END, H_END: MH_END, BASE: MBASE, G: MTG, T: mtT, TV: mtTVis, near: mtNear, up: mtUp, inTunnel: mtInTunnel, inBridge: mtInBridge, get AX() { return MTG.cx || 0; }, get AZ() { return MTG.cz || 0; } }, WT: { BASE: WBASE, S_END: WS_END, END: WROUTE_END, H_END: WH_END, J0: WJ0, J1: WJ1, LIP: WLIPS, JLIP, JXK, LK0: WLK0, LK1: WLK1, LAKEY: WLAKEY, lakeW: wLakeW, lakeK: wLakeK,
+      G0: WG0, BR0: WBR0, BR1: WBR1, BRc: WBRc, riverU: wRiverU, riverK: wRiverK, riverBed: wRiverBed, V0: WV0, V1: WV1, LODGE: WLODGE, SLED: WSLED, FOREST: WFOREST, BIRCH: WBIRCH, DRIFT: WDRIFT,
+      side: sideW, ice: wIce, driftW: wDriftW, iceW: wIceW, line: wLine, inJump: wInJump, tagAt: s => s >= WROUTE_END ? 'lodge' : s <= S0 ? 'village' : wSegAt(s).tag, jumpH },
+    MOH0: () => TRACK === 'fjord' ? -SEA : TRACK === 'mountain' ? MBASE : TRACK === 'winter' ? WBASE : 180, SPECS, params, newVehicle, step, roadHalf: s => TRACK === 'mountain' ? mtRH(s) : 5.0 };
 })();

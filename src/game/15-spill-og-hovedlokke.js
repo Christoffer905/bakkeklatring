@@ -28,10 +28,11 @@ function switchVehicle(v) {
   applyPaint(); setEngine(v);
 }
 function switchTrack(tr) {
-  save.track = tr; C.setTrack(tr); clearChunks(); resetItems(); buildFar(); buildMtnWorld();
+  const wasW = save.track === 'winter'; save.track = tr; C.setTrack(tr); clearChunks(); resetItems(); buildFar(); buildMtnWorld(); buildWinWorld();
+  if (wasW && tr !== 'winter') { dayH = save.set.time; if (aoPass) { aoPass.configuration.intensity = 3.3; aoPass.configuration.aoRadius = 3.0; aoPass.configuration.color.set('#1a1408'); } }
   veh = C.newVehicle(vtype, C.STARTX); P = C.params(vtype, save.veh[vtype].lv);
   updateChunks(veh.x, true); updateEnv();
-  orbitA = tr === 'mountain' ? Math.PI - 0.95 : 0.95;
+  orbitA = tr === 'mountain' ? Math.PI - 0.95 : tr === 'winter' ? 2.3 : 0.95;
 }
 
 // ================= Myk skygge under kjøretøyet =================
@@ -227,11 +228,13 @@ const sunDir = new V3(), moonDir = new V3();
 let dayF = 1, night = 0;
 function fmtTime(h) { const m = Math.floor(h * 60) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); }
 function updateWorldLight(dt) {
-  if (save.set.day) { if (state !== 'paused') dayH = (dayH + dt / 60) % 24; } else dayH = 13;
-  save.set.time = dayH;
+  const wiL = save.track === 'winter';
+  if (wiL) dayH = winterDayH(); else { if (save.set.day) { if (state !== 'paused') dayH = (dayH + dt / 60) % 24; } else dayH = 13;
+  save.set.time = dayH; }
   // Vær
   const wm = save.set.weather;
   if (wm === 'sun' || wm === 'fog') rainTarget = 0; else if (wm === 'rain') rainTarget = 1;
+  else if (wiL) rainTarget = 0;
   else if (state !== 'paused') { rainTimer -= dt; if (rainTimer <= 0) { if (rainTarget > 0) { rainTarget = 0; rainTimer = 180 + Math.random() * 360; } else { rainTarget = 0.6 + Math.random() * 0.4; rainTimer = 90 + Math.random() * 180; } } }
   if (wm === 'fog') mistTarget = 1; else if (wm !== 'auto') mistTarget = 0;
   else if (state !== 'paused') { mistTimer -= dt; if (mistTimer <= 0) { const morning = dayH > 4.5 && dayH < 9.5; if (mistTarget > 0) { mistTarget = 0; mistTimer = 200 + Math.random() * 300; } else if (Math.random() < (morning ? 0.8 : 0.3)) { mistTarget = 0.45 + Math.random() * 0.55; mistTimer = 70 + Math.random() * 110; } else mistTimer = 60 + Math.random() * 90; } }
@@ -244,6 +247,7 @@ function updateWorldLight(dt) {
   // Sol og måne
   const tt = (dayH - 6) / 12, el = Math.sin(Math.PI * tt) * 1.05, az = Math.PI * tt;
   sunDir.set(Math.cos(az) * Math.cos(el), Math.sin(el), -0.55 * Math.cos(el)).normalize(); moonDir.copy(sunDir).negate();
+  if (wiL) winterSun();
   const se = sunDir.y; dayF = smooth(-0.1, 0.22, se); night = 1 - smooth(-0.2, 0.04, se);
   let i = 0; while (i < SKYK.length - 2 && dayH > SKYK[i + 1][0]) i++;
   const k = (dayH - SKYK[i][0]) / (SKYK[i + 1][0] - SKYK[i][0]);
@@ -277,6 +281,7 @@ function updateWorldLight(dt) {
   saveT -= dt; if (saveT <= 0) { saveT = 10; store(); }
   const txt = fmtTime(dayH);
   setText('hTime', txt); setText('mTime', txt);
+  if (wiL) winterLightPost(dt);
   const wx = rain > 0.3 ? 'rain' : mist > 0.4 ? 'fog' : night > 0.5 ? 'moon' : 'sun';
   if (lastHud.wx !== wx) { lastHud.wx = wx; document.querySelectorAll('.wxicon').forEach(el => el.innerHTML = WXI[wx]); }
 }
@@ -309,6 +314,7 @@ function vehSvg(k, p) {
 }
 function trackSvg(k) {
   if (k === 'meadow') return `<svg viewBox="0 0 140 72"><rect width="140" height="72" fill="#9bd4ff"/><path d="M0 34 Q30 18 62 30 T140 26 V72 H0Z" fill="#6cc04a"/><path d="M0 46 Q40 36 72 44 T140 40 V72 H0Z" fill="#4f9a35"/><path d="M52 72 Q66 50 80 46 Q94 50 104 72Z" fill="#a38c57"/><ellipse cx="88" cy="60" rx="8" ry="2.6" fill="#3b5560"/><path d="M70 52 l10 -4 0 4z" fill="#c38c45"/><path d="M14 36 l6-15 6 15z M112 30 l5-12 5 12z M30 38 l5-11 5 11z" fill="#2f6b2a"/></svg>`;
+  if (k === 'winter') return `<svg viewBox="0 0 140 72"><defs><linearGradient id="wsk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16244a"/><stop offset="0.75" stop-color="#5a5a9a"/><stop offset="1" stop-color="#e79a8a"/></linearGradient></defs><rect width="140" height="72" fill="url(#wsk)"/><path d="M8 24 Q40 8 70 18 T132 12" stroke="#4dffa0" stroke-width="5" fill="none" opacity="0.55"/><path d="M14 30 Q46 16 78 26 T136 20" stroke="#b06aff" stroke-width="3" fill="none" opacity="0.35"/><circle cx="20" cy="8" r="0.9" fill="#fff"/><circle cx="58" cy="6" r="0.8" fill="#fff"/><circle cx="104" cy="9" r="0.9" fill="#fff"/><circle cx="124" cy="30" r="0.7" fill="#fff"/><path d="M0 46 L20 30 L36 40 L58 22 L80 42 L104 28 L140 44 V72 H0Z" fill="#dfe7f5"/><path d="M60 40 L100 30 L102 33 L64 70 L52 70Z" fill="#f7faff"/><path d="M96 31 L104 29" stroke="#c8102e" stroke-width="2"/><path d="M0 60 Q40 52 80 58 T140 54 V72 H0Z" fill="#ffffff"/><g fill="#1f4a2c"><path d="M10 62 l5 -14 l5 14z"/><path d="M22 64 l4 -11 l4 11z"/><path d="M120 60 l5 -15 l5 15z"/></g><g fill="#fff"><path d="M12 56 l3 -8 l3 8z"/><path d="M122 54 l3 -9 l3 9z"/></g><rect x="30" y="54" width="10" height="7" fill="#b8402e"/><path d="M29 54 L35 49 L41 54Z" fill="#fff"/><rect x="33" y="56" width="3" height="3" fill="#ffd36a"/></svg>`;
   if (k === 'mountain') return `<svg viewBox="0 0 140 72"><rect width="140" height="72" fill="#9fd0f5"/><path d="M0 50 L18 34 L34 42 L56 18 L66 26 L80 8 L96 28 L110 22 L140 44 V72 H0Z" fill="#6f7b86"/><path d="M80 8 L86 18 L81 16 L76 19 L73 15Z M56 18 L60 24 L55 23 L51 26Z" fill="#f4f8ff"/><path d="M0 58 Q40 46 70 52 T140 50 V72 H0Z" fill="#4f9a35"/><path d="M44 72 L58 62 L40 56 L62 48 L46 42 L66 36 L70 30" stroke="#d9c49a" stroke-width="3" fill="none" stroke-linejoin="round"/><circle cx="20" cy="60" r="4" fill="#2f6b2a"/><circle cx="112" cy="58" r="5" fill="#2f6b2a"/><rect x="100" y="60" width="9" height="7" fill="#b8342c"/></svg>`;
   return `<svg viewBox="0 0 140 72"><rect width="140" height="72" fill="#a9d6f5"/><path d="M0 40 L22 10 L40 34 L58 6 L84 36 L104 14 L140 38 V72 H0Z" fill="#6f86a1"/><path d="M22 10 L28 18 L16 18Z M58 6 L65 15 L51 15Z M104 14 L110 21 L98 21Z" fill="#f6f9ff"/><path d="M0 50 H140 V72 H0Z" fill="#1e4a5a"/><path d="M0 72 L0 40 Q40 44 70 38 T140 30 V36 Q100 44 70 46 T0 56Z" fill="#4a4e54"/><path d="M8 52 Q40 48 70 43 T136 33" stroke="#f2c230" stroke-width="1.2" stroke-dasharray="4 5" fill="none"/><rect x="104" y="48" width="8" height="5" fill="#a8322a"/><path d="M103 48 l5-3 5 3z" fill="#5d7a36"/></svg>`;
 }
@@ -449,7 +455,7 @@ $('sYes').addEventListener('click', () => {
 // ================= Spillflyt =================
 function show(id, on) { $(id).classList.toggle('hidden', !on); }
 function startRun() {
-  audioInit(); engineStart();
+  audioInit(); engineStart(); if (save.track === 'winter') winterReset();
   P = C.params(vtype, save.veh[vtype].lv);
   veh = C.newVehicle(vtype, C.STARTX);
   fuel = P.fuelMax; runCoins = 0; emptyT = 0; playT = 0; crashT = 0;
@@ -457,7 +463,7 @@ function startRun() {
   if (ani.moose) { ani.moose = null; MOOSE.g.visible = false; }
   state = 'play';
   show('menu', false); show('over', false); show('pause', false); show('hud', true);
-  $('hint').textContent = t(coarse ? 'hintTouch' : 'hintKeys'); $('hint').style.opacity = 1; camYaw = C.heading(veh.x);
+  $('hint').textContent = save.track === 'winter' ? t('hintWinter') : t(coarse ? 'hintTouch' : 'hintKeys'); $('hint').style.opacity = 1; camYaw = C.heading(veh.x);
   $('hBest').textContent = `${t('best')} ${save.veh[vtype].best[save.track]} m`;
   $('hCoins').textContent = '0';
   resetGoals(); show('title', false);
@@ -477,6 +483,13 @@ function endRun(reason) {
   show('oRec', rec); show('hud', false); show('over', true);
   if (rec) blip([523, 659, 784, 1047], 0.12, 'triangle', 0.18);
   $('oAgain').focus();
+}
+function reachLodge() {
+  const key = 'w_' + vtype, first = !save.sum1[key], bonus = first ? 1500 : 400; save.sum1[key] = true; runCoins += bonus; runBonus += bonus; save.coins += bonus;
+  for (let k = 0; k < 40; k++) emit(VP.x, VP.y + 1, VP.z, (Math.random() - 0.5) * 8, 3 + Math.random() * 6, (Math.random() - 0.5) * 8, 0.08, 1.6, GOLD, 4);
+  blip([523, 659, 784, 1047, 1319], 0.13, 'triangle', 0.2); toast(`${first ? t('firstLodge') : t('lodgeBonus')} +${bonus}`);
+  if (WIN.fw) WIN.fw.t = 18; cheer(1);
+  state = 'crashed'; crashT = 3.2; crashReason = 'lodge'; resetInp();
 }
 function reachSummit() {
   const first = !save.sum1[vtype], bonus = first ? 1500 : 400; save.sum1[vtype] = true; runCoins += bonus; runBonus += bonus; save.coins += bonus;
@@ -589,7 +602,7 @@ function update(dt, time) {
         if (!veh.headHit) {
           let bonus = 0, txt = '';
           if (n > 0) { bonus += n === 1 ? 60 : n === 2 ? 160 : 300 * (n - 2); txt = n === 1 ? t('flip') : n === 2 ? t('flip2') : t('flipN') + ' ×' + n; }
-          if (p.air > 1.1) { const b = Math.round((p.air - 0.8) * 22); bonus += b; txt = (txt ? txt + ' · ' : '') + t('airtime') + ' ' + p.air.toFixed(1).replace('.', save.set.lang === 'en' ? '.' : ',') + ' s'; }
+          if (p.air > 1.1 && !(save.track === 'winter' && WIN.jump.justT > 0)) { const b = Math.round((p.air - 0.8) * 22); bonus += b; txt = (txt ? txt + ' · ' : '') + t('airtime') + ' ' + p.air.toFixed(1).replace('.', save.set.lang === 'en' ? '.' : ',') + ' s'; }
           if (bonus > 0) { runCoins += bonus; runBonus += bonus; save.coins += bonus; toast(txt + '  +' + bonus); blip([784, 988, 1319], 0.07, 'triangle', 0.14); const pill = $('hCoinPill'); pill.classList.add('bump'); setTimeout(() => pill.classList.remove('bump'), 150); }
         }
       }
@@ -608,6 +621,7 @@ function update(dt, time) {
     setText('hSpeed', String(Math.round(Math.abs(veh.vx) / Math.max(0.3, Math.cos(veh.psi)) * 3.6)));
     setText('hMoh', String(Math.round(C.MOH0() + C.prof(veh.x))));
     if (C.track === 'mountain' && veh.x >= C.MT.S_END - 1.5) reachSummit();
+    if (C.track === 'winter' && veh.x >= C.WT.S_END - 1.5) reachLodge();
     const pct = fuel / P.fuelMax, fb = $('hFuel');
     fb.style.width = (pct * 100).toFixed(1) + '%'; fb.classList.toggle('low', pct < 0.25); fb.style.background = pct < 0.25 ? '' : pct < 0.5 ? '#ffc400' : '#43d36a';
   } else if (state === 'crashed') {
@@ -642,9 +656,9 @@ function update(dt, time) {
   { const base = vtype === 'racer' ? 0.18 : 0.45, gu = MAT.paint.userData.u.uGrime;
     if (state === 'play') grime = clamp(grime + (veh.mud > 0.3 ? dt * 0.35 : 0) - (veh.water > 0.3 ? dt * 0.6 : 0) - rain * dt * 0.01, base * 0.4, 1); else grime += (base - grime) * Math.min(1, dt * 2);
     gu.value = grime; }
-  veh.impact = 0; veh.scrape = 0; veh.wall = 0; veh.mud = 0; veh.water = 0;
+  veh.impact = 0; veh.scrape = 0; veh.wall = 0; veh.mud = 0; veh.water = 0; veh.snow = 0; veh.ice = 0;
   const drive = veh.wh[0], rpm = clamp(Math.abs(drive.om) / (P.maxSpeed / S.R), 0, 1);
-  const onG2 = veh.wh[0].on || veh.wh[1].on, gravK = save.track === 'fjord' ? 0.3 : veh.snow > 0.3 ? 0.4 : 1;
+  const onG2 = veh.wh[0].on || veh.wh[1].on, gravK = save.track === 'fjord' ? 0.3 : save.track === 'winter' ? (veh.ice > 0.3 ? 0.15 : 0.6) : veh.snow > 0.3 ? 0.4 : 1;
   engineSound(rpm, state === 'play' && (inp.gas || inp.brake) && fuel > 0 ? 1 : 0, state === 'play', onG2 && state === 'play' ? Math.min(1, Math.abs(veh.vx) / 18) * gravK : 0, state === 'play' ? Math.min(1, (veh.skid || 0) / 3 + Math.max(0, Math.abs(veh.wh[0].slip) - 2) * 0.08) : 0);
   updateAmbience(dt, dayF, night, rain, spd, onG);
   updateWorldLight(dt);
@@ -661,6 +675,7 @@ function update(dt, time) {
   updateChunks(veh.x, false);
   updateLod();
   updateMtnWorld();
+  updateWinWorld(dt, time);
   if (MTNW.flag) MTNW.flag.rotation.y = Math.sin(time * 2.3) * 0.25 + Math.sin(time * 5.1) * 0.08;
 }
 function updateLod() {
@@ -724,14 +739,14 @@ function frame(now) {
 }
 
 // ================= Oppstart =================
-initDeco(); buildFar(); buildMtnWorld();
+initDeco(); buildFar(); buildMtnWorld(); buildWinWorld();
 VIS.car = buildCar2(); VIS.bike = upgradeBike(buildBike()); VIS.racer = buildVintage();
 scene.add(VIS.car.root, VIS.bike.root, VIS.racer.root);
 switchVehicle(save.sel);
 applyQuality();
 applyLang();
 applyDriver();
-if (save.track === 'mountain') orbitA = Math.PI - 0.95;
+if (save.track === 'mountain') orbitA = Math.PI - 0.95; else if (save.track === 'winter') orbitA = 2.3;
 goTitle(true);
 resize(); layout = menuLayout();
 for (let i = 0; i < 120; i++) C.step(veh, P, 1 / 600, false, false, true, 0);
