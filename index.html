@@ -247,7 +247,7 @@ input[type=range]{width:min(180px,45vw);accent-color:var(--blue);height:32px}
 .stats3 div{background:var(--soft);border-radius:16px;padding:12px 6px;text-align:center}
 .stats3>div>span{display:block;font-size:12.5px;font-weight:900;color:var(--mute)}
 .stats3 b{font-family:var(--fh);font-weight:400;font-size:28px;display:flex;align-items:center;justify-content:center;gap:5px;line-height:1.2}
-#fork{position:fixed;left:50%;top:21%;transform:translateX(-50%);z-index:30;text-align:center;pointer-events:none;animation:pop .35s ease-out}#fork .fq{font-family:var(--fh);font-size:26px;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.45);margin-bottom:8px}
+#fork{position:fixed;left:50%;top:33%;transform:translateX(-50%);z-index:30;text-align:center;pointer-events:none;animation:pop .35s ease-out}#fork .fq{font-family:var(--fh);font-size:26px;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.45);margin-bottom:8px}
 .fbtns{display:flex;gap:14px;justify-content:center}.fbtns button{pointer-events:auto;font-family:var(--fh);font-size:22px;color:#fff;background:linear-gradient(#2d7be0,#1b56b0);border:3px solid #fff;border-radius:999px;padding:12px 20px;box-shadow:0 6px 18px rgba(0,0,0,.3);display:flex;align-items:center;gap:8px;cursor:pointer;white-space:nowrap}
 .fbtns button:active{transform:scale(.96)}.fk{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:7px;background:rgba(255,255,255,.25);font-size:14px;font-family:system-ui,sans-serif;font-weight:900}
 @media (pointer:coarse){.fk{display:none}}
@@ -366,15 +366,17 @@ input[type=range]{width:min(180px,45vw);accent-color:var(--blue);height:32px}
   <div id="hint"></div>
   <div id="toast"></div>
   <div class="ctl l">
-    <button id="pBrake" class="pedal brake" data-i18n-aria="brake" aria-label="Brems"><svg class="i" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg><span data-i18n="brake">BREMS</span></button>
+    <button id="sLeft" class="sbtn" data-i18n-aria="left" aria-label="Venstre"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button id="sRight" class="sbtn" data-i18n-aria="right" aria-label="Høyre"><svg class="i" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
   </div>
   <div class="ctl r">
+    <button id="pBrake" class="pedal brake" data-i18n-aria="brake" aria-label="Brems"><svg class="i" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg><span data-i18n="brake">BREMS</span></button>
     <button id="pGas" class="pedal gas" data-i18n-aria="gas" aria-label="Gass"><svg class="i" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg><span data-i18n="gas">GASS</span></button>
   </div>
 </div>
 <div id="fps" class="hidden"></div>
 
-<script src="assets/core.bd1f2a18a6.js"></script>
+<script src="assets/core.faaf0de97d.js"></script>
 <script>
 setTimeout(function () {
   if (!window.__ready) { var m = document.getElementById('loadMsg'); if (m) m.textContent = 'Klarte ikke å laste spillet. Sjekk nettforbindelsen og last inn siden på nytt.'; }
@@ -390,6 +392,6 @@ setTimeout(function () {
   "postprocessing": "./vendor/n8ao/postprocessing-stub.js"
 } }
 </script>
-<script type="module" src="assets/game.4a48810c2d.js"></script>
+<script type="module" src="assets/game.28ade916d2.js"></script>
 </body>
 </html>

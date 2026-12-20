@@ -574,7 +574,7 @@ window.Core = (function () {
     return { type, spec: S, x, y, vx: 0, vy: 0, a: 0, w: 0, u: 0, psi: 0, steer: 0, yaw: 0, wall: 0, headHit: false, impact: 0, scrape: 0, mud: 0, water: 0, snow: 0, ice: 0,
       wh: S.anch.map(([ax, ay]) => ({ x: x + ax, y: y + ay, vx: 0, vy: 0, om: 0, rot: 0, on: false, slip: 0 })) };
   }
-  function step(v, P, dt, gas, brk, hasFuel, steer) {
+  function step(v, P, dt, gas, brk, hasFuel, steer, sIn = 0) {
     const S = v.spec, U = v.u, gBase = (TRACK === 'fjord' ? 1.18 : TRACK === 'mountain' ? 1.06 : 1) * (1 - 0.27 * ENV.wet);
     let ca = Math.cos(v.a), sa = Math.sin(v.a);
     v.vy -= G * dt;
@@ -663,8 +663,11 @@ window.Core = (function () {
     if (steer === 'auto') {
       const k = kappa(v.x), vv = Math.max(0.6, Math.abs(v.vx)), sv = v.vx >= 0 ? 1 : -1;
       const lim = TRACK === 'mountain' ? Math.max(0.2, mtRH(v.x) - S.halfW * 0.7) : HALF - S.halfW - 0.4;
-      const ut = Math.max(-lim * 0.55, Math.min(lim * 0.55, k * 22 * sv));
-      const psiD = Math.max(-0.35, Math.min(0.35, (ut - v.u) * 0.32 * sv));
+      // Du styrer selv; hjelperen følger svingene og holder bilen der du slapp rattet
+      if (v.lane === undefined) v.lane = v.u;
+      let psiD;
+      if (Math.abs(sIn) > 0.02) { psiD = sIn * sv * (0.2 + 0.28 / (1 + vv / 6)); v.lane = v.u; }
+      else { v.lane = Math.max(-lim * 1.05, Math.min(lim * 1.05, v.lane)); psiD = Math.max(-0.28, Math.min(0.28, (v.lane - v.u) * 0.32 * sv)); }
       const yawD = k * v.vx + (psiD - v.psi) * 3.4;
       const amax = 6.8 * P.grip * gBase * (TRACK === 'winter' ? (S.snowK ? 1.15 : 1 - 0.62 * wIce(v.x, v.u)) : 1), yMax = Math.min(amax / vv, vv / S.wb * Math.tan(dmax));
       if (onG) { v.yaw = Math.max(-yMax, Math.min(yMax, yawD)); v.skid = Math.max(0, Math.abs(k * v.vx) - yMax) * vv; }

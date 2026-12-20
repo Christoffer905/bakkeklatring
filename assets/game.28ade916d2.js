@@ -41,10 +41,10 @@ const STR = {
     resetConfirm: 'Er du sikker? Mynter, oppgraderinger, lakk og rekorder slettes.', yesReset: 'Ja, slett alt', cancel: 'Avbryt', done: 'Ferdig',
     pause: 'Pause', resume: 'Fortsett', restart: 'Start på nytt', toGarage: 'Til garasjen', crash: 'Krasj!', fall: 'Du falt utfor stupet!', moose: 'Elgkollisjon!', empty: 'Tomt for drivstoff', quit: 'Avsluttet',
     distance: 'Distanse', coins: 'Mynter', newRecord: 'Ny rekord!', again: 'Kjør igjen',
-    hintTouch: 'GASS til høyre, BREMS til venstre. Bilen styrer selv – men ta det rolig i krappe svinger. I lufta vipper gass og brems.',
+    hintTouch: 'Styr med pilene til venstre, BREMS og GASS til høyre. Hjelperen holder deg i svingene. I lufta vipper gass og brems.',
     locked: 'Låst', buyFor: 'Lås opp for', needCoins: 'Du trenger flere mynter', bought: 'Låst opp!', daily: 'Dagens bonus', dayN: 'dag', firstSummit: 'Første gang på toppen!', inclBonus: 'inkl. bonus',
     qAuto: 'Auto', qDown: 'Grafikken er satt ned for jevnere spill', airtime: 'Luftetid', flip: 'Salto!', flip2: 'Dobbel salto!', flipN: 'Salto', slide: 'For fort i svingen!',
-    hintKeys: '→ / W gass · ← / S brems · C bytter kamera. Bilen styrer selv – senk farten før krappe svinger.',
+    hintKeys: '↑ / W gass · ↓ / S brems · ← → / A D styr · C bytter kamera. Senk farten før krappe svinger.',
     camera: 'Kamera', camNear: 'Bak', camFar: 'Høyt', camSide: 'Side', left: 'Sving til venstre', right: 'Sving til høyre', kmh: 'km/t',
     gas: 'GASS', brake: 'BREMS', fullTank: 'Full tank!', rainStart: 'Det begynner å regne – glatt føre!', rainStop: 'Oppholdsvær',
     noWebgl: 'Nettleseren din klarer ikke å vise 3D-grafikk (WebGL). Prøv en annen nettleser, eller slå på maskinvareakselerasjon.', building: 'Lager teksturer…',
@@ -77,10 +77,10 @@ const STR = {
     resetConfirm: 'Are you sure? Coins, upgrades, paint and records will be deleted.', yesReset: 'Yes, delete all', cancel: 'Cancel', done: 'Done',
     pause: 'Paused', resume: 'Resume', restart: 'Restart', toGarage: 'Back to garage', crash: 'Crash!', fall: 'You fell off the cliff!', moose: 'Hit a moose!', empty: 'Out of fuel', quit: 'Ended',
     distance: 'Distance', coins: 'Coins', newRecord: 'New record!', again: 'Drive again',
-    hintTouch: 'GAS on the right, BRAKE on the left. The car steers itself – but slow down for tight bends. In the air, gas and brake tilt you.',
+    hintTouch: 'Steer with the arrows on the left, BRAKE and GAS on the right. The assist keeps you in the bends. In the air, gas and brake tilt you.',
     locked: 'Locked', buyFor: 'Unlock for', needCoins: 'You need more coins', bought: 'Unlocked!', daily: 'Daily bonus', dayN: 'day', firstSummit: 'First time at the summit!', inclBonus: 'incl. bonus',
     qAuto: 'Auto', qDown: 'Graphics lowered for smoother play', airtime: 'Air time', flip: 'Flip!', flip2: 'Double flip!', flipN: 'Flip', slide: 'Too fast for the bend!',
-    hintKeys: '→ / W gas · ← / S brake · C switches camera. The car steers itself – slow down before tight bends.',
+    hintKeys: '↑ / W gas · ↓ / S brake · ← → / A D steer · C switches camera. Slow down before tight bends.',
     camera: 'Camera', camNear: 'Chase', camFar: 'High', camSide: 'Side', left: 'Steer left', right: 'Steer right', kmh: 'km/h',
     gas: 'GAS', brake: 'BRAKE', fullTank: 'Full tank!', rainStart: 'Rain is starting – slippery!', rainStop: 'The rain has stopped',
     noWebgl: 'Your browser cannot show 3D graphics (WebGL). Try another browser or turn on hardware acceleration.', building: 'Building textures…',
@@ -4391,18 +4391,30 @@ function wForkSigns() {
 function forkReset() { FORK.pick = {}; FORK.b = null; if (C.setBranchId) C.setBranchId(0); show('fork', false); }
 function forkUpdate() {
   if (state !== 'play' || save.track !== 'winter') { if (FORK.b) { FORK.b = null; show('fork', false); } return; }
-  let cur = null; for (const b of WT.BRS) if (veh.x > b.F - 130 && veh.x < b.F - 3 && FORK.pick[b.id] === undefined) cur = b;
+  let cur = null; for (const b of WT.BRS) if (veh.x > b.F - 130 && veh.x < b.F + 10 && FORK.pick[b.id] === undefined) cur = b;
   if (cur !== FORK.b) {
     FORK.b = cur;
-    if (cur) { const leftAlt = cur.side < 0; $('forkL').innerHTML = `<span class="fk">Q</span>◀ ${forkLab(cur, leftAlt)}`; $('forkR').innerHTML = `${forkLab(cur, !leftAlt)} ▶<span class="fk">E</span>`; $('forkQ').textContent = save.set.lang === 'en' ? 'Choose your way' : 'Velg vei'; show('fork', true); }
+    if (cur) { const leftAlt = cur.side < 0; $('forkL').innerHTML = `<span class="fk">Q</span>◀ ${forkLab(cur, leftAlt)}`; $('forkR').innerHTML = `${forkLab(cur, !leftAlt)} ▶<span class="fk">E</span>`; $('forkQ').textContent = save.set.lang === 'en' ? 'Choose your way – steer or tap' : 'Velg vei – styr eller trykk'; show('fork', true); $('hint').style.opacity = 0; }
     else show('fork', false);
   }
-  for (const b of WT.BRS) if (FORK.pick[b.id] === 'alt' && veh.x > b.F - 2 && veh.x < b.J && C.brId() !== b.id) C.setBranchId(b.id);
+  for (const b of WT.BRS) {
+    if (FORK.pick[b.id] === 'alt' && veh.x > b.F - 2 && veh.x < b.F + 3 && C.brId() !== b.id) C.setBranchId(b.id);
+    // Styr deg inn på grenveien: nærmest grenen når veiene skiller lag, så tar du den
+    if (FORK.pick[b.id] === undefined && C.brId() === 0 && veh.x > b.F + 3 && veh.x < b.F + b.L) {
+      const o = WT.off(b, veh.x);
+      if (Math.abs(o) > 2.2 && (veh.u - o / 2) * Math.sign(o) > 0) {
+        const d1 = Math.atan((WT.off(b, veh.x + 0.25) - WT.off(b, veh.x - 0.25)) * 2);
+        C.setBranchId(b.id); veh.u -= o; if (veh.lane !== undefined) veh.lane -= o; veh.psi -= d1; FORK.pick[b.id] = 'alt';
+        toast((save.set.lang === 'en' ? 'You chose: ' : 'Du valgte: ') + forkLab(b, true));
+      } else if (Math.abs(o) > 7) FORK.pick[b.id] = 'main';
+    }
+  }
   const bi = C.brId(); if (bi) { const b = WT.BRS.find(x => x.id === bi); if (veh.x >= b.J - 0.5 || veh.x < b.F - 5) C.setBranchId(0); }
 }
 function forkPick(sd) {
   const b = FORK.b; if (!b) return; const alt = (sd === 'L') === (b.side < 0);
-  FORK.pick[b.id] = alt ? 'alt' : 'main'; FORK.b = null; show('fork', false); tick(); toast((save.set.lang === 'en' ? 'You chose: ' : 'Du valgte: ') + forkLab(b, alt));
+  FORK.pick[b.id] = alt ? 'alt' : 'main'; FORK.b = null; show('fork', false); tick();
+  if (veh.x > b.F - 2 && alt && C.brId() !== b.id) { const o = WT.off(b, veh.x), d1 = Math.atan((WT.off(b, veh.x + 0.25) - WT.off(b, veh.x - 0.25)) * 2); C.setBranchId(b.id); veh.u -= o; if (veh.lane !== undefined) veh.lane -= o; veh.psi -= d1; } toast((save.set.lang === 'en' ? 'You chose: ' : 'Du valgte: ') + forkLab(b, alt));
 }
 $('forkL').addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); forkPick('L'); });
 $('forkR').addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); forkPick('R'); });
@@ -6083,11 +6095,11 @@ function bindPedal(el, key) {
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => el.addEventListener(ev, off));
   el.addEventListener('contextmenu', e => e.preventDefault());
 }
-bindPedal($('pGas'), 'gas'); bindPedal($('pBrake'), 'brake');
+bindPedal($('pGas'), 'gas'); bindPedal($('pBrake'), 'brake'); bindPedal($('sLeft'), 'left'); bindPedal($('sRight'), 'right');
 const CAMS = ['near', 'far', 'side'];
 function cycleCam() { save.set.cam = CAMS[(CAMS.indexOf(save.set.cam) + 1) % 3]; store(); renderSettings(); toast(t('camera') + ': ' + t({ near: 'camNear', far: 'camFar', side: 'camSide' }[save.set.cam])); }
 $('bCam').addEventListener('click', () => { tick(); cycleCam(); });
-const KEYS = { ArrowUp: 'gas', KeyW: 'gas', ArrowRight: 'gas', KeyD: 'gas', ArrowDown: 'brake', KeyS: 'brake', Space: 'brake', ArrowLeft: 'brake', KeyA: 'brake' };
+const KEYS = { ArrowUp: 'gas', KeyW: 'gas', ArrowDown: 'brake', KeyS: 'brake', Space: 'brake', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
 addEventListener('keydown', e => {
   const k = KEYS[e.code];
   if (k && state === 'play') { inp[k] = true; e.preventDefault(); }
@@ -6265,8 +6277,8 @@ function frame(now) {
   // Fps-vakt: går ned ett hakk i grafikk hvis spillet hakker (bare når grafikk står på Auto)
   if (state === 'play' && save.set.qAuto && rawDt > 0 && rawDt < 1) { QG.t += rawDt; QG.n++; if (QG.t > 6) { const fps = QG.n / QG.t; QG.t = 0; QG.n = 0; if (fps < 36 && save.set.q !== 'low' && time > QG.cool) { save.set.q = save.set.q === 'high' ? 'mid' : 'low'; store(); applyQuality(); toast(t('qDown')); QG.cool = time + 20; } } } else { QG.t = 0; QG.n = 0; }
   if (state !== 'paused') {
-    const live = state === 'play', sub = 10, st = live ? 'auto' : 0;
-    for (let i = 0; i < sub; i++) C.step(veh, P, dt / sub, live && inp.gas, live && inp.brake, fuel > 0 || !live, st);
+    const live = state === 'play', sub = 10, st = live ? 'auto' : 0, sIn = live ? (inp.right ? 1 : 0) - (inp.left ? 1 : 0) : 0;
+    for (let i = 0; i < sub; i++) C.step(veh, P, dt / sub, live && inp.gas, live && inp.brake, fuel > 0 || !live, st, sIn);
   }
   update(dt, time);
   syncVehicle(time, dt); updateDriver(dt); ghostUpdate(dt); misUpdate(dt); syncBlob();
@@ -6294,7 +6306,7 @@ $('loading').classList.add('hidden');
 window.__ready = true;
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { applyPaint(); clearChunks(); updateChunks(veh.x, true); });
 window.__game = { audio: () => (AU.ctx ? AU.ctx.state + ' ' + (AU.engNode ? 'worklet' : AU.engSrc ? 'buffer' : 'ingen') + ' ' + (AU.engNode ? AU.engNode.parameters.get('rpm').value.toFixed(2) : '') : 'ingen ctx'),
-  advance(sec) { const n = Math.round(sec * 60); for (let k = 0; k < n; k++) { const live = state === 'play'; if (state !== 'paused') for (let i = 0; i < 10; i++) C.step(veh, P, 1 / 600, live && inp.gas, live && inp.brake, fuel > 0 || !live, live ? 'auto' : 0); update(1 / 60, performance.now() / 1000 + k / 60); syncVehicle(k / 60); updateDriver(1 / 60); ghostUpdate(1 / 60); misUpdate(1 / 60); syncBlob(); updateCamera(1 / 60); } },
+  advance(sec) { const n = Math.round(sec * 60); for (let k = 0; k < n; k++) { const live = state === 'play'; if (state !== 'paused') for (let i = 0; i < 10; i++) C.step(veh, P, 1 / 600, live && inp.gas, live && inp.brake, fuel > 0 || !live, live ? 'auto' : 0, live ? (inp.right ? 1 : 0) - (inp.left ? 1 : 0) : 0); update(1 / 60, performance.now() / 1000 + k / 60); syncVehicle(k / 60); updateDriver(1 / 60); ghostUpdate(1 / 60); misUpdate(1 / 60); syncBlob(); updateCamera(1 / 60); } },
   get state() { return state; }, get veh() { return veh; }, inp, startRun, toMenu, renderer, scene,
   switchVehicle: v => { switchVehicle(v); renderMenu(); }, switchTrack: tr => { switchTrack(tr); renderMenu(); },
   setTime: h => { dayH = h; updateWorldLight(0); updateEnv(); }, setRain: r => { rain = rainTarget = r; C.ENV.wet = r; updateWorldLight(0); }, setMist: v => { mist = mistTarget = v; updateWorldLight(0); }, spawnMoose,

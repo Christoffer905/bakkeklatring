@@ -963,18 +963,30 @@ function wForkSigns() {
 function forkReset() { FORK.pick = {}; FORK.b = null; if (C.setBranchId) C.setBranchId(0); show('fork', false); }
 function forkUpdate() {
   if (state !== 'play' || save.track !== 'winter') { if (FORK.b) { FORK.b = null; show('fork', false); } return; }
-  let cur = null; for (const b of WT.BRS) if (veh.x > b.F - 130 && veh.x < b.F - 3 && FORK.pick[b.id] === undefined) cur = b;
+  let cur = null; for (const b of WT.BRS) if (veh.x > b.F - 130 && veh.x < b.F + 10 && FORK.pick[b.id] === undefined) cur = b;
   if (cur !== FORK.b) {
     FORK.b = cur;
-    if (cur) { const leftAlt = cur.side < 0; $('forkL').innerHTML = `<span class="fk">Q</span>◀ ${forkLab(cur, leftAlt)}`; $('forkR').innerHTML = `${forkLab(cur, !leftAlt)} ▶<span class="fk">E</span>`; $('forkQ').textContent = save.set.lang === 'en' ? 'Choose your way' : 'Velg vei'; show('fork', true); }
+    if (cur) { const leftAlt = cur.side < 0; $('forkL').innerHTML = `<span class="fk">Q</span>◀ ${forkLab(cur, leftAlt)}`; $('forkR').innerHTML = `${forkLab(cur, !leftAlt)} ▶<span class="fk">E</span>`; $('forkQ').textContent = save.set.lang === 'en' ? 'Choose your way – steer or tap' : 'Velg vei – styr eller trykk'; show('fork', true); $('hint').style.opacity = 0; }
     else show('fork', false);
   }
-  for (const b of WT.BRS) if (FORK.pick[b.id] === 'alt' && veh.x > b.F - 2 && veh.x < b.J && C.brId() !== b.id) C.setBranchId(b.id);
+  for (const b of WT.BRS) {
+    if (FORK.pick[b.id] === 'alt' && veh.x > b.F - 2 && veh.x < b.F + 3 && C.brId() !== b.id) C.setBranchId(b.id);
+    // Styr deg inn på grenveien: nærmest grenen når veiene skiller lag, så tar du den
+    if (FORK.pick[b.id] === undefined && C.brId() === 0 && veh.x > b.F + 3 && veh.x < b.F + b.L) {
+      const o = WT.off(b, veh.x);
+      if (Math.abs(o) > 2.2 && (veh.u - o / 2) * Math.sign(o) > 0) {
+        const d1 = Math.atan((WT.off(b, veh.x + 0.25) - WT.off(b, veh.x - 0.25)) * 2);
+        C.setBranchId(b.id); veh.u -= o; if (veh.lane !== undefined) veh.lane -= o; veh.psi -= d1; FORK.pick[b.id] = 'alt';
+        toast((save.set.lang === 'en' ? 'You chose: ' : 'Du valgte: ') + forkLab(b, true));
+      } else if (Math.abs(o) > 7) FORK.pick[b.id] = 'main';
+    }
+  }
   const bi = C.brId(); if (bi) { const b = WT.BRS.find(x => x.id === bi); if (veh.x >= b.J - 0.5 || veh.x < b.F - 5) C.setBranchId(0); }
 }
 function forkPick(sd) {
   const b = FORK.b; if (!b) return; const alt = (sd === 'L') === (b.side < 0);
-  FORK.pick[b.id] = alt ? 'alt' : 'main'; FORK.b = null; show('fork', false); tick(); toast((save.set.lang === 'en' ? 'You chose: ' : 'Du valgte: ') + forkLab(b, alt));
+  FORK.pick[b.id] = alt ? 'alt' : 'main'; FORK.b = null; show('fork', false); tick();
+  if (veh.x > b.F - 2 && alt && C.brId() !== b.id) { const o = WT.off(b, veh.x), d1 = Math.atan((WT.off(b, veh.x + 0.25) - WT.off(b, veh.x - 0.25)) * 2); C.setBranchId(b.id); veh.u -= o; if (veh.lane !== undefined) veh.lane -= o; veh.psi -= d1; } toast((save.set.lang === 'en' ? 'You chose: ' : 'Du valgte: ') + forkLab(b, alt));
 }
 $('forkL').addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); forkPick('L'); });
 $('forkR').addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); forkPick('R'); });

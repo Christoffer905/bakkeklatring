@@ -567,11 +567,11 @@ function bindPedal(el, key) {
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => el.addEventListener(ev, off));
   el.addEventListener('contextmenu', e => e.preventDefault());
 }
-bindPedal($('pGas'), 'gas'); bindPedal($('pBrake'), 'brake');
+bindPedal($('pGas'), 'gas'); bindPedal($('pBrake'), 'brake'); bindPedal($('sLeft'), 'left'); bindPedal($('sRight'), 'right');
 const CAMS = ['near', 'far', 'side'];
 function cycleCam() { save.set.cam = CAMS[(CAMS.indexOf(save.set.cam) + 1) % 3]; store(); renderSettings(); toast(t('camera') + ': ' + t({ near: 'camNear', far: 'camFar', side: 'camSide' }[save.set.cam])); }
 $('bCam').addEventListener('click', () => { tick(); cycleCam(); });
-const KEYS = { ArrowUp: 'gas', KeyW: 'gas', ArrowRight: 'gas', KeyD: 'gas', ArrowDown: 'brake', KeyS: 'brake', Space: 'brake', ArrowLeft: 'brake', KeyA: 'brake' };
+const KEYS = { ArrowUp: 'gas', KeyW: 'gas', ArrowDown: 'brake', KeyS: 'brake', Space: 'brake', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
 addEventListener('keydown', e => {
   const k = KEYS[e.code];
   if (k && state === 'play') { inp[k] = true; e.preventDefault(); }
@@ -749,8 +749,8 @@ function frame(now) {
   // Fps-vakt: går ned ett hakk i grafikk hvis spillet hakker (bare når grafikk står på Auto)
   if (state === 'play' && save.set.qAuto && rawDt > 0 && rawDt < 1) { QG.t += rawDt; QG.n++; if (QG.t > 6) { const fps = QG.n / QG.t; QG.t = 0; QG.n = 0; if (fps < 36 && save.set.q !== 'low' && time > QG.cool) { save.set.q = save.set.q === 'high' ? 'mid' : 'low'; store(); applyQuality(); toast(t('qDown')); QG.cool = time + 20; } } } else { QG.t = 0; QG.n = 0; }
   if (state !== 'paused') {
-    const live = state === 'play', sub = 10, st = live ? 'auto' : 0;
-    for (let i = 0; i < sub; i++) C.step(veh, P, dt / sub, live && inp.gas, live && inp.brake, fuel > 0 || !live, st);
+    const live = state === 'play', sub = 10, st = live ? 'auto' : 0, sIn = live ? (inp.right ? 1 : 0) - (inp.left ? 1 : 0) : 0;
+    for (let i = 0; i < sub; i++) C.step(veh, P, dt / sub, live && inp.gas, live && inp.brake, fuel > 0 || !live, st, sIn);
   }
   update(dt, time);
   syncVehicle(time, dt); updateDriver(dt); ghostUpdate(dt); misUpdate(dt); syncBlob();
@@ -778,7 +778,7 @@ $('loading').classList.add('hidden');
 window.__ready = true;
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { applyPaint(); clearChunks(); updateChunks(veh.x, true); });
 window.__game = { audio: () => (AU.ctx ? AU.ctx.state + ' ' + (AU.engNode ? 'worklet' : AU.engSrc ? 'buffer' : 'ingen') + ' ' + (AU.engNode ? AU.engNode.parameters.get('rpm').value.toFixed(2) : '') : 'ingen ctx'),
-  advance(sec) { const n = Math.round(sec * 60); for (let k = 0; k < n; k++) { const live = state === 'play'; if (state !== 'paused') for (let i = 0; i < 10; i++) C.step(veh, P, 1 / 600, live && inp.gas, live && inp.brake, fuel > 0 || !live, live ? 'auto' : 0); update(1 / 60, performance.now() / 1000 + k / 60); syncVehicle(k / 60); updateDriver(1 / 60); ghostUpdate(1 / 60); misUpdate(1 / 60); syncBlob(); updateCamera(1 / 60); } },
+  advance(sec) { const n = Math.round(sec * 60); for (let k = 0; k < n; k++) { const live = state === 'play'; if (state !== 'paused') for (let i = 0; i < 10; i++) C.step(veh, P, 1 / 600, live && inp.gas, live && inp.brake, fuel > 0 || !live, live ? 'auto' : 0, live ? (inp.right ? 1 : 0) - (inp.left ? 1 : 0) : 0); update(1 / 60, performance.now() / 1000 + k / 60); syncVehicle(k / 60); updateDriver(1 / 60); ghostUpdate(1 / 60); misUpdate(1 / 60); syncBlob(); updateCamera(1 / 60); } },
   get state() { return state; }, get veh() { return veh; }, inp, startRun, toMenu, renderer, scene,
   switchVehicle: v => { switchVehicle(v); renderMenu(); }, switchTrack: tr => { switchTrack(tr); renderMenu(); },
   setTime: h => { dayH = h; updateWorldLight(0); updateEnv(); }, setRain: r => { rain = rainTarget = r; C.ENV.wet = r; updateWorldLight(0); }, setMist: v => { mist = mistTarget = v; updateWorldLight(0); }, spawnMoose,
