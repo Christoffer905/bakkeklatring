@@ -378,7 +378,7 @@ uniform vec4 depthMipLevels[${(0, $92ca7181966e8293$export$a5758b9e664c79d)}];
     vec3 dpdy = (db < dt) ? ce - getWorldPos(b1, (vUv - vec2(0.0, 1.0 / resolution.y))).xyz
                           : -ce + getWorldPos(t1, (vUv + vec2(0.0, 1.0 / resolution.y))).xyz;
 
-    return normalize(cross(dpdx, dpdy));
+    vec3 nnC = cross(dpdx, dpdy); float llC = dot(nnC, nnC); return (llC > 1e-24 && llC < 1e30) ? nnC * inversesqrt(llC) : vec3(0.0, 0.0, 1.0);
 }
 
 mat3 makeRotationZ(float theta) {
@@ -413,6 +413,7 @@ void main() {
         if (dot(helperVec, normal) > 0.99) {
           helperVec = vec3(1.0, 0.0, 0.0);
         }
+        if (!(dot(normal, normal) > 1e-6 && dot(normal, normal) < 1e6)) { normal = vec3(0.0, 0.0, 1.0); helperVec = vec3(0.0, 1.0, 0.0); }
         vec3 tangent = normalize(cross(helperVec, normal));
         vec3 bitangent = cross(normal, tangent);
         mediump mat3 tbn = mat3(tangent, bitangent, normal) *  makeRotationZ( noise.r * 3.1415962 * 2.0) ;
@@ -519,6 +520,7 @@ void main() {
         }
       }
       float occ = clamp(1.0 - occluded / (totalWeight == 0.0 ? 1.0 : totalWeight), 0.0, 1.0);
+      if (!(occ >= 0.0 && occ <= 1.0)) occ = 1.0;
       gl_FragColor = vec4(occ, 0.5 + 0.5 * normal);
 }`
 };
@@ -751,7 +753,7 @@ const $12b21d24d1192a04$export$a815acccbd2c9a49 = {
       vec3 dpdy = (db < dt) ? ce - getWorldPos(b1, (vUv - vec2(0.0, 1.0 / resolution.y))).xyz
                             : -ce + getWorldPos(t1, (vUv + vec2(0.0, 1.0 / resolution.y))).xyz;
   
-      return normalize(cross(dpdx, dpdy));
+      vec3 nnC = cross(dpdx, dpdy); float llC = dot(nnC, nnC); return (llC > 1e-24 && llC < 1e30) ? nnC * inversesqrt(llC) : vec3(0.0, 0.0, 1.0);
   }
 
 #ifdef NEURAL_UPSAMPLE
@@ -823,7 +825,8 @@ const $12b21d24d1192a04$export$a815acccbd2c9a49 = {
         }
         #endif
      
-        float finalAo = pow(texel.r, intensity);
+        float aoR = (texel.r >= 0.0 && texel.r <= 1.0) ? texel.r : (texel.r > 1.0 ? 1.0 : (texel.r < 0.0 ? 0.0 : 1.0));
+        float finalAo = pow(aoR, intensity);
         if (aoTones > 0.0) {
             finalAo = ceil(finalAo * aoTones) / aoTones;
         }
@@ -1791,7 +1794,7 @@ const $26aca173e0984d99$export$1efdf491687cd442 = {
       vec3 dpdy = (db < dt) ? ce - getWorldPos(b1, (vUv - vec2(0.0, 1.0 / resolution.y))).xyz
                             : -ce + getWorldPos(t1, (vUv + vec2(0.0, 1.0 / resolution.y))).xyz;
   
-      return normalize(cross(dpdx, dpdy));
+      vec3 nnC = cross(dpdx, dpdy); float llC = dot(nnC, nnC); return (llC > 1e-24 && llC < 1e30) ? nnC * inversesqrt(llC) : vec3(0.0, 0.0, 1.0);
   }
     bool isBackgroundDepth(float depth) {
       #ifdef REVERSEDEPTH

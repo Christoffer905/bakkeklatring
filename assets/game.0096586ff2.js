@@ -274,6 +274,26 @@ void main() {
   gl_FragColor = c;
 }`
 };
+// Vern mot ødelagte piksler: en enkelt NaN- eller uendelig-piksel ble ellers smurt ut til svarte firkanter av glødeeffekten.
+// Byttes med snittet av naboene, og svært lyse piksler tak-begrenses.
+const SafeShader = {
+  uniforms: { tDiffuse: { value: null } },
+  vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv;
+bool okC(vec4 c) { float s = abs(c.r) + abs(c.g) + abs(c.b) + abs(c.a); return s < 4000.0; }
+void main() {
+  vec4 c = texture2D(tDiffuse, vUv);
+  if (!okC(c)) {
+    vec2 px = 1.0 / vec2(textureSize(tDiffuse, 0)); vec4 acc = vec4(0.0); float n = 0.0;
+    for (int i = 0; i < 8; i++) {
+      float a = float(i) * 0.785398; vec2 o = vec2(cos(a), sin(a)) * px * (i < 4 ? 1.5 : 3.0);
+      vec4 q = texture2D(tDiffuse, vUv + o); if (okC(q)) { acc += q; n += 1.0; }
+    }
+    c = n > 0.0 ? acc / n : vec4(0.0, 0.0, 0.0, 1.0);
+  }
+  gl_FragColor = vec4(clamp(c.rgb, 0.0, 60.0), clamp(c.a, 0.0, 1.0));
+}`
+};
 let aoPass = null;
 function setupComposer() {
   if (composer) { composer.dispose(); composer = null; }
@@ -289,6 +309,7 @@ function setupComposer() {
     aoPass.setQualityMode('Medium');
     composer.addPass(aoPass);
   } else composer.addPass(new RenderPass(scene, camera));
+  if (Q.bloom || Q.ao) composer.addPass(new ShaderPass(SafeShader));
   if (Q.bloom) { bloomPass = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.3, 0.55, 0.9); composer.addPass(bloomPass); }
   composer.addPass(new ShaderPass(GradeShader));
   if (Q.ao) composer.addPass(new SMAAPass(W, H));
@@ -5777,7 +5798,7 @@ function updateAnimals(dt) {
 
 // ================= Kamera =================
 const camPos = new V3(4, 3, 14), camLook = new V3(4, 0.5, 0);
-let orbitA = 0.95, orbitP = 0.2, orbitDrag = null, shake = 0, orbitIdle = 0, camYaw = 0;
+let orbitA = 0.95, orbitP = 0.2, orbitDrag = null, shake = 0, orbitIdle = 0, camYaw = 0, camDrop = 0;
 const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
 function menuLayout() {
   const sh = $('sheet').getBoundingClientRect(), W = innerWidth, H = innerHeight, bottomSheet = sh.top > H * 0.3;
@@ -5820,6 +5841,15 @@ function updateCamera(dt) {
       tA.y = Math.max(tA.y, terrainY(veh.x - dist * Math.cos(rel), veh.u - dist * Math.sin(rel)) + 1.4);
       if (save.track === 'mountain') { if (C.MT.inTunnel(veh.x) || C.MT.inTunnel(veh.x - dist)) tA.y = Math.min(tA.y, C.prof(veh.x) + 3.9); else tA.y = Math.max(tA.y, C.MT.TV(tA.x, tA.z) + 1.5); }
       tB.set(VP.x + fx * 6.5, VP.y + 1.3, VP.z + fz * 6.5);
+      // Se over kanten: når veien faller bort bak en kam, løftes kameraet og blikket senkes mot veien på andre siden.
+      // Målt mot linja veien har der bilen er nå, så en jevn nedoverbakke ikke gir utslag.
+      {
+        const g0 = C.prof(veh.x), sl = (C.prof(veh.x + 2) - C.prof(veh.x - 2)) / 4, reach = 34 + Math.min(16, spd * 0.8); let dn = 0;
+        for (let d = 5; d <= reach; d += 3) dn = Math.max(dn, (g0 + sl * d - C.prof(veh.x + d)) * (1 - d / (reach * 1.6)));
+        const inT = save.track === 'mountain' && (C.MT.inTunnel(veh.x) || C.MT.inTunnel(veh.x + 20));
+        camDrop += ((inT ? 0 : Math.min(8, dn)) - camDrop) * (1 - Math.exp(-dt * 2.4));
+        const k = (window.__camDropK ?? 1) * camDrop; tA.y += k * 0.27; tB.y -= k * 0.48;
+      }
       // Ved fjellstua: kameraet løfter blikket mot fyrverkeriet
       if (save.track === 'winter' && crashReason === 'top' && (state === 'crashed' || state === 'over')) { const S = C.WT.S_END - 30; trackPos(veh.x - 10, veh.u + 2.5, VP.y + 3.4, tA); trackPos(S + 80, 0, C.prof(S) + 27, tB); }
     }
@@ -6415,7 +6445,7 @@ requestAnimationFrame(frame);
 $('loading').classList.add('hidden');
 window.__ready = true;
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { applyPaint(); clearChunks(); updateChunks(veh.x, true); });
-window.__game = { audio: () => (AU.ctx ? AU.ctx.state + ' ' + (AU.engNode ? 'worklet' : AU.engSrc ? 'buffer' : 'ingen') + ' ' + (AU.engNode ? AU.engNode.parameters.get('rpm').value.toFixed(2) : '') : 'ingen ctx'),
+window.__game = { get scene() { return scene; }, audio: () => (AU.ctx ? AU.ctx.state + ' ' + (AU.engNode ? 'worklet' : AU.engSrc ? 'buffer' : 'ingen') + ' ' + (AU.engNode ? AU.engNode.parameters.get('rpm').value.toFixed(2) : '') : 'ingen ctx'),
   advance(sec) { const n = Math.round(sec * 60); for (let k = 0; k < n; k++) { const live = state === 'play'; if (state !== 'paused') for (let i = 0; i < 10; i++) C.step(veh, P, 1 / 600, live && inp.gas, live && inp.brake, fuel > 0 || !live, live ? 'auto' : 0, live ? (inp.right ? 1 : 0) - (inp.left ? 1 : 0) : 0); update(1 / 60, performance.now() / 1000 + k / 60); syncVehicle(k / 60); updateDriver(1 / 60); ghostUpdate(1 / 60); misUpdate(1 / 60); syncBlob(); updateCamera(1 / 60); } },
   get state() { return state; }, get veh() { return veh; }, inp, startRun, toMenu, renderer, scene,
   switchVehicle: v => { switchVehicle(v); renderMenu(); }, switchTrack: tr => { switchTrack(tr); renderMenu(); },

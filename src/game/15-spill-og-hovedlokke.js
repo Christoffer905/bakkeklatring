@@ -159,7 +159,7 @@ function updateAnimals(dt) {
 
 // ================= Kamera =================
 const camPos = new V3(4, 3, 14), camLook = new V3(4, 0.5, 0);
-let orbitA = 0.95, orbitP = 0.2, orbitDrag = null, shake = 0, orbitIdle = 0, camYaw = 0;
+let orbitA = 0.95, orbitP = 0.2, orbitDrag = null, shake = 0, orbitIdle = 0, camYaw = 0, camDrop = 0;
 const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
 function menuLayout() {
   const sh = $('sheet').getBoundingClientRect(), W = innerWidth, H = innerHeight, bottomSheet = sh.top > H * 0.3;
@@ -202,6 +202,15 @@ function updateCamera(dt) {
       tA.y = Math.max(tA.y, terrainY(veh.x - dist * Math.cos(rel), veh.u - dist * Math.sin(rel)) + 1.4);
       if (save.track === 'mountain') { if (C.MT.inTunnel(veh.x) || C.MT.inTunnel(veh.x - dist)) tA.y = Math.min(tA.y, C.prof(veh.x) + 3.9); else tA.y = Math.max(tA.y, C.MT.TV(tA.x, tA.z) + 1.5); }
       tB.set(VP.x + fx * 6.5, VP.y + 1.3, VP.z + fz * 6.5);
+      // Se over kanten: når veien faller bort bak en kam, løftes kameraet og blikket senkes mot veien på andre siden.
+      // Målt mot linja veien har der bilen er nå, så en jevn nedoverbakke ikke gir utslag.
+      {
+        const g0 = C.prof(veh.x), sl = (C.prof(veh.x + 2) - C.prof(veh.x - 2)) / 4, reach = 34 + Math.min(16, spd * 0.8); let dn = 0;
+        for (let d = 5; d <= reach; d += 3) dn = Math.max(dn, (g0 + sl * d - C.prof(veh.x + d)) * (1 - d / (reach * 1.6)));
+        const inT = save.track === 'mountain' && (C.MT.inTunnel(veh.x) || C.MT.inTunnel(veh.x + 20));
+        camDrop += ((inT ? 0 : Math.min(8, dn)) - camDrop) * (1 - Math.exp(-dt * 2.4));
+        const k = (window.__camDropK ?? 1) * camDrop; tA.y += k * 0.27; tB.y -= k * 0.48;
+      }
       // Ved fjellstua: kameraet løfter blikket mot fyrverkeriet
       if (save.track === 'winter' && crashReason === 'top' && (state === 'crashed' || state === 'over')) { const S = C.WT.S_END - 30; trackPos(veh.x - 10, veh.u + 2.5, VP.y + 3.4, tA); trackPos(S + 80, 0, C.prof(S) + 27, tB); }
     }
@@ -797,7 +806,7 @@ requestAnimationFrame(frame);
 $('loading').classList.add('hidden');
 window.__ready = true;
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { applyPaint(); clearChunks(); updateChunks(veh.x, true); });
-window.__game = { audio: () => (AU.ctx ? AU.ctx.state + ' ' + (AU.engNode ? 'worklet' : AU.engSrc ? 'buffer' : 'ingen') + ' ' + (AU.engNode ? AU.engNode.parameters.get('rpm').value.toFixed(2) : '') : 'ingen ctx'),
+window.__game = { get scene() { return scene; }, audio: () => (AU.ctx ? AU.ctx.state + ' ' + (AU.engNode ? 'worklet' : AU.engSrc ? 'buffer' : 'ingen') + ' ' + (AU.engNode ? AU.engNode.parameters.get('rpm').value.toFixed(2) : '') : 'ingen ctx'),
   advance(sec) { const n = Math.round(sec * 60); for (let k = 0; k < n; k++) { const live = state === 'play'; if (state !== 'paused') for (let i = 0; i < 10; i++) C.step(veh, P, 1 / 600, live && inp.gas, live && inp.brake, fuel > 0 || !live, live ? 'auto' : 0, live ? (inp.right ? 1 : 0) - (inp.left ? 1 : 0) : 0); update(1 / 60, performance.now() / 1000 + k / 60); syncVehicle(k / 60); updateDriver(1 / 60); ghostUpdate(1 / 60); misUpdate(1 / 60); syncBlob(); updateCamera(1 / 60); } },
   get state() { return state; }, get veh() { return veh; }, inp, startRun, toMenu, renderer, scene,
   switchVehicle: v => { switchVehicle(v); renderMenu(); }, switchTrack: tr => { switchTrack(tr); renderMenu(); },

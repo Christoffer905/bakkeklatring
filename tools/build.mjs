@@ -27,7 +27,7 @@ const importmap = `<script type="importmap">
   "three": "./vendor/three/three.module.min.js",
   "three/addons/": "./vendor/three/addons/",
   "three/examples/jsm/": "./vendor/three/addons/",
-  "n8ao": "./vendor/n8ao/N8AO.js",
+  "n8ao": "./vendor/n8ao/N8AO.js?v=2",
   "postprocessing": "./vendor/n8ao/postprocessing-stub.js"
 } }
 </script>`;

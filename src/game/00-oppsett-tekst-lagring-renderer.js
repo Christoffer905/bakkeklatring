@@ -274,6 +274,26 @@ void main() {
   gl_FragColor = c;
 }`
 };
+// Vern mot ødelagte piksler: en enkelt NaN- eller uendelig-piksel ble ellers smurt ut til svarte firkanter av glødeeffekten.
+// Byttes med snittet av naboene, og svært lyse piksler tak-begrenses.
+const SafeShader = {
+  uniforms: { tDiffuse: { value: null } },
+  vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv;
+bool okC(vec4 c) { float s = abs(c.r) + abs(c.g) + abs(c.b) + abs(c.a); return s < 4000.0; }
+void main() {
+  vec4 c = texture2D(tDiffuse, vUv);
+  if (!okC(c)) {
+    vec2 px = 1.0 / vec2(textureSize(tDiffuse, 0)); vec4 acc = vec4(0.0); float n = 0.0;
+    for (int i = 0; i < 8; i++) {
+      float a = float(i) * 0.785398; vec2 o = vec2(cos(a), sin(a)) * px * (i < 4 ? 1.5 : 3.0);
+      vec4 q = texture2D(tDiffuse, vUv + o); if (okC(q)) { acc += q; n += 1.0; }
+    }
+    c = n > 0.0 ? acc / n : vec4(0.0, 0.0, 0.0, 1.0);
+  }
+  gl_FragColor = vec4(clamp(c.rgb, 0.0, 60.0), clamp(c.a, 0.0, 1.0));
+}`
+};
 let aoPass = null;
 function setupComposer() {
   if (composer) { composer.dispose(); composer = null; }
@@ -289,6 +309,7 @@ function setupComposer() {
     aoPass.setQualityMode('Medium');
     composer.addPass(aoPass);
   } else composer.addPass(new RenderPass(scene, camera));
+  if (Q.bloom || Q.ao) composer.addPass(new ShaderPass(SafeShader));
   if (Q.bloom) { bloomPass = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.3, 0.55, 0.9); composer.addPass(bloomPass); }
   composer.addPass(new ShaderPass(GradeShader));
   if (Q.ao) composer.addPass(new SMAAPass(W, H));
