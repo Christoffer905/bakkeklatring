@@ -1,0 +1,211 @@
+
+// ================= Mynter og drivstoff =================
+const itemsG = new THREE.Group(); scene.add(itemsG);
+// Lune gullmynter: avrundet kant, forsenket flate med preget stjerne og et mykt gyllent skjær
+const coinGeo = (() => {
+  const pr = [[0.0, 0.045], [0.235, 0.045], [0.262, 0.06], [0.3, 0.074], [0.338, 0.066], [0.362, 0.04], [0.37, 0.0], [0.362, -0.04], [0.338, -0.066], [0.3, -0.074], [0.262, -0.06], [0.235, -0.045], [0.0, -0.045]];
+  const lathe = new THREE.LatheGeometry(pr.map(([a, b]) => new V2(a, b)), 56); lathe.rotateX(Math.PI / 2);
+  const st = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? 0.075 : 0.175; const x = Math.cos(a) * rr, y = Math.sin(a) * rr; i ? st.lineTo(x, y) : st.moveTo(x, y); } st.closePath();
+  const star = new THREE.ExtrudeGeometry(st, { depth: 0.012, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 3, curveSegments: 4 }); star.translate(0, 0, 0.04);
+  const star2 = star.clone(); star2.rotateY(Math.PI);
+  const ring = new THREE.TorusGeometry(0.255, 0.009, 6, 56); ring.translate(0, 0, 0.046); const ring2 = ring.clone(); ring2.translate(0, 0, -0.092);
+  return merge([lathe, star, star2, ring, ring2]);
+})();
+const coinM = new THREE.MeshPhysicalMaterial({ color: '#ffc93c', metalness: 0.92, roughness: 0.24, clearcoat: 0.7, clearcoatRoughness: 0.18, emissive: '#9a5d00', emissiveIntensity: 0.28 });
+const coinGlow = new THREE.SpriteMaterial({ map: (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 4, 64, 64, 64); g.addColorStop(0, 'rgba(255,226,120,0.85)'); g.addColorStop(0.35, 'rgba(255,196,60,0.35)'); g.addColorStop(1, 'rgba(255,180,40,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })(), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.55 });
+const canTpl = (() => {
+  const g = new THREE.Group(), red = new THREE.MeshPhysicalMaterial({ color: '#d62f2f', roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.08 }), red2 = std({ color: '#a51f1f', roughness: 0.5 });
+  mk(rbox(0.5, 0.64, 0.22, 0.07), red, g);
+  mk(merge([at(new THREE.BoxGeometry(0.06, 0.6, 0.02), 0, -0.02, 0.118, 0.62), at(new THREE.BoxGeometry(0.06, 0.6, 0.02), 0, -0.02, 0.118, -0.62), at(new THREE.BoxGeometry(0.06, 0.6, 0.02), 0, -0.02, -0.118, 0.62), at(new THREE.BoxGeometry(0.06, 0.6, 0.02), 0, -0.02, -0.118, -0.62)]), red2, g);
+  mk(tubeGeo([[-0.18, 0.3, 0], [-0.12, 0.42, 0], [0.02, 0.42, 0], [0.06, 0.3, 0]], 0.03), red, g);
+  mk(at(new THREE.CylinderGeometry(0.05, 0.06, 0.1, 14), 0.17, 0.36, 0, -0.5), MAT.dark, g);
+  return g;
+})();
+let items = [], nextCoinS = 0, nextFuelS = 0, fuelGap = 200;
+function resetItems() { items.forEach(it => itemsG.remove(it.obj)); items = []; nextCoinS = 25; nextFuelS = 130; fuelGap = 200; }
+function addCoin(s, u, y) {
+  const o = new THREE.Group(); mk(coinGeo, coinM, o); const gl = new THREE.Sprite(coinGlow); gl.scale.setScalar(1.25); gl.renderOrder = 3; o.add(gl);
+  trackPos(s, u, y, o.position); itemsG.add(o);
+  items.push({ s, u, y, type: 'coin', value: 5, taken: false, t: 0, obj: o });
+}
+function genItems() {
+  const uL = s => C.track === 'mountain' ? Math.max(1.2, C.MT.RH(s) - 0.6) : 3.6;
+  const endS = C.track === 'mountain' ? C.MT.S_END - 15 : Infinity;
+  while (nextCoinS < veh.x + 170 && nextCoinS < endS) {
+    const s = nextCoinS; let f = null;
+    for (let kk = Math.floor(s / C.SEG); kk <= Math.floor(s / C.SEG) + 1 && !f; kk++) { const ff = C.featAt(kk); if (ff && ff.s0 >= s && ff.s0 < s + 40) f = ff; }
+    if (f && f.type === 'ramp') {
+      const lip = f.s0 + f.L, yl = C.prof(lip) + f.H;
+      for (let q = 0; q < 10; q++) { const ss = f.s0 + 0.6 + q * 1.55, y = ss <= lip ? C.groundAt(ss, f.u) + 0.95 : yl + 0.95 + Math.sin(Math.min(1, (ss - lip) / 12) * Math.PI) * 2.4; addCoin(ss, f.u, y); }
+      nextCoinS = lip + 26;
+    } else if (f && (f.type === 'log' || f.type === 'stone' || f.type === 'snow' || f.type === 'whoops' || f.type === 'mud' || f.type === 'puddle' || f.type === 'creek')) {
+      const a = C.featStart(f) - 4, b = C.featEnd(f) + 4, u = clamp(f.u, -uL(f.s0), uL(f.s0));
+      for (let ss = a; ss <= b; ss += 1.5) addCoin(ss, u, C.groundAt(ss, u) + (f.type === 'log' || f.type === 'stone' ? 1.0 + 0.6 * Math.exp(-((ss - f.s0) ** 2) / 4) : 1.0));
+      nextCoinS = b + 22;
+    } else {
+      const n = 6 + Math.floor((C.hash(s * 0.37) + 1) * 1.6), u0 = C.hash(s * 0.71 + 3) * 3, wave = C.hash(s * 0.19 + 7) > -0.1;
+      for (let q = 0; q < n; q++) { const ss = s + q * 1.4, u = clamp(wave ? u0 + Math.sin(q * 0.65) * 2.2 : u0, -uL(ss), uL(ss)); addCoin(ss, u, C.groundAt(ss, u) + 1.0); }
+      nextCoinS += 30 + (C.hash(s * 0.11) + 1) * 15;
+    }
+  }
+  while (nextFuelS < veh.x + 170 && nextFuelS < endS) {
+    const u = clamp(C.hash(nextFuelS * 0.3 + 1) * 3, -uL(nextFuelS), uL(nextFuelS)), y = C.groundAt(nextFuelS, u) + 0.8, o = canTpl.clone();
+    trackPos(nextFuelS, u, y, o.position); o.rotation.y = -C.heading(nextFuelS); itemsG.add(o);
+    items.push({ s: nextFuelS, u, y, type: 'fuel', taken: false, t: 0, obj: o });
+    nextFuelS += fuelGap; fuelGap = C.track === 'mountain' ? Math.min(430, fuelGap + 14) : fuelGap + 30;
+  }
+  items = items.filter(it => { const keep = it.s > veh.x - 30 && !(it.taken && it.t > 0.5); if (!keep) itemsG.remove(it.obj); return keep; });
+}
+
+// ================= Partikler (støv, gjørme, vannsprut, gnister) =================
+const PMAX = 360, pIM = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), std({ color: '#ffffff', roughness: 0.95 }), PMAX);
+pIM.frustumCulled = false; scene.add(pIM);
+const PS = Array.from({ length: PMAX }, () => ({ life: 0 }));
+let pNext = 0;
+for (let i = 0; i < PMAX; i++) { pIM.setColorAt(i, _white); _m4.makeScale(0, 0, 0); pIM.setMatrixAt(i, _m4); }
+function emit(x, y, z, vx, vy, vz, size, life, color, grav = 5) {
+  const i = pNext, p = PS[i]; pNext = (pNext + 1) % PMAX;
+  p.x = x; p.y = y; p.z = z; p.vx = vx; p.vy = vy; p.vz = vz; p.size = size; p.life = life; p.max = life; p.grav = grav; p.rx = Math.random() * 6; p.ry = Math.random() * 6;
+  pIM.setColorAt(i, color); pIM.instanceColor.needsUpdate = true;
+}
+const DUST = new THREE.Color('#b89463'), GRASSP = new THREE.Color('#6fbf43'), GOLD = new THREE.Color('#ffd34a'), MUDP = new THREE.Color('#4e3826'), SPLASH = new THREE.Color('#d6ecf6'), GRAVEL = new THREE.Color('#9a958c');
+function updateParticles(dt) {
+  for (let i = 0; i < PMAX; i++) {
+    const p = PS[i];
+    if (p.life <= 0) { if (p.max) { _m4.makeScale(0, 0, 0); pIM.setMatrixAt(i, _m4); p.max = 0; } continue; }
+    p.life -= dt; p.vy -= p.grav * dt; p.vx *= 1 - 1.5 * dt; p.vz *= 1 - 1.5 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.rx += dt * 3;
+    const f = p.life / p.max, s = p.size * Math.sin(Math.min(1, (1 - f) * 4) * Math.PI / 2) * Math.min(1, f * 2.2);
+    _e.set(p.rx, p.ry, 0, 'XYZ'); _q.setFromEuler(_e); _p.set(p.x, p.y, p.z); _s.set(s, s, s); _m4.compose(_p, _q, _s); pIM.setMatrixAt(i, _m4);
+  }
+  pIM.instanceMatrix.needsUpdate = true;
+}
+// Regn: streker rundt kameraet
+const RAINMAX = 2600, rainPos = new Float32Array(RAINMAX * 6), rainSeed = new Float32Array(RAINMAX * 3);
+for (let i = 0; i < RAINMAX; i++) { rainSeed[i * 3] = (Math.random() - 0.5) * 50; rainSeed[i * 3 + 1] = Math.random() * 28; rainSeed[i * 3 + 2] = (Math.random() - 0.5) * 50; }
+const rainGeo = new THREE.BufferGeometry(); rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+const rainLines = new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ color: '#b8c6d4', transparent: true, opacity: 0.55, depthWrite: false, fog: true }));
+rainLines.frustumCulled = false; rainLines.visible = false; scene.add(rainLines);
+function updateRain(dt, amt) {
+  const n = Math.floor(QUAL[save.set.q].rain * amt);
+  rainLines.visible = n > 10; if (!rainLines.visible) return;
+  const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z;
+  for (let i = 0; i < n; i++) {
+    let y = rainSeed[i * 3 + 1] - 24 * dt; if (y < 0) y += 28; rainSeed[i * 3 + 1] = y;
+    const x = cx + rainSeed[i * 3], z = cz + rainSeed[i * 3 + 2], yy = cy - 12 + y;
+    rainPos[i * 6] = x; rainPos[i * 6 + 1] = yy; rainPos[i * 6 + 2] = z; rainPos[i * 6 + 3] = x + 0.08; rainPos[i * 6 + 4] = yy + 0.6; rainPos[i * 6 + 5] = z + 0.04;
+  }
+  rainGeo.setDrawRange(0, n * 2); rainGeo.attributes.position.needsUpdate = true;
+}
+
+// ================= Lyd: motor, natur, vær og effekter =================
+const AU = { ctx: null, engKind: null };
+function audioInit() {
+  if (AU.ctx) { if (AU.ctx.state === 'suspended') AU.ctx.resume(); return; }
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+  const c = new AC(); AU.ctx = c;
+  AU.master = c.createGain(); AU.master.connect(c.destination);
+  AU.eng = c.createGain(); AU.eng.connect(AU.master);
+  AU.nat = c.createGain(); AU.nat.connect(AU.master);
+  AU.sfx = c.createGain(); AU.sfx.connect(AU.master);
+  applyVolume();
+  const len = c.sampleRate * 3, buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  AU.noise = buf;
+  const loop = (filters, gain) => {
+    const s = c.createBufferSource(); s.buffer = buf; s.loop = true; s.loopStart = Math.random() * 2; let node = s;
+    for (const [type, f, q] of filters) { const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q || 0.7; node.connect(fl); node = fl; }
+    const g = c.createGain(); g.gain.value = 0; node.connect(g); s.start(0, Math.random() * 2); return g;
+  };
+  AU.roll = loop([['bandpass', 380, 0.8]], 0); AU.roll.connect(AU.eng);
+  AU.wind = loop([['lowpass', 420, 0.6]], 0); AU.wind.connect(AU.nat);
+  AU.rain = loop([['highpass', 1400, 0.5], ['lowpass', 7500, 0.5]], 0); AU.rain.connect(AU.nat);
+  AU.water = loop([['bandpass', 1100, 0.6]], 0); AU.water.connect(AU.nat);
+  // Sirisser om natta
+  const cr = c.createOscillator(), crAm = c.createOscillator(), crAmG = c.createGain(), crG = c.createGain();
+  cr.frequency.value = 4400; crAm.type = 'square'; crAm.frequency.value = 28; crAmG.gain.value = 0.5; crG.gain.value = 0;
+  const crV = c.createGain(); crV.gain.value = 0.5; crAm.connect(crAmG); crAmG.connect(crV.gain); cr.connect(crV); crV.connect(crG); crG.connect(AU.nat); cr.start(); crAm.start();
+  AU.crick = crG;
+  setEngine(vtype);
+}
+function applyVolume() {
+  if (!AU.master) return;
+  AU.master.gain.value = save.set.sound ? save.set.vol * 0.8 : 0;
+  AU.eng.gain.value = save.set.evol; AU.nat.gain.value = save.set.nvol;
+}
+// Motorlyden lages som en løkke av tenningsstøt, slik at den høres ut som en ekte motor
+function engineBuffer(kind) {
+  const c = AU.ctx, sr = c.sampleRate, pulses = kind === 'bike' ? 44 : kind === 'racer' ? 36 : 28;
+  const per = Math.round(sr / pulses), n = per * pulses, b = c.createBuffer(1, n, sr), d = b.getChannelData(0);
+  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const f1 = kind === 'bike' ? 190 : kind === 'racer' ? 140 : 88, dec = kind === 'bike' ? 62 : kind === 'racer' ? 48 : 40;
+  let lp = 0, peak = 0;
+  for (let p = 0; p < pulses; p++) {
+    const amp = 0.72 + rnd() * (kind === 'bike' ? 0.5 : 0.28), off = p * per;
+    for (let i = 0; i < per; i++) {
+      const tt = i / sr, env = Math.exp(-tt * dec);
+      const x = (Math.sin(2 * Math.PI * f1 * tt) * 0.85 + Math.sin(2 * Math.PI * f1 * 2.01 * tt) * 0.22 + (rnd() * 2 - 1) * 0.42) * env * amp;
+      lp += (x - lp) * 0.3; d[off + i] = lp; if (Math.abs(lp) > peak) peak = Math.abs(lp);
+    }
+  }
+  for (let i = 0; i < n; i++) d[i] *= 0.9 / peak;
+  return b;
+}
+function setEngine(kind) {
+  if (!AU.ctx || AU.engKind === kind) return;
+  const c = AU.ctx;
+  if (AU.engSrc) { try { AU.engSrc.stop(); } catch (e) {} AU.engSrc.disconnect(); }
+  AU.bufs = AU.bufs || {}; if (!AU.bufs[kind]) AU.bufs[kind] = engineBuffer(kind);
+  const s = c.createBufferSource(); s.buffer = AU.bufs[kind]; s.loop = true;
+  if (!AU.engF) { AU.engF = c.createBiquadFilter(); AU.engF.type = 'lowpass'; AU.engF.Q.value = 0.8; AU.engG = c.createGain(); AU.engG.gain.value = 0; AU.engF.connect(AU.engG); AU.engG.connect(AU.eng); }
+  s.connect(AU.engF); s.start(); AU.engSrc = s; AU.engKind = kind;
+}
+function engineSound(rpm, thr, on) {
+  if (!AU.engSrc) return; const tt = AU.ctx.currentTime, k = vtype;
+  const base = k === 'bike' ? 0.85 : k === 'racer' ? 0.75 : 0.7, range = k === 'bike' ? 2.6 : k === 'racer' ? 2.5 : 2.1;
+  AU.engSrc.playbackRate.setTargetAtTime(base + rpm * range + thr * 0.12, tt, 0.06);
+  AU.engF.frequency.setTargetAtTime(500 + rpm * 2200 + thr * 1400, tt, 0.08);
+  AU.engG.gain.setTargetAtTime(on ? 0.16 + thr * 0.2 + rpm * 0.08 : 0, tt, 0.12);
+}
+function pan(node, p) { if (!AU.ctx.createStereoPanner) return node; const sp = AU.ctx.createStereoPanner(); sp.pan.value = p; node.connect(sp); return sp; }
+function tone(freq, t0, dur, vol, type = 'sine', glide = 0, out = AU.sfx, p = 0) {
+  const c = AU.ctx, o = c.createOscillator(), g = c.createGain(); o.type = type;
+  o.frequency.setValueAtTime(freq, t0); if (glide) o.frequency.exponentialRampToValueAtTime(Math.max(40, freq * glide), t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + Math.min(0.02, dur * 0.3)); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g); pan(g, p).connect(out); o.start(t0); o.stop(t0 + dur + 0.03);
+}
+function blip(freqs, dur = 0.12, type = 'sine', vol = 0.22) { if (!AU.ctx || !save.set.sound) return; const t0 = AU.ctx.currentTime; freqs.forEach((f, i) => tone(f, t0 + i * dur * 0.6, dur, vol, type)); }
+function noiseHit(dur, vol, type, freq, out = AU.sfx, delay = 0) {
+  if (!AU.ctx || !save.set.sound) return; const c = AU.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), t0 = c.currentTime + delay;
+  s.buffer = AU.noise; f.type = type; f.frequency.value = freq; g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  s.connect(f); f.connect(g); g.connect(out); s.start(t0, Math.random() * 2); s.stop(t0 + dur + 0.05);
+}
+const thump = (dur = 0.35, vol = 0.5, cut = 700) => noiseHit(dur, vol, 'lowpass', cut);
+function bird() {
+  const c = AU.ctx, t0 = c.currentTime + Math.random() * 0.2, p = Math.random() * 1.6 - 0.8, kind = Math.random(), v = 0.05 + Math.random() * 0.05;
+  if (kind < 0.45) { const n = 4 + ((Math.random() * 6) | 0), f = 2800 + Math.random() * 1600; for (let i = 0; i < n; i++) tone(f * (1 + (Math.random() - 0.5) * 0.08), t0 + i * 0.075, 0.06, v, 'sine', 0.85, AU.nat, p); }
+  else if (kind < 0.85) { const n = 2 + ((Math.random() * 3) | 0); let tt = t0; for (let i = 0; i < n; i++) { const f = 1700 + Math.random() * 1200, d = 0.12 + Math.random() * 0.2; tone(f, tt, d, v, 'sine', Math.random() < 0.5 ? 1.35 : 0.72, AU.nat, p); tt += d + 0.05; } }
+  else { tone(2200, t0, 0.25, v * 0.8, 'triangle', 1.6, AU.nat, p); tone(3600, t0 + 0.28, 0.1, v * 0.8, 'triangle', 0.7, AU.nat, p); }
+}
+function cuckoo() { const c = AU.ctx, t0 = c.currentTime, p = Math.random() * 1.4 - 0.7; for (let i = 0; i < 2; i++) { tone(700, t0 + i * 0.9, 0.3, 0.07, 'sine', 0.99, AU.nat, p); tone(575, t0 + i * 0.9 + 0.34, 0.42, 0.07, 'sine', 0.98, AU.nat, p); } }
+function owl() { const c = AU.ctx, t0 = c.currentTime, p = Math.random() * 1.4 - 0.7; tone(390, t0, 0.5, 0.08, 'sine', 0.92, AU.nat, p); tone(380, t0 + 0.75, 0.25, 0.06, 'sine', 0.95, AU.nat, p); tone(390, t0 + 1.05, 0.7, 0.08, 'sine', 0.9, AU.nat, p); }
+function mooseCall() { if (!AU.ctx) return; const t0 = AU.ctx.currentTime; tone(115, t0, 0.9, 0.18, 'sawtooth', 0.7, AU.sfx); noiseHit(0.6, 0.06, 'bandpass', 300); }
+function thunder() { if (!AU.ctx) return; const d = 0.4 + Math.random() * 1.5; noiseHit(2.8, 0.5, 'lowpass', 160, AU.nat, d); noiseHit(1.2, 0.25, 'lowpass', 420, AU.nat, d); }
+let natT = 0;
+function updateAmbience(dt, dayF, night, rainAmt, speed, onG) {
+  if (!AU.ctx) return; const tt = AU.ctx.currentTime;
+  AU.wind.gain.setTargetAtTime(0.025 + speed * 0.0018 + rainAmt * 0.05, tt, 0.3);
+  AU.rain.gain.setTargetAtTime(rainAmt * 0.16, tt, 0.5);
+  AU.crick.gain.setTargetAtTime(night * (1 - rainAmt) * 0.012, tt, 1);
+  const fj = save.track === 'fjord';
+  AU.roll.gain.setTargetAtTime(onG && state === 'play' ? Math.min(fj ? 0.05 : 0.09, speed * (fj ? 0.003 : 0.006)) : 0, tt, 0.1);
+  let water = 0; if (fj) water = 0.012; for (const [, ch] of chunks) { const f = ch.grp.userData.fall; if (f) water = Math.max(water, 0.12 * smooth(80, 10, Math.abs(f.s - veh.x))); }
+  if (!fj) for (let kk = Math.floor(veh.x / C.SEG) - 1; kk <= Math.floor(veh.x / C.SEG) + 1; kk++) { const f = C.featAt(kk); if (f && f.type === 'creek') water = Math.max(water, 0.08 * smooth(60, 5, Math.abs(f.s0 - veh.x))); }
+  AU.water.gain.setTargetAtTime(water, tt, 0.5);
+  if (!save.set.sound || save.set.nvol <= 0) return;
+  natT += dt;
+  const h = dayH, dawn = smooth(4.3, 5.5, h) * (1 - smooth(9, 11, h)), dusk = smooth(17, 18.5, h) * (1 - smooth(20.5, 21.5, h));
+  const birdRate = (0.25 * dayF + 1.1 * dawn + 0.5 * dusk) * (1 - rainAmt * 0.9);
+  if (Math.random() < birdRate * dt) bird();
+  if (h > 5 && h < 10.5 && Math.random() < dt / 55 * (1 - rainAmt)) cuckoo();
+  if (night > 0.6 && Math.random() < dt / 30) owl();
+}

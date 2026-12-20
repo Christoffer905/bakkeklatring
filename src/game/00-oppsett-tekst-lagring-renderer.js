@@ -1,0 +1,258 @@
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+
+const C = window.Core;
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const HEX = /^#[0-9a-f]{6}$/i;
+function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+// ================= Tekst (norsk / engelsk) =================
+const STR = {
+  no: {
+    mainMenu: 'Hovedmeny', menuL: 'Meny', garage: 'Garasje', playBig: 'SPILL', trackL: 'Bane', vehL: 'Kjøretøy', playerL: 'Spiller', back: 'Tilbake', reached: 'Du har kjørt', nextGoal: 'Neste mål:', quarter: 'En fjerdedel av veien!', half: 'Halvveis til toppen!', threeQ: 'Tre fjerdedeler – snart på toppen!',
+    best: 'Rekord', dragHint: 'Dra for å snu kjøretøyet', tabVeh: 'Kjøretøy', tabTrack: 'Bane', tabPaint: 'Lakk', tabUp: 'Oppgrader', go: 'Kjør!',
+    car: 'Terrengbil', carSub: 'Ekte 4x4 med hardtopp, snorkel og lang fjæring. Stødig og sterk.', bike: 'Crossmotorsykkel', bikeSub: 'Lett og kvikk, men steiler lett.',
+    racer: 'Veteranbil', racerSub: 'Klassisk roadster fra 30-tallet med eikehjul. Rask på flatt, men lav og ømfintlig.',
+    meadow: 'Grønne enger', meadowSub: 'Gressløype med gjørme, vannpytter, bekker, stokker, dumper og hoppkanter.',
+    fjord: 'Fjordvegen', fjordSub: 'Svingete asfaltvei høyt over fjorden, med hårnålssvinger, rekkverk og fossefall.',
+    whoPlays: 'Hvem kjører?', pickPlayer: 'Velg spiller', play: 'Spill!', tagChristoffer: 'Blå skjorte', tagFrancin: 'Briller og krøller', tagFinn: 'Dress og briller',
+    mountain: 'Fjelltoppen', mountainSub: 'Fra gressletta på 200 moh til toppen på 2300 moh. Smal grusvei, steintunnel og en hylle uten rekkverk – kjører du utfor, er det over.', summit: 'Du nådde toppen!', summitGate: 'TOPPEN', moh: 'moh', summitBonus: 'Toppbonus',
+    selected: 'Valgt', stPower: 'Kraft', stGrip: 'Grep', stAir: 'Luftkontroll', vehNote: 'Hvert kjøretøy har egne oppgraderinger, egen lakk og egen rekord på hver bane.',
+    trackNote: 'Rekorden vises for kjøretøyet du har valgt.',
+    mainColor: 'Hovedfarge', pattern: 'Mønster', patternColor: 'Mønsterfarge', rims: 'Felger', helmet: 'Hjelm', suit: 'Drakt', number: 'Startnummer',
+    custom: 'Egen farge', random: 'Tilfeldig', resetPaint: 'Standardlakk', patterns: ['Ingen', 'Racingstriper', 'Sidestripe', 'Flammer', 'Tofarget', 'Ruter'],
+    level: 'Nivå', max: 'Maks nivå', settings: 'Innstillinger', language: 'Språk', sound: 'Lyd', volume: 'Hovedvolum', engineVol: 'Motorlyd', natureVol: 'Naturlyd',
+    graphics: 'Grafikk', low: 'Lav', mid: 'Middels', high: 'Høy', shake: 'Kamerarist', fps: 'Vis FPS', day: 'Døgnrytme (24 min)', weather: 'Vær',
+    wAuto: 'Auto', wSun: 'Sol', wRain: 'Regn', wFog: 'Tåke', resetProgress: 'Nullstill all fremgang',
+    resetConfirm: 'Er du sikker? Mynter, oppgraderinger, lakk og rekorder slettes.', yesReset: 'Ja, slett alt', cancel: 'Avbryt', done: 'Ferdig',
+    pause: 'Pause', resume: 'Fortsett', restart: 'Start på nytt', toGarage: 'Til garasjen', crash: 'Krasj!', fall: 'Du falt utfor stupet!', moose: 'Elgkollisjon!', empty: 'Tomt for drivstoff', quit: 'Avsluttet',
+    distance: 'Distanse', coins: 'Mynter', newRecord: 'Ny rekord!', again: 'Kjør igjen',
+    hintTouch: 'GASS til høyre, BREMS til venstre. Bilen styrer selv – men ta det rolig i krappe svinger. I lufta vipper gass og brems.',
+    qAuto: 'Auto', qDown: 'Grafikken er satt ned for jevnere spill', airtime: 'Luftetid', flip: 'Salto!', flip2: 'Dobbel salto!', flipN: 'Salto', slide: 'For fort i svingen!',
+    hintKeys: '→ / W gass · ← / S brems · C bytter kamera. Bilen styrer selv – senk farten før krappe svinger.',
+    camera: 'Kamera', camNear: 'Bak', camFar: 'Høyt', camSide: 'Side', left: 'Sving til venstre', right: 'Sving til høyre', kmh: 'km/t',
+    gas: 'GASS', brake: 'BREMS', fullTank: 'Full tank!', rainStart: 'Det begynner å regne – glatt føre!', rainStop: 'Oppholdsvær',
+    noWebgl: 'Nettleseren din klarer ikke å vise 3D-grafikk (WebGL). Prøv en annen nettleser, eller slå på maskinvareakselerasjon.', building: 'Lager teksturer…',
+    up: {
+      motor: ['Motor', 'Mer kraft og høyere toppfart.'], fjaering: ['Fjæring', 'Stivere og mer stabil over humper og hopp.'],
+      dekk: ['Dekk', 'Bedre grep og mindre hjulspinn i bratte bakker og gjørme.'], firehjul: ['Firehjulstrekk', 'Gir kraft til forhjulene også.'],
+      balanse: ['Balanse', 'Mindre steiling når du gir gass.'], tank: ['Drivstofftank', 'Større tank, lenger mellom kannene.'],
+      luft: ['Luftkontroll', 'Lettere å vippe i lufta og lande riktig.'], aero: ['Aerodynamikk', 'Høyere toppfart og mindre luftmotstand.']
+    }
+  },
+  en: {
+    mainMenu: 'Main menu', menuL: 'Menu', garage: 'Garage', playBig: 'PLAY', trackL: 'Track', vehL: 'Vehicle', playerL: 'Player', back: 'Back', reached: 'You drove', nextGoal: 'Next goal:', quarter: 'A quarter of the way!', half: 'Halfway to the top!', threeQ: 'Three quarters – almost there!',
+    best: 'Best', dragHint: 'Drag to turn the vehicle', tabVeh: 'Vehicle', tabTrack: 'Track', tabPaint: 'Paint', tabUp: 'Upgrade', go: 'Drive!',
+    car: 'Off-road car', carSub: 'Steady and strong, with four wheels on the ground.', bike: 'Dirt bike', bikeSub: 'Light and nimble, but wheelies easily.',
+    racer: 'Vintage car', racerSub: 'A classic 1930s roadster with wire wheels. Fast on the flat, but low and delicate.',
+    meadow: 'Green Meadows', meadowSub: 'Grass track with mud, puddles, streams, logs, bumps and jumps.',
+    fjord: 'Fjord Road', fjordSub: 'Winding tarmac road high above the fjord, with hairpins, guard rails and waterfalls.',
+    whoPlays: "Who's driving?", pickPlayer: 'Choose player', play: 'Play!', tagChristoffer: 'Blue shirt', tagFrancin: 'Glasses and curls', tagFinn: 'Suit and glasses',
+    mountain: 'The Summit', mountainSub: 'From the grassy plain at 200 m to the summit at 2300 m. A narrow gravel road, a stone tunnel and a ledge with no railing – drive off and it is over.', summit: 'You reached the summit!', summitGate: 'SUMMIT', moh: 'm a.s.l.', summitBonus: 'Summit bonus',
+    selected: 'Selected', stPower: 'Power', stGrip: 'Grip', stAir: 'Air control', vehNote: 'Each vehicle has its own upgrades, paint and best distance on each track.',
+    trackNote: 'Records are shown for the vehicle you have selected.',
+    mainColor: 'Main colour', pattern: 'Pattern', patternColor: 'Pattern colour', rims: 'Rims', helmet: 'Helmet', suit: 'Suit', number: 'Race number',
+    custom: 'Custom colour', random: 'Random', resetPaint: 'Default paint', patterns: ['None', 'Racing stripes', 'Side stripe', 'Flames', 'Two-tone', 'Checkers'],
+    level: 'Level', max: 'Max level', settings: 'Settings', language: 'Language', sound: 'Sound', volume: 'Master volume', engineVol: 'Engine sound', natureVol: 'Nature sound',
+    graphics: 'Graphics', low: 'Low', mid: 'Medium', high: 'High', shake: 'Camera shake', fps: 'Show FPS', day: 'Day cycle (24 min)', weather: 'Weather',
+    wAuto: 'Auto', wSun: 'Sun', wRain: 'Rain', wFog: 'Fog', resetProgress: 'Reset all progress',
+    resetConfirm: 'Are you sure? Coins, upgrades, paint and records will be deleted.', yesReset: 'Yes, delete all', cancel: 'Cancel', done: 'Done',
+    pause: 'Paused', resume: 'Resume', restart: 'Restart', toGarage: 'Back to garage', crash: 'Crash!', fall: 'You fell off the cliff!', moose: 'Hit a moose!', empty: 'Out of fuel', quit: 'Ended',
+    distance: 'Distance', coins: 'Coins', newRecord: 'New record!', again: 'Drive again',
+    hintTouch: 'GAS on the right, BRAKE on the left. The car steers itself – but slow down for tight bends. In the air, gas and brake tilt you.',
+    qAuto: 'Auto', qDown: 'Graphics lowered for smoother play', airtime: 'Air time', flip: 'Flip!', flip2: 'Double flip!', flipN: 'Flip', slide: 'Too fast for the bend!',
+    hintKeys: '→ / W gas · ← / S brake · C switches camera. The car steers itself – slow down before tight bends.',
+    camera: 'Camera', camNear: 'Chase', camFar: 'High', camSide: 'Side', left: 'Steer left', right: 'Steer right', kmh: 'km/h',
+    gas: 'GAS', brake: 'BRAKE', fullTank: 'Full tank!', rainStart: 'Rain is starting – slippery!', rainStop: 'The rain has stopped',
+    noWebgl: 'Your browser cannot show 3D graphics (WebGL). Try another browser or turn on hardware acceleration.', building: 'Building textures…',
+    up: {
+      motor: ['Engine', 'More power and a higher top speed.'], fjaering: ['Suspension', 'Firmer and steadier over bumps and jumps.'],
+      dekk: ['Tyres', 'More grip and less wheelspin on steep hills and in mud.'], firehjul: ['4WD', 'Sends power to the front wheels too.'],
+      balanse: ['Balance', 'Less wheelie when you hit the gas.'], tank: ['Fuel tank', 'Bigger tank, longer between cans.'],
+      luft: ['Air control', 'Easier to tilt in the air and land right.'], aero: ['Aerodynamics', 'Higher top speed and less drag.']
+    }
+  }
+};
+
+// ================= Lagring =================
+const KEY = 'bakkeklatring-v3';
+const VEHS = ['car', 'bike', 'racer'], TRACKS = ['meadow', 'mountain'];
+const UPG = { car: ['motor', 'fjaering', 'dekk', 'firehjul', 'tank', 'luft'], bike: ['motor', 'fjaering', 'dekk', 'balanse', 'tank', 'luft'], racer: ['motor', 'fjaering', 'dekk', 'aero', 'tank', 'luft'] };
+const DEF_PAINT = {
+  car: { body: '#1f6fe0', pat: 1, patc: '#f4f4f4', rim: '#c9ced6', helmet: '#ffc400', suit: '#ff8a1f', numOn: true, num: 7 },
+  bike: { body: '#1f6fe0', pat: 2, patc: '#ffc400', rim: '#24272e', helmet: '#f4f4f4', suit: '#1f6fe0', numOn: true, num: 21 },
+  racer: { body: '#1d6b45', pat: 2, patc: '#f4f4f4', rim: '#c9ced6', helmet: '#7a4a24', suit: '#efe8d8', numOn: true, num: 5 }
+};
+const coarse = matchMedia('(pointer:coarse)').matches;
+const zeroLv = t => Object.fromEntries(UPG[t].map(k => [k, 0]));
+// Automatisk grafikkvalg ut fra enheten (kan overstyres i innstillingene)
+function autoQ() { const mob = matchMedia('(pointer: coarse)').matches, mem = navigator.deviceMemory || 8, cores = navigator.hardwareConcurrency || 8; if (mem <= 3 || cores <= 4) return mob ? 'low' : 'mid'; return mob ? 'mid' : 'high'; }
+function freshSave() {
+  const veh = {}; for (const k of VEHS) veh[k] = { lv: zeroLv(k), paint: { ...DEF_PAINT[k] }, best: { meadow: 0, fjord: 0, mountain: 0 } };
+  return { coins: 0, sel: 'car', track: 'meadow', veh,
+    set: { lang: 'no', sound: true, vol: 0.7, evol: 0.55, nvol: 0.7, q: autoQ(), qAuto: true, shake: true, fps: false, cam: 'near', day: true, weather: 'auto', time: 7.0 } };
+}
+function deepMerge(t, s) {
+  for (const k in s) {
+    if (!(k in t)) continue;
+    if (s[k] && typeof s[k] === 'object' && !Array.isArray(s[k]) && t[k] && typeof t[k] === 'object') deepMerge(t[k], s[k]);
+    else if (typeof s[k] === typeof t[k]) t[k] = s[k];
+  }
+}
+const PIDS = ['christoffer', 'francin', 'finn'];
+let PLAYER = (() => { try { const p = localStorage.getItem('bakkeklatring-player'); return PIDS.includes(p) ? p : 'christoffer'; } catch (e) { return 'christoffer'; } })();
+const pkey = pid => KEY + '-' + pid;
+function loadSave(pid) {
+  const save = freshSave();
+  try {
+  const own = JSON.parse(localStorage.getItem(pkey(pid))), s3 = pid === 'christoffer' ? JSON.parse(localStorage.getItem(KEY)) : null;
+  if (own) deepMerge(save, own);
+  else if (s3) deepMerge(save, s3);
+  else if (pid === 'christoffer') {
+    const s2 = JSON.parse(localStorage.getItem('bakkeklatring-v2')), s1 = JSON.parse(localStorage.getItem('bakkeklatring-v1'));
+    if (s2) {
+      save.coins = s2.coins | 0; if (VEHS.includes(s2.sel)) save.sel = s2.sel;
+      for (const k of ['car', 'bike']) if (s2.veh && s2.veh[k]) { deepMerge(save.veh[k].lv, s2.veh[k].lv || {}); deepMerge(save.veh[k].paint, s2.veh[k].paint || {}); save.veh[k].best.meadow = s2.veh[k].best | 0; }
+      if (s2.set) { for (const f of ['lang', 'sound', 'vol', 'shake', 'fps', 'cam']) if (f in s2.set && typeof s2.set[f] === typeof save.set[f]) save.set[f] = s2.set[f]; }
+    } else if (s1) { save.coins = s1.coins | 0; save.veh.car.best.meadow = s1.best | 0; deepMerge(save.veh.car.lv, s1.levels || {}); }
+  }
+} catch (e) {}
+for (const k of VEHS) {
+  const p = save.veh[k].paint, d = DEF_PAINT[k];
+  for (const f of ['body', 'patc', 'rim', 'helmet', 'suit']) if (!HEX.test(p[f])) p[f] = d[f];
+  p.pat = clamp(p.pat | 0, 0, 5); p.num = clamp(p.num | 0, 0, 99);
+  for (const u of UPG[k]) save.veh[k].lv[u] = clamp(save.veh[k].lv[u] | 0, 0, 10);
+  for (const tr of TRACKS) save.veh[k].best[tr] = Math.max(0, save.veh[k].best[tr] | 0);
+}
+if (!['low', 'mid', 'high'].includes(save.set.q)) save.set.q = 'mid';
+if (save.set.qAuto) save.set.q = autoQ();
+if (!['no', 'en'].includes(save.set.lang)) save.set.lang = 'no';
+if (!['near', 'far', 'side'].includes(save.set.cam)) save.set.cam = 'near';
+if (!['auto', 'sun', 'rain', 'fog'].includes(save.set.weather)) save.set.weather = 'auto';
+if (!VEHS.includes(save.sel)) save.sel = 'car';
+if (!TRACKS.includes(save.track)) save.track = 'meadow';
+save.set.time = ((+save.set.time || 7) % 24 + 24) % 24;
+  return save;
+}
+let save = loadSave(PLAYER);
+try { const gs = JSON.parse(localStorage.getItem(KEY + '-settings')); if (gs) { const keepT = save.set.time; deepMerge(save.set, gs); save.set.time = keepT; } } catch (e) {}
+function store() { try { localStorage.setItem(pkey(PLAYER), JSON.stringify(save)); localStorage.setItem(KEY + '-settings', JSON.stringify(save.set)); localStorage.setItem('bakkeklatring-player', PLAYER); } catch (e) {} }
+const t = k => { const d = STR[save.set.lang] || STR.no; return d[k] ?? STR.no[k] ?? k; };
+const upName = k => (STR[save.set.lang] || STR.no).up[k];
+const cost = l => Math.round(100 * Math.pow(1.55, l) / 10) * 10;
+// Lav = det som før het Høy. Middels og Høy har teksturer, tettere gress og mer skog.
+const QUAL = {
+  low: { pr: 2, sm: 2048, box: 20, tex: 0, deco: 1, grass: 1, bloom: false, hires: false, rain: 900, env: false, wind: false },
+  mid: { pr: 2, sm: 2048, box: 26, tex: 512, deco: 1.6, grass: 2.2, bloom: false, hires: true, rain: 1600, env: true, wind: true, veg: true, forest: 0.6, grassN: 1500, blades: 8, flowerN: 150, lupineN: 110, fadeA: 34, fadeB: 52, lodD: 85, gA: 38, gB: 52, gC: 150, gK: 0.35, flA: 80, flB: 110 },
+  high: { pr: 2, sm: 4096, box: 38, tex: 1024, deco: 2.3, grass: 3.6, bloom: true, hires: true, rain: 2600, env: true, wind: true, veg: true, forest: 1, grassN: 2600, blades: 10, flowerN: 300, lupineN: 260, fadeA: 50, fadeB: 76, lodD: 125, gA: 58, gB: 76, gC: 190, gK: 0.4, flA: 115, flB: 150 }
+};
+C.setTrack(save.track);
+
+// ================= Renderer, himmel og lys =================
+const canvas = $('c');
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+} catch (e) {
+  $('loadMsg').textContent = t('noWebgl');
+  document.querySelector('#loading .spin').style.display = 'none';
+  throw e;
+}
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+const HORIZON = new THREE.Color('#d6ebf8');
+scene.fog = new THREE.Fog(HORIZON.clone(), 70, 300);
+const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 2500);
+const pmrem = new THREE.PMREMGenerator(renderer);
+const roomEnv = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environment = roomEnv; scene.environmentIntensity = 0.5;
+
+// Himmel med sol, måne og fargeskifte gjennom døgnet
+const skyU = { uZen: { value: new THREE.Color('#2a78d6') }, uHor: { value: HORIZON.clone() }, uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: new THREE.Color('#fff2d0') }, uMoonDir: { value: new THREE.Vector3(0, -1, 0) }, uNight: { value: 0 }, uSunVis: { value: 1 } };
+const skyMat = new THREE.ShaderMaterial({
+  uniforms: skyU, side: THREE.BackSide, depthWrite: false, fog: false,
+  vertexShader: `varying vec3 vDir; void main(){ vec4 wp = modelMatrix * vec4(position, 1.0); vDir = wp.xyz - cameraPosition; gl_Position = projectionMatrix * viewMatrix * wp; }`,
+  fragmentShader: `uniform vec3 uZen, uHor, uSunDir, uSunCol, uMoonDir; uniform float uNight, uSunVis; varying vec3 vDir;
+  void main(){
+    vec3 d = normalize(vDir); float h = d.y;
+    vec3 col = mix(uHor, uZen, pow(clamp(h, 0.0, 1.0), 0.55));
+    float sd = max(dot(d, uSunDir), 0.0);
+    col += uSunCol * (smoothstep(0.99955, 0.9998, sd) * 18.0 + pow(sd, 260.0) * 1.6 + pow(sd, 14.0) * 0.32 + pow(sd, 3.0) * 0.1) * uSunVis;
+    float md = max(dot(d, uMoonDir), 0.0);
+    col += vec3(0.82, 0.88, 1.0) * (smoothstep(0.9994, 0.99965, md) * 2.2 + pow(md, 60.0) * 0.12) * uNight;
+    gl_FragColor = vec4(col, 1.0);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }`
+});
+const skyGeo = new THREE.SphereGeometry(1000, 40, 24);
+const sky = new THREE.Mesh(skyGeo, skyMat); sky.renderOrder = -10; sky.frustumCulled = false; scene.add(sky);
+const stars = (() => {
+  const n = 1800, p = new Float32Array(n * 3), r = rng(5);
+  for (let i = 0; i < n; i++) { const y = 0.04 + r() * 0.96, th = r() * Math.PI * 2, rr = Math.sqrt(1 - y * y); p[i * 3] = Math.cos(th) * rr * 950; p[i * 3 + 1] = y * 950; p[i * 3 + 2] = Math.sin(th) * rr * 950; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  const s = new THREE.Points(g, new THREE.PointsMaterial({ color: '#ffffff', size: 1.8, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false }));
+  s.renderOrder = -9; s.frustumCulled = false; scene.add(s); return s;
+})();
+// Liten scene som bare inneholder himmelen, brukt til refleksjoner som følger døgnet
+const envScene = new THREE.Scene();
+envScene.add(new THREE.Mesh(skyGeo, skyMat));
+const envGround = new THREE.Mesh(new THREE.CircleGeometry(900, 24), new THREE.MeshBasicMaterial({ color: '#30442a' })); envGround.rotation.x = -Math.PI / 2; envGround.position.y = -40; envScene.add(envGround);
+let envRT = null, envT = 0;
+function updateEnv() {
+  if (!QUAL[save.set.q].env) { if (envRT) { envRT.dispose(); envRT = null; } scene.environment = roomEnv; return; }
+  const rt = pmrem.fromScene(envScene, 0, 0.1, 2000); if (envRT) envRT.dispose(); envRT = rt; scene.environment = rt.texture;
+}
+const hemi = new THREE.HemisphereLight('#dcefff', '#5f8a3c', 1.1);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight('#fff1da', 2.9);
+scene.add(sun, sun.target);
+const headLight = new THREE.SpotLight('#fff1cc', 0, 80, 0.5, 0.5, 1.1);
+scene.add(headLight, headLight.target);
+function setShadows(q) {
+  const Q = QUAL[q];
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(Q.sm, Q.sm);
+  if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
+  const sc = sun.shadow.camera; sc.left = -Q.box; sc.right = Q.box; sc.top = Q.box * 0.8; sc.bottom = -Q.box * 0.8; sc.near = 1; sc.far = 120; sc.updateProjectionMatrix();
+  sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.035; sun.shadow.intensity = 0.82;
+}
+let composer = null, bloomPass = null;
+const GradeShader = {
+  uniforms: { tDiffuse: { value: null }, uSat: { value: 1.14 }, uWarm: { value: 0.035 }, uVig: { value: 0.3 }, uLift: { value: 0.012 } },
+  vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uSat, uWarm, uVig, uLift; varying vec2 vUv;
+void main() {
+  vec4 c = texture2D(tDiffuse, vUv);
+  float l = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
+  c.rgb = max(mix(vec3(l), c.rgb, uSat), 0.0);
+  c.rgb *= vec3(1.0 + uWarm, 1.0 + uWarm * 0.3, 1.0 - uWarm);
+  c.rgb += uLift * vec3(0.9, 0.95, 1.1);
+  float d = distance(vUv, vec2(0.5));
+  c.rgb *= 1.0 - uVig * smoothstep(0.3, 0.85, d);
+  gl_FragColor = c;
+}`
+};
+function setupComposer() {
+  if (composer) { composer.dispose(); composer = null; }
+  const Q = QUAL[save.set.q];
+  if (!Q.bloom && !Q.veg) return;
+  const rt = new THREE.WebGLRenderTarget(innerWidth * renderer.getPixelRatio(), innerHeight * renderer.getPixelRatio(), { type: THREE.HalfFloatType, samples: 4 });
+  composer = new EffectComposer(renderer, rt);
+  composer.addPass(new RenderPass(scene, camera));
+  if (Q.bloom) { bloomPass = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.3, 0.55, 0.9); composer.addPass(bloomPass); }
+  composer.addPass(new ShaderPass(GradeShader));
+  composer.addPass(new OutputPass());
+}
