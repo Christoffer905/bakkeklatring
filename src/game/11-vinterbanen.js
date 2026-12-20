@@ -6,7 +6,9 @@ const WC = {
   snow: new THREE.Color('#f4f8ff'), snowB: new THREE.Color('#e2eaf7'), snowS: new THREE.Color('#d4def0'), road: new THREE.Color('#e2ddd6'), rut: new THREE.Color('#b4aa9e'), slush: new THREE.Color('#9a9086'),
   ice: new THREE.Color('#b7cfe0'), iceD: new THREE.Color('#7fa2bd'), rock: new THREE.Color('#6a6c72'), rockD: new THREE.Color('#45474d'), lake: new THREE.Color('#9fbad0')
 };
-const winQ = () => clamp((veh ? veh.x - C.STARTX : 0) / (WT.S_END - C.STARTX), 0, 1);
+const winQ = () => clamp((veh ? veh.x - C.STARTX : 0) / (WT.LODGE_END - C.STARTX), 0, 1);
+// Hvor langt forbi fjellstua du er kommet (0 ved stua, 1 på toppen)
+const winQ2 = () => clamp((veh ? veh.x - WT.LODGE_END : 0) / (WT.S_END - WT.LODGE_END), 0, 1);
 function paintGeo(g, c) { const col = c instanceof THREE.Color ? c : new THREE.Color(c), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = col.r; a[i * 3 + 1] = col.g; a[i * 3 + 2] = col.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; }
 // Fargelegger etter flatens retning: oppovervendte flater blir snø
 function snowTop(g, base, k = 0.45, seed = 1) {
@@ -221,7 +223,7 @@ function wZone(s) { return WT.tagAt(s); }
 // Tetthet av skog langs løypa
 function wForest(s) {
   const t = WT.tagAt(s);
-  return t === 'forest' || t === 'jumpup' ? 1 : t === 'birch' ? 0.85 : t === 'shore' || t === 'shore2' ? 0.75 : t === 'outrun' || t === 'climb' ? 0.6 : t === 'sled' || t === 'sled2' ? 0.35 : t === 'gorge' || t === 'wbridge' ? 0.5 : t === 'drift' ? 0.3 : t === 'lake' ? 0.6 : t === 'lodge' ? 0.25 : t === 'vidde' ? 0.05 : t === 'jump' ? 0.7 : 0.12;
+  return t === 'forest' || t === 'jumpup' ? 1 : t === 'birch' ? 0.85 : t === 'shore' || t === 'shore2' ? 0.75 : t === 'outrun' || t === 'climb' ? 0.6 : t === 'sled' || t === 'sled2' ? 0.35 : t === 'gorge' || t === 'wbridge' ? 0.5 : t === 'drift' ? 0.3 : t === 'lake' ? 0.6 : t === 'lodge' ? 0.25 : t === 'vidde' ? 0.05 : t === 'jump' ? 0.7 : t === 'ascent' ? 0.16 : t === 'moraine' ? 0.02 : t === 'glacier' || t === 'ridge' || t === 'storm' || t === 'peak' ? 0 : 0.12;
 }
 function wTreeOK(s, u, y) {
   const a = Math.abs(u);
@@ -231,7 +233,8 @@ function wTreeOK(s, u, y) {
   if (s < 195 && a < 30) return false;
   for (const b of WT.BRS) if (s > b.F && s < b.J && Math.abs(u - WT.off(b, s)) < 10.5) return false;
   if (s > WT.SLED - 10 && s < WT.SLED + 150 && u > 8 && u < 52) return false;
-  if (s > WT.LODGE - 30 && a < 34 && Math.abs(u + 26) < 14 && s < WT.S_END + 40) return false;
+  if (s > WT.LODGE - 30 && a < 34 && Math.abs(u + 26) < 14 && s < WT.LODGE_END + 40) return false;
+  if (s > WT.S_END - 40 && a < 40) return false;
   return true;
 }
 function buildChunkWin(ci) {
@@ -256,7 +259,7 @@ function buildChunkWin0(ci) {
     let k = 0;
     for (let i = 0; i <= ns; i++) {
       const s = s0 + i * ds; C.center(s, _c); const h = C.heading(s), sn = Math.sin(h), cs = Math.cos(h);
-      const rc = WT.line(s), vil = s < 185, lk = WT.lakeK(s), jmp = s > WT.J0 + 6 && s < WT.J1, rk = WT.riverK(s), ru = WT.riverU(s), bed = WT.riverBed(s);
+      const hz = s > WT.GLA - 60 && s < WT.RID + 60 ? WT.zone(s) : null, rc = WT.line(s), vil = s < 185, lk = WT.lakeK(s), jmp = s > WT.J0 + 6 && s < WT.J1, rk = WT.riverK(s), ru = WT.riverU(s), bed = WT.riverBed(s);
       for (let j = 0; j < nu; j++, k++) {
         const u = UL[j], a = Math.abs(u), y = hy(s, u);
         pos[k * 3] = _c.x - sn * u; pos[k * 3 + 1] = y; pos[k * 3 + 2] = _c.z + cs * u;
@@ -276,6 +279,9 @@ function buildChunkWin0(ci) {
           road = 0.6 + rut * 0.4;
           const iw = WT.ice(s, u); if (iw > 0.05) { col.lerp(lk > 0.3 ? WC.lake : WC.ice, iw * 0.85).lerp(WC.snow, rut * 0.2 * lk); ice = iw * (lk > 0.3 ? 0.75 : 1); road *= 1 - iw * 0.8; }
           const dw = C.snowAt(s, u); if (dw > 0.02) { col.lerp(WC.snow, dw); road *= 1 - dw; ice *= 1 - dw; }
+          if (hz) { col.lerp(WC.ice, 0.32 * hz.G); ice = Math.max(ice, 0.3 * hz.G); }
+          // Sprekk i breen: blå is nedover i dypet
+          const dep = C.prof(s) - y; if (dep > 0.25) { col.copy(WC.iceD).lerp(WC.ice, smooth(1.6, 0.3, dep) * 0.5).multiplyScalar(0.55 + 0.45 * smooth(2, 0.3, dep)); road = 0; ice = 1; }
         } else if (jmp && a < 18) {
           // Hoppbakken: preparert snø, litt blank i tilløpet
           const inrun = s < WT.LIP; col.copy(WC.snow).lerp(WC.snowB, n2 * 0.3); if (inrun && a < 1.6) { col.lerp(WC.ice, 0.35); ice = 0.35; }
@@ -318,13 +324,13 @@ function buildChunkWin0(ci) {
   const nF = Math.round(70 * fz * (hi ? 1 : 0.6));
   for (let q = 0; q < nF; q++) { const s = s0 + r() * CH, sd = r() < 0.5 ? -1 : 1, u = sd * (42 + r() * 66), y = hy(s, u); if (!wTreeOK(s, u, y)) continue; fars.push({ ...place(s, u, y - 0.2), s: 1 + r() * 0.9, ry: r() * 6, c: tmp.setScalar(0.75 + r() * 0.3).clone() }); }
   // ---- Steiner med snøhette ----
-  const nR = Math.round((WT.tagAt(s0) === 'vidde' || WT.tagAt(s0) === 'gorge' ? 10 : 4) * Q.deco);
+  const tg0 = WT.tagAt(s0), nR = Math.round((tg0 === 'vidde' || tg0 === 'gorge' ? 10 : tg0 === 'moraine' ? 22 : tg0 === 'ridge' || tg0 === 'storm' ? 14 : tg0 === 'peak' ? 8 : tg0 === 'ascent' ? 8 : 4) * Q.deco);
   for (let q = 0; q < nR; q++) { const s = s0 + r() * CH, u = (r() < 0.5 ? -1 : 1) * (8 + r() * 30), y = hy(s, u); if (!wTreeOK(s, u, y)) continue; rocks.push({ ...place(s, u, y - 0.15), s: 0.4 + r() * 1.1, sy: 0.4 + r() * 0.9, ry: r() * 6, rx: r() * 0.3 }); }
   // ---- Brøytestikker langs veien ----
-  const noPole = s => s < 195 || inZ(s, WT.LK0 - 12, WT.LK1 + 12) || inZ(s, WT.J0 - 8, WT.J1 + 6) || inZ(s, WT.BR0 - 6, WT.BR1 + 6) || s > WT.LODGE - 70;
+  const noPole = s => s < 195 || inZ(s, WT.LK0 - 12, WT.LK1 + 12) || inZ(s, WT.J0 - 8, WT.J1 + 6) || inZ(s, WT.BR0 - 6, WT.BR1 + 6) || inZ(s, WT.LODGE - 70, WT.LODGE_END + 40) || s > WT.S_END - 30;
   for (let s = Math.ceil(s0 / 11) * 11; s < s0 + CH; s += 11) {
     const sd = (Math.round(s / 11) & 1) ? 1 : -1; if (noPole(s)) continue;
-    const u = sd * (6.85 + 0.2 * C.noise(s * 0.3)), tall = WT.tagAt(s) === 'vidde' || WT.tagAt(s) === 'drift' ? 1.35 : 1;
+    const tgp = WT.tagAt(s), u = sd * (6.85 + 0.2 * C.noise(s * 0.3)), tall = tgp === 'vidde' || tgp === 'drift' ? 1.35 : s > WT.ASC ? 1.6 : 1;
     poles.push({ ...place(s, u, hy(s, u) - 0.35), s: 1, sy: tall, ry: r() * 6, rx: (r() - 0.5) * 0.1, rz: (r() - 0.5) * 0.1 });
   }
   for (const b of WT.BRS) for (let s = Math.ceil(s0 / 11) * 11; s < s0 + CH; s += 11) { if (s < b.F + 20 || s > b.J - 20) continue; const o = WT.off(b, s); if (Math.abs(o) < 9) continue; const sd = (Math.round(s / 11) & 1) ? 1 : -1, u = o + sd * 6.85; if (Math.abs(u) < 8) continue; poles.push({ ...place(s, u, hy(s, u) - 0.35), s: 1, ry: r() * 6, rx: (r() - 0.5) * 0.1, rz: (r() - 0.5) * 0.1 }); }
@@ -356,24 +362,33 @@ function buildChunkWin0(ci) {
     if (r() < 0.9) for (const sd of [-1, 1]) {
       const s = s0 + 6 + r() * (CH - 12), u = sd * (15 + r() * 5); if (s < -60 || s > 172 || (sd < 0 && s > 95 && s < 150) || (sd > 0 && s > 45 && s < 75)) continue;
       const kind = pick(['white', 'yellow', 'cottage', 'cabin', 'white', 'cottage']), b = winterHouse(kind);
-      const y = Math.min(hy(s, u), hy(s + 3, u), hy(s - 3, u)) - 0.15; trackPos(s, u, y, b.position); b.rotation.y = -C.heading(s) + (sd > 0 ? Math.PI : 0); grp.add(b);
+      seatTrack(b, s, u, sd > 0 ? Math.PI : 0, hy); grp.add(b);
       if (b.userData.glow) for (const gp of b.userData.glow) { const v = gp.clone().applyMatrix4(b.updateMatrixWorld(true) || b.matrixWorld); glows.push({ x: v.x, y: v.y, z: v.z, c: GL_WARM, s: 1.1, k: 0.6 }); }
     }
   }
   // ---- Fakler mot fjellstua ----
-  for (let s = Math.ceil(s0 / 9) * 9; s < s0 + CH; s += 9) if (s > WT.LODGE - 110 && s < WT.S_END + 30) for (const sd of [-1, 1]) {
+  for (let s = Math.ceil(s0 / 9) * 9; s < s0 + CH; s += 9) if ((s > WT.LODGE - 110 && s < WT.LODGE_END + 30) || (s > WT.S_END - 60 && s < WT.S_END + 20)) for (const sd of [-1, 1]) {
     const u = sd * 6.4, y = hy(s, u) - 0.2, p = place(s, u, y); torches.push({ ...p, s: 1, ry: 0 }); flames.push({ ...p, s: 1 }); glows.push({ ...place(s, u, y + 1.72), c: GL_FIRE, s: 1.6, k: 1.2, f: 1 + r() * 9 });
   }
   // ---- Hinder: snømenn, hoppkanter av snø, isskruger ----
-  const k0 = Math.floor(s0 / C.SEG) - 1, snowmen = [];
-  for (let kk = k0; kk <= k0 + 2; kk++) {
-    const f = C.featAt(kk); if (!f || f.s0 < s0 || f.s0 >= s0 + CH) continue;
+  const k0 = Math.floor(s0 / C.SEG) - 1, snowmen = [], seracs = [];
+  for (let kk = k0; kk <= k0 + 2; kk++) for (const f of C.featList(kk)) {
+    if (f.s0 < s0 || f.s0 >= s0 + CH) continue;
+    if (f.type === 'boulder') { rocks.push({ ...place(f.s0, f.u, C.prof(f.s0) - 0.08), sx: f.W * 0.52, sy: f.H * 1.3, sz: f.L * 0.55, ry: -C.heading(f.s0) + Math.PI / 2, rx: 0 }); continue; }
+    if (f.type === 'crev') {
+      // Isflak langs kantene og to røde stikker som varsler om sprekken
+      for (let q = 0; q < 10; q++) { const uu = f.u + (r() - 0.5) * f.W, ss = f.s0 + (r() < 0.5 ? -0.2 : f.L + 0.3) + (r() - 0.5) * 0.4; seracs.push({ ...place(ss, uu, C.groundVis(ss, uu) - 0.05), s: 0.2 + r() * 0.25, sy: 0.15 + r() * 0.2, ry: r() * 6, rx: r() * 0.5, rz: r() * 0.5 }); }
+      for (const e of [-1, 1]) { const uu = f.u + e * (f.W / 2 + 0.35); if (Math.abs(uu) < 7.5) poles.push({ ...place(f.s0 - 4, uu, hy(f.s0 - 4, uu) - 0.3), s: 1, sy: 1.3, ry: 0, rx: 0, rz: e * 0.08 }); }
+      continue;
+    }
     if (f.type === 'snowman') { const m = new THREE.Mesh(WG.snowman, WM.vc); trackPos(f.s0, f.u, C.prof(f.s0) - 0.05, m.position); m.rotation.y = -C.heading(f.s0) + Math.PI + (r() - 0.5) * 0.6; m.castShadow = true; m.receiveShadow = true; grp.add(m); snowmen.push({ k: f.k, s: f.s0, u: f.u, m }); if (WIN.hit && WIN.hit.has(f.k)) m.visible = false; }
     else if (f.type === 'ramp') buildSnowRamp(f, grp, disp);
     else if (f.type === 'whoops' && f.ridge) { for (let q = 0; q < 12; q++) { const uu = (r() - 0.5) * 13, ss = f.s0 + f.L / 2 + (r() - 0.5) * 1.2; const b = new THREE.Mesh(WG.cube, WM.blueice); const sc = 0.3 + r() * 0.5; trackPos(ss, uu, C.groundVis(ss, uu) + sc * 0.15, b.position); b.scale.set(sc * 1.4, sc * 0.6, sc); b.rotation.set(r() * 0.6, r() * 6, r() * 0.6); b.castShadow = true; grp.add(b); } }
   }
+  // Breen: store blå isblokker (seracer) ute på sidene
+  if (WT.tagAt(s0 + CH / 2) === 'glacier') for (let q = 0; q < Math.round(9 * Q.deco); q++) { const s = s0 + r() * CH, u = (r() < 0.5 ? -1 : 1) * (13 + r() * 42), y = hy(s, u); seracs.push({ ...place(s, u, y - 0.4), sx: 1.6 + r() * 2.6, sy: 1.2 + r() * 3.2, sz: 1.5 + r() * 2.2, ry: r() * 6, rx: (r() - 0.5) * 0.35, rz: (r() - 0.5) * 0.35 }); }
   for (const im of [inst(WG.spruce[0], WM.tree, trees[0], true), inst(WG.spruce[1], WM.tree, trees[1], true), inst(WG.spruce[2], WM.tree, trees[2], true), inst(WG.birch[0], WM.tree, birches[0], true), inst(WG.birch[1], WM.tree, birches[1], true),
-    inst(WG.far, WM.tree, fars, false), inst(WG.rock, WM.vcf, rocks, true), inst(WG.pole, WM.vc, poles, true), inst(WG.spruceS, WM.tree, markers, true), inst(WG.post, WM.vc, posts, true), inst(WG.rail, WM.vc, rails, true), inst(WG.bale, WM.vc, bales, true),
+    inst(WG.far, WM.tree, fars, false), inst(WG.rock, WM.vcf, rocks, true), inst(WG.cube, WM.blueice, seracs, true), inst(WG.pole, WM.vc, poles, true), inst(WG.spruceS, WM.tree, markers, true), inst(WG.post, WM.vc, posts, true), inst(WG.rail, WM.vc, rails, true), inst(WG.bale, WM.vc, bales, true),
     inst(WG.picket, WM.vc, pickets, true), inst(WG.lamp, WM.vc, lamps, true), inst(WG.lampHead, WM.lampOn, heads, false), inst(WG.torch, WM.vc, torches, true), inst(WG.flame, WM.flame, flames, false), inst(WG.bulb, WM.bulb, bulbs, false)]) {
     if (im) { grp.add(im); disp.push({ dispose: () => im.dispose() }); }
   }
@@ -450,7 +465,7 @@ function buildWinWorld() {
   if (save.track !== 'winter') { WIN.grp.visible = false; WIN.built = false; W_AUR.value.set(0, 0, 0, 0); return; }
   initWinter(); WIN.grp.visible = true; WIN.built = true; WIN.hit = WIN.hit || new Set();
   WIN.jump.rec = (save.jump && save.jump[vtype]) || 0;
-  wVillage(); wSledHill(); wLake(); wSkiJump(); wGorge(); wVidde(); wLodge(); wForkSigns(); wSnowfall(); wFireworks();
+  wVillage(); wSledHill(); wLake(); wSkiJump(); wGorge(); wVidde(); wLodge(); wPeak(); wForkSigns(); wSnowfall(); wFireworks();
 }
 // ---------- Bygda: kirke, juletre og folk ----------
 function wVillage() {
@@ -472,7 +487,7 @@ function wVillage() {
     for (const sd of [-1, 1]) for (let z = -D / 2 + 2.5; z < D / 2 - 1; z += 3.2) addWin(g, sd * (W / 2 + 0.04), 0.6 + 2.6, z, 0.9, 2.1, sd * Math.PI / 2);
     addWin(g, 0, 0.6 + 6.5, -D / 2 - T + 0.15, 0.8, 1.2, Math.PI); g.add(mk(at(new THREE.BoxGeometry(1.4, 2.6, 0.1), 0, 0.6 + 1.3, D / 2 + 0.05), M.door));
     g.traverse(o => { if (o.isMesh && o.material === FARM.m.win) o.material = WM.win; });
-    wShadow(g); wAdd(g, 122, -34, -0.2, Math.PI / 2);
+    g.userData.fp = [W, D + 3.6, 0, -1.8]; wShadow(g); seatTrack(g, 122, -34, Math.PI / 2, wY); WIN.grp.add(g);
     const gl = []; for (const sd of [-1, 1]) for (let z = -D / 2 + 2.5; z < D / 2 - 1; z += 3.2) { const v = new V3(sd * (W / 2 + 0.6), 3.2, z).applyMatrix4(g.updateMatrixWorld(true) || g.matrixWorld); gl.push({ x: v.x, y: v.y, z: v.z, c: GL_WARM, s: 2.4, k: 0.55 }); }
     const gp = glowPoints(gl); if (gp) WIN.grp.add(gp);
     WIN.church = g.position.clone();
@@ -569,7 +584,7 @@ function wLake() {
     for (const [lx, lz] of [[-L / 2, -W / 2], [L / 2, -W / 2], [-L / 2, W / 2], [L / 2, W / 2]]) { const x = cx.x + lx * ca + lz * sa, z = cx.z - lx * sa + lz * ca, lp = new THREE.Mesh(WG.lamp, WM.vc); lp.position.set(x, LY, z); lp.scale.setScalar(1.2); WIN.grp.add(lp); WIN.grp.add(glowPoints([{ x, y: LY + 4.9, z, c: GL_WARM, s: 3, k: 1 }])); }
   }
   // Røde hytter langs strendene
-  for (const [s, sd] of [[1120, -1], [1290, 1], [1470, -1], [1510, 1]]) { const u = sd > 0 ? 74 : -(WT.lakeW(s, sd) + 13); const h = winterHouse(r() < 0.5 ? 'cottage' : 'cabin'); const y = Math.min(wY(s, u), wY(s + 3, u), wY(s - 3, u)) - 0.2; trackPos(s, u, y, h.position); h.rotation.y = -C.heading(s) + (sd > 0 ? Math.PI : 0) + (r() - 0.5) * 0.5; WIN.grp.add(h); }
+  for (const [s, sd] of [[1120, -1], [1290, 1], [1470, -1], [1510, 1]]) { const u = sd > 0 ? 74 : -(WT.lakeW(s, sd) + 13); const h = winterHouse(r() < 0.5 ? 'cottage' : 'cabin'); seatTrack(h, s, u, (sd > 0 ? Math.PI : 0) + (r() - 0.5) * 0.5, wY); WIN.grp.add(h); }
 }
 const FIREP = new THREE.Color('#ffb24a');
 function snowmobile(pos, ry) {
@@ -597,7 +612,7 @@ function wSkiJump() {
     const ft = flagTex(), fmat = std({ map: ft, side: THREE.DoubleSide, roughness: 0.8 });
     for (const sd of [-1, 1]) { const f = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.0, 8, 1), fmat); f.rotation.y = sd > 0 ? Math.PI / 2 : -Math.PI / 2; f.position.set(0, 6.6, sd * 7.1); g.add(f); g.add(mk(at(new THREE.CylinderGeometry(0.03, 0.03, 2.2, 5), 0, 6.3, sd * 6.4), WM.white)); WIN.upd.push((dt, t) => { const p = f.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i); p.setZ(i, Math.sin(x * 3 + t * 6) * 0.08 * (x + 0.7)); } p.needsUpdate = true; }); }
     wShadow(g); g.position.copy(trackPos(s, 0, C.prof(s), new V3())); g.rotation.y = -C.heading(s); WIN.grp.add(g);
-    const hut = winterHouse('cabin'); hut.scale.setScalar(0.65); const hy = Math.min(wY(J0 + 2, 11), wY(J0 + 6, 11)) - 0.1; trackPos(J0 + 3, 11, hy, hut.position); hut.rotation.y = -C.heading(J0) + Math.PI; WIN.grp.add(hut);
+    const hut = winterHouse('cabin'); hut.scale.setScalar(0.65); seatTrack(hut, J0 + 3, 11, Math.PI, wY); WIN.grp.add(hut);
   }
   // Vant langs tilløpet og unnarennet, rød strek på hoppkanten
   for (const sd of [-1, 1]) {
@@ -731,13 +746,13 @@ function wVidde() {
   }
   // Varder og en hytte langt borte
   { const st = []; for (let q = 0; q < 9; q++) { const s = V0 + 40 + q * 80 + r() * 30, u = (r() < 0.5 ? -1 : 1) * (18 + r() * 25), y = wY(s, u) - 0.1; for (let k = 0; k < 6; k++) { const p = trackPos(s + (r() - 0.5) * 0.3, u + (r() - 0.5) * 0.3, y + k * 0.32 + 0.18, new V3()); st.push({ ...p, s: 0.42 - k * 0.04, sy: 0.32 - k * 0.025, ry: r() * 6 }); } } WIN.grp.add(inst(WG.rock, WM.vcf, st, true)); }
-  { const h = winterHouse('cabin'), s = V0 + 460, u = -62; trackPos(s, u, wY(s, u) - 0.2, h.position); h.rotation.y = -C.heading(s) + 0.3; WIN.grp.add(h); }
+  { const h = winterHouse('cabin'), s = V0 + 460, u = -62; seatTrack(h, s, u, 0.3, wY); WIN.grp.add(h); }
   // Snøskjermer: glisne treplanker som stopper snøfokket
   { const pl = []; for (let s = WT.DRIFT - 20; s < V0 + 260; s += 0.35) { if ((Math.floor(s / 14) % 3) === 2) continue; const u = 13 + 2 * C.noise(s * 0.01), y = wY(s, u); pl.push({ ...trackPos(s, u, y - 0.2, new V3()), s: 1, sx: 0.12, sy: 2.2 + (Math.floor(s / 0.35) % 2) * 0.1, sz: 0.04, ry: -C.heading(s), c: new THREE.Color('#5c4430') }); } const g = new THREE.BoxGeometry(1, 1, 1); g.translate(0, 0.5, 0); WIN.grp.add(inst(g, WM.plain, pl, true)); }
 }
 // ---------- Fjellstua: mål med fakler, juletre, flagg og en nisse i døra ----------
 function wLodge() {
-  const S = WT.S_END, r = rng(83), M = FARM.m;
+  const S = WT.LODGE_END, r = rng(83), M = FARM.m;
   {
     const g = new THREE.Group(), W = 16, D = 9, H = 6.2;
     g.add(mk(at(boxUV(W + 0.4, 0.7, D + 0.4), 0, 0.35), M.stone)); g.add(mk(at(boxUV(W, H, D), 0, 0.7 + H / 2), M.logs));
@@ -752,7 +767,7 @@ function wLodge() {
     g.add(mk(at(new THREE.BoxGeometry(5, 0.15, 2.2), 0, 3.4, D / 2 + 1.1), M.dark)); g.add(mk(at(new THREE.BoxGeometry(5.1, 0.25, 2.3), 0, 3.58, D / 2 + 1.1), WM.cap));
     g.add(mk(at(boxUV(0.9, 2.6, 0.9), 4.5, 0.7 + H + 2.4, -1.5), M.stone));
     g.traverse(o => { if (o.isMesh && o.material === FARM.m.win) o.material = WM.win; });
-    wShadow(g); wAdd(g, S + 22, -25, -0.3, Math.PI);
+    g.userData.fp = [W, D + 2.2, 0, 1.1]; wShadow(g); seatTrack(g, S + 22, -25, Math.PI, wY); WIN.grp.add(g);
     g.updateMatrixWorld(true); const gl = []; for (let x = -6; x <= 6; x += 2.4) for (const y of [2.1, 4.9]) { if (y < 3 && Math.abs(x) < 1.5) continue; const v = new V3(x, 0.7 + y - 0.7, D / 2 + 0.6).applyMatrix4(g.matrixWorld); gl.push({ x: v.x, y: v.y, z: v.z, c: GL_WARM, s: 2.2, k: 0.55 }); }
     WIN.grp.add(glowPoints(gl));
     const cp = new V3(4.5, 0.7 + H + 3.8, -1.5).applyMatrix4(g.matrixWorld); WIN.chimney = cp;
@@ -775,7 +790,28 @@ function wLodge() {
     const fc = crowd(fans, 'stand', WIN.grp);
     WIN.upd.push((dt, t) => { if (Math.abs(veh.x - S) > 150) return; const ch = state === 'over' || (WIN.fw && WIN.fw.t > 0); fans.forEach((it, i) => { it.y = it.y0 + (ch ? Math.abs(Math.sin(t * 8 + it.b)) * 0.25 : 0); fc.set(i, it); }); fc.commit(); });
   }
-  const gate = []; buildGate(S, save.set.lang === 'en' ? 'FINISH' : 'MÅL', false, WIN.grp, gate);
+  const gate = []; buildGate(S, save.set.lang === 'en' ? 'LODGE' : 'FJELLSTUA', false, WIN.grp, gate);
+}
+// ---------- Toppen: varde, flagg, mål og en liten nødbu i stormen ----------
+function wPeak() {
+  const S = WT.S_END, r = rng(131);
+  const gate = []; buildGate(S, save.set.lang === 'en' ? 'SUMMIT' : 'TOPPEN', false, WIN.grp, gate);
+  // Stor varde av steiner med snø på
+  { const st = [], s = S + 14, u = -11, y = wY(s, u) - 0.15; for (let k = 0; k < 14; k++) { const R = 1.5 - k * 0.09, a = r() * 6; const p = trackPos(s + Math.cos(a) * 0.12, u + Math.sin(a) * 0.12, y + k * 0.34 + 0.3, new V3()); st.push({ ...p, s: R, sy: 0.42, ry: r() * 6 }); } WIN.grp.add(inst(WG.rock, WM.vcf, st, true)); }
+  // Flaggstang med norsk flagg som blafrer i vinden
+  { const fp = new THREE.Group(); fp.add(mk(at(new THREE.CylinderGeometry(0.06, 0.08, 7, 8), 0, 3.5), WM.white)); const fl = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 1.5, 10, 1), std({ map: flagTex(), side: THREE.DoubleSide, roughness: 0.8 })); fl.position.set(1.05, 6.2, 0); fp.add(fl); wAdd(fp, S + 10, 9, -0.1, Math.PI / 2);
+    WIN.upd.push((dt, t) => { if (Math.abs(veh.x - S) > 200) return; const p = fl.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i) + 1.05; p.setZ(i, Math.sin(x * 3.4 - t * 9) * 0.18 * x); } p.needsUpdate = true; }); }
+  // Liten nødbu med grunnmur
+  { const h = winterHouse('cabin'); seatTrack(h, S + 34, -24, Math.PI, wY); WIN.grp.add(h); }
+  // Skilt med høyden
+  { const c = document.createElement('canvas'); c.width = 256; c.height = 96; const x = c.getContext('2d'); x.fillStyle = '#13284a'; x.fillRect(0, 0, 256, 96); x.fillStyle = '#fff'; x.font = '900 44px system-ui,sans-serif'; x.textAlign = 'center'; x.fillText(Math.round(WT.BASE + WT.H_END) + ' moh', 128, 64);
+    const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; const g = new THREE.Group(); g.add(mk(at(new THREE.BoxGeometry(0.1, 1.6, 0.1), 0, 0.8), WM.woodD)); const b = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.6), std({ map: tx, roughness: 0.7 })); b.position.y = 1.75; g.add(b); wAdd(g, S + 3, 7.2, -0.1, -Math.PI / 2); }
+}
+// ---------- Navn på strekningene etter fjellstua ----------
+const WZN = { ascent: ['Lia over stua', 'The slope above the lodge'], moraine: ['Morenen – steiner overalt!', 'The moraine – rocks everywhere!'], glacier: ['Breen – pass deg for sprekkene!', 'The glacier – watch out for crevasses!'], ridge: ['Eggen – det stuper på begge sider', 'The ridge – sheer drops on both sides'], storm: ['Stormen – siste stykke til toppen!', 'The storm – last push to the summit!'] };
+function winZones() {
+  if (state !== 'play') return; const tg = WT.tagAt(veh.x); if (!WZN[tg] || WIN.zone === tg) return;
+  WIN.zone = tg; toast(WZN[tg][save.set.lang === 'en' ? 1 : 0]); blip([392, 523], 0.08, 'triangle', 0.12);
 }
 // ---------- Snøfall rundt kameraet: stille i bygda, tett fokk på vidda ----------
 function wSnowfall() {
@@ -791,8 +827,8 @@ function wSnowfall() {
   WIN.upd.push((dt, t) => {
     const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z;
     if (!init) { for (let i = 0; i < n; i++) { pos[i * 3] += cx; pos[i * 3 + 1] += cy - 8; pos[i * 3 + 2] += cz; } init = true; }
-    const tag = WT.tagAt(veh.x), wT = tag === 'vidde' || tag === 'drift' ? 7.5 : tag === 'lake' ? 3.5 : tag === 'jump' || tag === 'outrun' ? 2 : 1;
-    const dT = (tag === 'vidde' || tag === 'drift' ? 1 : tag === 'village' ? 0.35 : tag === 'lake' ? 0.55 : 0.7) * (save.set.weather === 'rain' ? 1.6 : save.set.weather === 'sun' ? 0.35 : 1);
+    const tag = WT.tagAt(veh.x), wT = tag === 'storm' ? 13 : tag === 'ridge' ? 10 : tag === 'glacier' ? 6 : tag === 'moraine' || tag === 'peak' ? 4.5 : tag === 'ascent' ? 3 : tag === 'vidde' || tag === 'drift' ? 7.5 : tag === 'lake' ? 3.5 : tag === 'jump' || tag === 'outrun' ? 2 : 1;
+    const dT = (tag === 'vidde' || tag === 'drift' || tag === 'storm' || tag === 'ridge' ? 1 : tag === 'glacier' ? 0.85 : tag === 'village' ? 0.35 : tag === 'lake' ? 0.55 : 0.7) * (save.set.weather === 'rain' ? 1.6 : save.set.weather === 'sun' ? 0.35 : 1);
     wind += (wT - wind) * Math.min(1, dt * 0.4); dens += (dT - dens) * Math.min(1, dt * 0.4);
     const h = C.heading(veh.x), wx = -Math.sin(h + 0.6) * wind, wz = Math.cos(h + 0.6) * wind, m = Math.min(n, Math.round(n * Math.min(1, dens)));
     for (let i = 0; i < m; i++) {
@@ -815,7 +851,7 @@ function wFireworks() {
   let next = 0, nx = 0;
   const spawn = (x, y, z, vx, vy, vz, c, L, sz, k) => { const i = next; next = (next + 1) % N; pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z; vel[i * 3] = vx; vel[i * 3 + 1] = vy; vel[i * 3 + 2] = vz; base[i * 3] = c.r; base[i * 3 + 1] = c.g; base[i * 3 + 2] = c.b; life[i] = max[i] = L; size[i] = sz; kind[i] = k; fl[i] = k === 1 ? 0 : 1 + Math.random() * 9; };
   const F = { t: 0, rockets: [], launch() {
-    const S = WT.S_END + 50 + Math.random() * 60, u = (Math.random() - 0.5) * 70, p = trackPos(S, u, C.prof(S) + 2, new V3());
+    const S = (F.at || WT.LODGE_END) + 50 + Math.random() * 60, u = (Math.random() - 0.5) * 70, p = trackPos(S, u, C.prof(S) + 2, new V3());
     F.rockets.push({ x: p.x, y: p.y, z: p.z, vy: 30 + Math.random() * 8, t: 1.1 + Math.random() * 0.5, c: FC[(Math.random() * FC.length) | 0], c2: FC[(Math.random() * FC.length) | 0] }); fwSound('launch', p);
   } };
   WIN.fw = F;
@@ -851,14 +887,14 @@ function winterReset() {
   if (WIN.hit) WIN.hit.clear();
   for (const [, ch] of chunks) if (ch.snowmen) for (const sm of ch.snowmen) sm.m.visible = true;
   if (WIN.herd) { WIN.herd.t = -1; for (const d of WIN.herd.herd) d.push = 0; }
-  WIN.jump.fly = false; WIN.smash = 0; if (WIN.fw) { WIN.fw.t = 0; WIN.fw.rockets.length = 0; }
+  WIN.jump.fly = false; WIN.smash = 0; WIN.zone = null; if (WIN.fw) { WIN.fw.t = 0; WIN.fw.rockets.length = 0; WIN.fw.at = WT.LODGE_END; }
   WIN.jump.rec = (save.jump && save.jump[vtype]) || 0; drawBoard();
 }
 function updateWinWorld(dt, t) {
   if (!WIN.built) return;
   GLOW_MAT.uniforms.uTime.value = t; GLOW_MAT.uniforms.uScale.value = renderer.domElement.height / (2 * Math.tan(camera.fov * Math.PI / 360));
   const pb = C.brId(); C.setBranchId(0); for (const f of WIN.upd) f(dt, t); C.setBranchId(pb);
-  forkUpdate();
+  forkUpdate(); winZones();
   if (state !== 'play') return;
   // Snømenn: kjør gjennom dem for mynter
   for (const [, ch] of chunks) if (ch.snowmen) for (const sm of ch.snowmen) if (sm.m.visible && Math.abs(veh.x - sm.s) < 1.9 && Math.abs(veh.u - sm.u) < 1.6) {
@@ -887,7 +923,7 @@ function updateWinWorld(dt, t) {
   }
   // Isen synger under hjulene på vannet
   if (veh.x > WT.LK0 && veh.x < WT.LK1 && Math.random() < dt / (Math.abs(veh.vx) > 8 ? 3.5 : 7)) iceSing();
-  if (veh.x > WT.S_END - 90 && WIN.fw && WIN.fw.t < 3) WIN.fw.t = 3;
+  if (WIN.fw && WIN.fw.t < 3) { if (veh.x > WT.LODGE_END - 90 && veh.x < WT.LODGE_END + 40) { WIN.fw.at = WT.LODGE_END; WIN.fw.t = 3; } else if (veh.x > WT.S_END - 90) { WIN.fw.at = WT.S_END - 30; WIN.fw.t = 3; } }
 }
 const t2 = k => (WINSTR[save.set.lang] || WINSTR.no)[k];
 const WINSTR = {
@@ -934,17 +970,18 @@ function winterSun() {
   moonDir.set(-0.35, 0.5, 0.79).normalize();
 }
 function winterLightPost(dt) {
-  const q = winQ(), aur = smooth(0.4, 0.75, q) * (1 - rain);
+  const zz = veh && veh.x > WT.ASC - 60 ? WT.zone(veh.x) : null, storm = zz ? Math.max(zz.S * 0.9, zz.R * 0.45, zz.G * 0.2) : 0;
+  const q = winQ(), aur = smooth(0.4, 0.75, q) * (1 - rain) * (1 - 0.85 * storm);
   if (aoPass) { aoPass.configuration.intensity = 1.5; aoPass.configuration.aoRadius = 1.4; aoPass.configuration.color.set('#26304f'); }
   hemi.intensity *= 1.25 + 0.35 * night; hemi.color.lerp(WHEMI_N, night * 0.6); hemi.groundColor.copy(WGRD_N).lerp(WGRD, dayF * 0.8 + 0.2);
   if (dayF > 0.05) sun.color.lerp(WSUNC, 0.18);
   scene.fog.color.lerp(WFOG, 0.35 * dayF + 0.2);
-  scene.fog.far = lerp(lerp(430, 180, rain), 120, mist); scene.fog.near = lerp(40, 4, mist);
+  scene.fog.far = lerp(lerp(lerp(430, 180, rain), 120, mist), 95, storm); scene.fog.near = lerp(lerp(40, 4, mist), 2, storm);
   W_AUR.value.set(aur * (0.85 + 0.35 * Math.sin(SKYFX.t * 0.07)) * (1 + night * 0.6), SKYFX.t, -C.heading(veh ? veh.x : 0) * 0.3, 0);
   if (WM.win) WM.win.emissiveIntensity = 1.3 + 2.2 * night;
   if (WM.spark) WM.spark.value = 0.6 + 0.8 * dayF + 0.5 * night;
   GLOW_MAT.uniforms.uGain.value = 0.35 + 0.9 * night;
-  const h = 13.5 + 3.2 * Math.pow(winQ(), 1.15); setText('hTime', fmtTime(h)); setText('mTime', fmtTime(h));
+  const h = 13.5 + 3.2 * Math.pow(winQ(), 1.15) + 2.2 * winQ2(); setText('hTime', fmtTime(h)); setText('mTime', fmtTime(h));
 }
 
 // ================= Veiskiller: skilt ved veien og valg på skjermen =================
@@ -966,9 +1003,11 @@ function forkUpdate() {
   let cur = null; for (const b of WT.BRS) if (veh.x > b.F - 130 && veh.x < b.F + 10 && FORK.pick[b.id] === undefined) cur = b;
   if (cur !== FORK.b) {
     FORK.b = cur;
-    if (cur) { const leftAlt = cur.side < 0; $('forkL').innerHTML = `<span class="fk">Q</span>◀ ${forkLab(cur, leftAlt)}`; $('forkR').innerHTML = `${forkLab(cur, !leftAlt)} ▶<span class="fk">E</span>`; $('forkQ').textContent = save.set.lang === 'en' ? 'Choose your way – steer or tap' : 'Velg vei – styr eller trykk'; show('fork', true); $('hint').style.opacity = 0; }
+    if (cur) { const leftAlt = cur.side < 0; $('forkL').innerHTML = leftAlt ? `◀ ${forkLab(cur, true)}` : `▲ ${forkLab(cur, false)}`; $('forkR').innerHTML = leftAlt ? `▲ ${forkLab(cur, false)}` : `${forkLab(cur, true)} ▶`; $('forkQ').textContent = save.set.lang === 'en' ? 'Steer towards the road you want' : 'Styr mot veien du vil ta'; show('fork', true); $('hint').style.opacity = 0; }
     else show('fork', false);
   }
+  // Viser hvilken vei du er på vei mot: den siden du styrer eller ligger mot lyser grønt
+  if (FORK.b) { const sd = FORK.b.side, lean = (inp.right ? 1 : 0) - (inp.left ? 1 : 0) || (veh.u > 1.2 ? 1 : veh.u < -1.2 ? -1 : 0), alt = lean === sd, altL = sd < 0; $('forkL').classList.toggle('on', altL ? alt : !alt); $('forkR').classList.toggle('on', altL ? !alt : alt); }
   for (const b of WT.BRS) {
     if (FORK.pick[b.id] === 'alt' && veh.x > b.F - 2 && veh.x < b.F + 3 && C.brId() !== b.id) C.setBranchId(b.id);
     // Styr deg inn på grenveien: nærmest grenen når veiene skiller lag, så tar du den
@@ -988,6 +1027,4 @@ function forkPick(sd) {
   FORK.pick[b.id] = alt ? 'alt' : 'main'; FORK.b = null; show('fork', false); tick();
   if (veh.x > b.F - 2 && alt && C.brId() !== b.id) { const o = WT.off(b, veh.x), d1 = Math.atan((WT.off(b, veh.x + 0.25) - WT.off(b, veh.x - 0.25)) * 2); C.setBranchId(b.id); veh.u -= o; if (veh.lane !== undefined) veh.lane -= o; veh.psi -= d1; } toast((save.set.lang === 'en' ? 'You chose: ' : 'Du valgte: ') + forkLab(b, alt));
 }
-$('forkL').addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); forkPick('L'); });
-$('forkR').addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); forkPick('R'); });
 window.addEventListener('keydown', e => { if (!FORK.b) return; const k = e.key.toLowerCase(); if (k === 'q' || k === '1') forkPick('L'); else if (k === 'e' || k === '2') forkPick('R'); });

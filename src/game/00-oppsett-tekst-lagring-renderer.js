@@ -25,10 +25,10 @@ const STR = {
     car: 'Terrengbil', carSub: 'Ekte 4x4 med hardtopp, snorkel og lang fjæring. Stødig og sterk.', bike: 'Crossmotorsykkel', bikeSub: 'Lett og kvikk, men steiler lett.',
     racer: 'Veteranbil', racerSub: 'Klassisk roadster fra 30-tallet med eikehjul. Rask på flatt, men lav og ømfintlig.',
     sled: 'Snøscooter', sledSub: 'Belte bak og ski foran. Konge på snø og is – sliter på gress og grus.', tractor: 'Traktor', tractorSub: 'Store bakhjul og enorm trekkraft. Treg, men klatrer opp nesten alt.', monster: 'Monstertruck', monsterSub: 'Enorme hjul og lang, myk fjæring. Lager hopp du aldri glemmer.',
-    meadow: 'Grønne enger', meadowSub: 'Gressløype med gjørme, vannpytter, bekker, stokker, dumper og hoppkanter.',
+    meadow: 'Grønne enger', meadowSub: 'Gressløype med gjørme, vannpytter, bekker, stokker, dumper og hoppkanter. Etter 2500 m blir bakkene større og hindringene verre helt fram til målet på 6500 m.',
     fjord: 'Fjordvegen', fjordSub: 'Svingete asfaltvei høyt over fjorden, med hårnålssvinger, rekkverk og fossefall.',
     whoPlays: 'Hvem kjører?', pickPlayer: 'Velg spiller', play: 'Spill!', tagChristoffer: 'Blå skjorte', tagFrancin: 'Briller og krøller', tagFinn: 'Dress og briller',
-    winter: 'Vintereventyret', winterSub: 'Julekveld i bygda, isveien over vannet, hoppbakken, isfallet i juvet og nordlys over vidda. Glatt is, snøfonner og snømenn å kjøre ned – og et svev du ikke glemmer.', lodge: 'Du kom fram til fjellstua!', firstLodge: 'Første gang på fjellstua!', lodgeBonus: 'Målbonus',
+    winter: 'Vintereventyret', winterSub: 'Julekveld i bygda, isveien over vannet, hoppbakken, juvet og nordlys over vidda. Fra fjellstua går veien videre over breen og eggen til toppen på 7000 m – og den blir bare verre jo høyere du kommer.', lodge: 'Du kom fram til fjellstua!', firstLodge: 'Første gang på fjellstua!', lodgeBonus: 'Fjellstuebonus', lodgeOn: 'Fortsett mot toppen!', top: 'Du klarte toppen!', firstTop: 'Første gang på toppen!', topBonus: 'Toppbonus', meadowEnd: 'Du kom i mål på enga!', firstMeadowEnd: 'Første gang i mål!', meadowEndBonus: 'Målbonus', meadowHard: 'Herfra blir det bare verre …',
     hintWinter: 'Isen er glatt – rolig i svingene. I hoppbakken: slipp gassen i lufta og land med nesa ned!',
     mountain: 'Fjelltoppen', mountainSub: 'Fra bygda på 200 moh til toppen på 1600 moh. Hårnålssvinger, steinbru, tunnel og en hylle uten rekkverk – tar du svingene for fort, sklir du utfor.', summit: 'Du nådde toppen!', summitGate: 'TOPPEN', moh: 'moh', summitBonus: 'Toppbonus',
     selected: 'Valgt', stPower: 'Kraft', stGrip: 'Grep', stAir: 'Luftkontroll', vehNote: 'Hvert kjøretøy har egne oppgraderinger, egen lakk og egen rekord på hver bane.',
@@ -52,7 +52,7 @@ const STR = {
       motor: ['Motor', 'Mer kraft og høyere toppfart.'], fjaering: ['Fjæring', 'Stivere og mer stabil over humper og hopp.'],
       dekk: ['Dekk', 'Bedre grep og mindre hjulspinn i bratte bakker og gjørme.'], firehjul: ['Firehjulstrekk', 'Gir kraft til forhjulene også.'],
       balanse: ['Balanse', 'Mindre steiling når du gir gass.'], tank: ['Drivstofftank', 'Større tank, lenger mellom kannene.'],
-      luft: ['Luftkontroll', 'Lettere å vippe i lufta og lande riktig.'], aero: ['Aerodynamikk', 'Høyere toppfart og mindre luftmotstand.'], belte: ['Belte', 'Grovere belte: bedre grep og mindre spinn.']
+      luft: ['Luftkontroll', 'Vipper raskere opp og ned i lufta med gass og brems.'], aero: ['Aerodynamikk', 'Høyere toppfart og mindre luftmotstand.'], belte: ['Belte', 'Grovere belte: bedre grep og mindre spinn.']
     }
   },
   en: {
@@ -61,10 +61,10 @@ const STR = {
     car: 'Off-road car', carSub: 'Steady and strong, with four wheels on the ground.', bike: 'Dirt bike', bikeSub: 'Light and nimble, but wheelies easily.',
     racer: 'Vintage car', racerSub: 'A classic 1930s roadster with wire wheels. Fast on the flat, but low and delicate.',
     sled: 'Snowmobile', sledSub: 'Track at the back, skis up front. King of snow and ice – struggles on grass and gravel.', tractor: 'Tractor', tractorSub: 'Huge rear wheels and massive pulling power. Slow, but climbs almost anything.', monster: 'Monster truck', monsterSub: 'Giant wheels and long, soft suspension. Makes jumps you will never forget.',
-    meadow: 'Green Meadows', meadowSub: 'Grass track with mud, puddles, streams, logs, bumps and jumps.',
+    meadow: 'Green Meadows', meadowSub: 'Grass track with mud, puddles, streams, logs, bumps and jumps. After 2500 m the hills grow and the obstacles get nastier all the way to the finish at 6500 m.',
     fjord: 'Fjord Road', fjordSub: 'Winding tarmac road high above the fjord, with hairpins, guard rails and waterfalls.',
     whoPlays: "Who's driving?", pickPlayer: 'Choose player', play: 'Play!', tagChristoffer: 'Blue shirt', tagFrancin: 'Glasses and curls', tagFinn: 'Suit and glasses',
-    winter: 'Winter Adventure', winterSub: 'Christmas Eve in the village, the ice road across the lake, the ski jump, the frozen waterfall in the gorge and northern lights over the plateau. Slippery ice, snowdrifts and snowmen to knock over – and a flight you will never forget.', lodge: 'You made it to the mountain lodge!', firstLodge: 'First time at the lodge!', lodgeBonus: 'Finish bonus',
+    winter: 'Winter Adventure', winterSub: 'Christmas Eve in the village, the ice road across the lake, the ski jump, the gorge and northern lights over the plateau. From the lodge the road climbs on over the glacier and the ridge to the summit at 7000 m – and it only gets worse the higher you go.', lodge: 'You made it to the mountain lodge!', firstLodge: 'First time at the lodge!', lodgeBonus: 'Lodge bonus', lodgeOn: 'Keep going to the summit!', top: 'You conquered the summit!', firstTop: 'First time at the summit!', topBonus: 'Summit bonus', meadowEnd: 'You reached the finish!', firstMeadowEnd: 'First time at the finish!', meadowEndBonus: 'Finish bonus', meadowHard: 'From here it only gets worse …',
     hintWinter: 'The ice is slippery – easy in the bends. On the ski jump: let go of the gas in the air and land nose down!',
     mountain: 'The Summit', mountainSub: 'From the village at 200 m to the summit at 1600 m. Hairpin bends, a stone bridge, a tunnel and a ledge with no railing – take the bends too fast and you slide off.', summit: 'You reached the summit!', summitGate: 'SUMMIT', moh: 'm a.s.l.', summitBonus: 'Summit bonus',
     selected: 'Selected', stPower: 'Power', stGrip: 'Grip', stAir: 'Air control', vehNote: 'Each vehicle has its own upgrades, paint and best distance on each track.',
@@ -88,7 +88,7 @@ const STR = {
       motor: ['Engine', 'More power and a higher top speed.'], fjaering: ['Suspension', 'Firmer and steadier over bumps and jumps.'],
       dekk: ['Tyres', 'More grip and less wheelspin on steep hills and in mud.'], firehjul: ['4WD', 'Sends power to the front wheels too.'],
       balanse: ['Balance', 'Less wheelie when you hit the gas.'], tank: ['Fuel tank', 'Bigger tank, longer between cans.'],
-      luft: ['Air control', 'Easier to tilt in the air and land right.'], aero: ['Aerodynamics', 'Higher top speed and less drag.'], belte: ['Track', 'Chunkier track: more grip and less spin.']
+      luft: ['Air control', 'Tilt faster up and down in the air with gas and brake.'], aero: ['Aerodynamics', 'Higher top speed and less drag.'], belte: ['Track', 'Chunkier track: more grip and less spin.']
     }
   }
 };

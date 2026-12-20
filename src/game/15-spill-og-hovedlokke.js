@@ -203,7 +203,7 @@ function updateCamera(dt) {
       if (save.track === 'mountain') { if (C.MT.inTunnel(veh.x) || C.MT.inTunnel(veh.x - dist)) tA.y = Math.min(tA.y, C.prof(veh.x) + 3.9); else tA.y = Math.max(tA.y, C.MT.TV(tA.x, tA.z) + 1.5); }
       tB.set(VP.x + fx * 6.5, VP.y + 1.3, VP.z + fz * 6.5);
       // Ved fjellstua: kameraet løfter blikket mot fyrverkeriet
-      if (save.track === 'winter' && crashReason === 'lodge' && (state === 'crashed' || state === 'over')) { const S = C.WT.S_END; trackPos(veh.x - 10, veh.u + 2.5, VP.y + 3.4, tA); trackPos(S + 80, 0, C.prof(S) + 27, tB); }
+      if (save.track === 'winter' && crashReason === 'top' && (state === 'crashed' || state === 'over')) { const S = C.WT.S_END - 30; trackPos(veh.x - 10, veh.u + 2.5, VP.y + 3.4, tA); trackPos(S + 80, 0, C.prof(S) + 27, tB); }
     }
     camPos.lerp(tA, 1 - Math.exp(-dt * 6)); camLook.lerp(tB, 1 - Math.exp(-dt * 9));
   }
@@ -345,7 +345,7 @@ const P_norm = (v, a, b) => (v - a) / (b - a);
 function renderVeh() {
   $('t-veh').innerHTML = `<div class="vcards">${VEHS.map(k => {
     const p = C.params(k, save.veh[k].lv), S = C.SPECS[k];
-    const pw = clamp(P_norm(p.torque / (S.M + 2 * S.MW), 0.5, 6.5), 0.08, 1), gr = clamp(P_norm(p.grip, 0.4, 2.2), 0.08, 1), ai = clamp(P_norm(p.air / S.I, 1.0, 9), 0.08, 1);
+    const pw = clamp(P_norm(p.torque / (S.M + 2 * S.MW), 0.5, 6.5), 0.08, 1), gr = clamp(P_norm(p.grip, 0.4, 2.2), 0.08, 1), ai = clamp(P_norm(p.air / S.I, 2.0, 15), 0.08, 1);
     const st = (n, v) => `<div class="stat"><span>${n}</span><i><b style="width:${Math.round(v * 100)}%"></b></i></div>`;
     const lock = !save.own[k] ? `<span class="lockb"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>${t('buyFor')} <span class="coin"></span>${fmtN(PRICE[k])}</span>` : '';
     return `<button class="vcard${save.sel === k ? ' sel' : ''}${lock ? ' locked' : ''}" data-v="${k}" aria-pressed="${save.sel === k}">${lock}<div class="vart">${vehSvg(k, save.veh[k].paint)}</div><div class="vtx"><b>${t(k)}</b><small>${t(k + 'Sub')}</small>${st(t('stPower'), pw)}${st(t('stGrip'), gr)}${st(t('stAir'), ai)}</div>${save.sel === k ? `<span class="badge">${t('selected')}</span>` : ''}</button>`;
@@ -486,7 +486,7 @@ function startRun() {
 }
 const distNow = () => Math.max(0, Math.floor(veh.x - C.STARTX));
 function endRun(reason) {
-  ghostSave(reason === 'summit' || reason === 'lodge'); misCheck();
+  ghostSave(reason === 'summit' || reason === 'top' || reason === 'meadowEnd'); misCheck();
   state = 'over';
   const d = distNow(), rec = d > save.veh[vtype].best[save.track];
   if (rec) save.veh[vtype].best[save.track] = d;
@@ -503,8 +503,25 @@ function reachLodge() {
   const key = 'w_' + vtype, first = !save.sum1[key], bonus = first ? 1500 : 400; save.sum1[key] = true; runCoins += bonus; runBonus += bonus; save.coins += bonus;
   for (let k = 0; k < 40; k++) emit(VP.x, VP.y + 1, VP.z, (Math.random() - 0.5) * 8, 3 + Math.random() * 6, (Math.random() - 0.5) * 8, 0.08, 1.6, GOLD, 4);
   blip([523, 659, 784, 1047, 1319], 0.13, 'triangle', 0.2); toast(`${first ? t('firstLodge') : t('lodgeBonus')} +${bonus}`);
-  if (WIN.fw) WIN.fw.t = 18; cheer(1);
-  state = 'crashed'; crashT = 5; crashReason = 'lodge'; resetInp();
+  setTimeout(() => { if (state === 'play') toast(t('lodgeOn')); }, 2600);
+  // Fjellstua er et sjekkpunkt: full tank og fyrverkeri, så fortsetter turen mot toppen
+  RS.lodge = true; fuel = P.fuelMax;
+  if (WIN.fw) { WIN.fw.at = C.WT.LODGE_END; WIN.fw.t = 8; } cheer(1);
+}
+function reachTop() {
+  RS.top = true; misCheck();
+  const key = 'wt_' + vtype, first = !save.sum1[key], bonus = first ? 5000 : 1000; save.sum1[key] = true; runCoins += bonus; runBonus += bonus; save.coins += bonus;
+  for (let k = 0; k < 60; k++) emit(VP.x, VP.y + 1, VP.z, (Math.random() - 0.5) * 8, 3 + Math.random() * 6, (Math.random() - 0.5) * 8, 0.08, 1.6, GOLD, 4);
+  blip([523, 659, 784, 1047, 1319, 1568], 0.13, 'triangle', 0.22); toast(`${first ? t('firstTop') : t('topBonus')} +${bonus}`);
+  if (WIN.fw) { WIN.fw.at = C.WT.S_END - 30; WIN.fw.t = 18; } cheer(1);
+  state = 'crashed'; crashT = 5; crashReason = 'top'; resetInp();
+}
+function reachMeadowEnd() {
+  RS.top = true; RS.fin = true; RS.t = playT; misCheck();
+  const key = 'me_' + vtype, first = !save.sum1[key], bonus = first ? 4000 : 800; save.sum1[key] = true; runCoins += bonus; runBonus += bonus; save.coins += bonus;
+  for (let k = 0; k < 60; k++) emit(VP.x, VP.y + 1, VP.z, (Math.random() - 0.5) * 8, 3 + Math.random() * 6, (Math.random() - 0.5) * 8, 0.08, 1.6, GOLD, 4);
+  blip([523, 659, 784, 1047, 1319, 1568], 0.13, 'triangle', 0.22); toast(`${first ? t('firstMeadowEnd') : t('meadowEndBonus')} +${bonus}`);
+  endRun('meadowEnd');
 }
 function reachSummit() {
   RS.fin = true; RS.t = playT; misCheck();
@@ -641,7 +658,10 @@ function update(dt, time) {
     setText('hSpeed', String(Math.round(Math.abs(veh.vx) / Math.max(0.3, Math.cos(veh.psi)) * 3.6)));
     setText('hMoh', String(Math.round(C.MOH0() + C.prof(veh.x))));
     if (C.track === 'mountain' && veh.x >= C.MT.S_END - 1.5) reachSummit();
-    if (C.track === 'winter' && veh.x >= C.WT.S_END - 1.5) reachLodge();
+    if (C.track === 'winter' && !RS.lodge && veh.x >= C.WT.LODGE_END - 1.5) reachLodge();
+    if (C.track === 'winter' && veh.x >= C.WT.S_END - 1.5) reachTop();
+    if (C.track === 'meadow' && veh.x >= C.MEAD.END - 1.5) reachMeadowEnd();
+    if (C.track === 'meadow' && !RS.hard && veh.x >= C.MEAD.HARD0) { RS.hard = true; toast(t('meadowHard')); }
     const pct = fuel / P.fuelMax, fb = $('hFuel');
     fb.style.width = (pct * 100).toFixed(1) + '%'; fb.classList.toggle('low', pct < 0.25); fb.style.background = pct < 0.25 ? '' : pct < 0.5 ? '#ffc400' : '#43d36a';
   } else if (state === 'crashed') {

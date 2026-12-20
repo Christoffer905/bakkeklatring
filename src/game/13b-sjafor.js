@@ -7,7 +7,7 @@ function updateDriver(dt) {
   if ((state === 'menu' || state === 'title' || state === 'select') && DRV.flying.length) driverReset();
   const f = drvFig();
   // Krasj: sjåføren og et hjul slenges av gårde
-  if (state === 'crashed' && DRV.prevState === 'play' && crashReason !== 'lodge') crashFx();
+  if (state === 'crashed' && DRV.prevState === 'play' && crashReason !== 'lodge' && crashReason !== 'top') crashFx();
   DRV.prevState = state;
   updateFlying(dt);
   if (!f || f.out) return;

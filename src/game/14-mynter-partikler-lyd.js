@@ -28,7 +28,7 @@ function addCoin(s, u, y, br = 0) {
   const o = new THREE.Group(); mk(coinGeo, coinM, o); const gl = new THREE.Sprite(coinGlow); gl.scale.setScalar(1.25); gl.renderOrder = 3; o.add(gl);
   trackPos(s, u, y, o.position); itemsG.add(o);
   // Mynter lenger ut i løypa er verdt mer (5 → 10 → 25 → 50), og er litt større
-  const q = C.track === 'mountain' ? s / C.MT.S_END : C.track === 'winter' ? s / C.WT.S_END : s / 6000, value = q < 0.2 ? 5 : q < 0.5 ? 10 : q < 1 ? 25 : 50;
+  const q = C.track === 'mountain' ? s / C.MT.S_END : C.track === 'winter' ? s / C.WT.S_END : s / C.MEAD.END, value = q < 0.2 ? 5 : q < 0.5 ? 10 : q < 1 ? 25 : 50;
   if (value > 5) o.scale.multiplyScalar(1 + 0.13 * Math.log2(value / 5));
   items.push({ s, u, y, type: 'coin', value, taken: false, t: 0, obj: o, br });
 }
@@ -48,16 +48,23 @@ function genItems() {
 }
 function genItems0() {
   const uL = s => C.track === 'mountain' ? Math.max(1.2, C.MT.RH(s) - 0.6) : 3.6;
-  const endS = C.track === 'mountain' ? C.MT.S_END - 15 : C.track === 'winter' ? C.WT.S_END - 15 : Infinity;
+  const endS = C.track === 'mountain' ? C.MT.S_END - 15 : C.track === 'winter' ? C.WT.S_END - 15 : C.MEAD.END - 15;
   const noCoin = s => C.track === 'winter' && ((s > C.WT.J0 - 4 && s < C.WT.J1 - 40) || (s > C.WT.BR0 - 3 && s < C.WT.BR1 + 3));
   while (nextCoinS < veh.x + 170 && nextCoinS < endS) {
     const s = nextCoinS; let f = null;
     if (noCoin(s)) { const inJ = s > C.WT.J0 - 10 && s < C.WT.J1; if (inJ && !jcDone) { jumpCoins(); jcDone = true; } if (inJ) for (let ss = C.WT.J0 + 10; ss < C.WT.J1 - 40; ss += 38) brCoins(ss, 7, 0); nextCoinS = inJ ? C.WT.J1 - 30 : s + 12; continue; }
-    for (let kk = Math.floor(s / C.SEG); kk <= Math.floor(s / C.SEG) + 1 && !f; kk++) { const ff = C.featAt(kk); if (ff && ff.s0 >= s && ff.s0 < s + 40) f = ff; }
-    if (f && f.type === 'ramp') {
+    for (let kk = Math.floor(s / C.SEG); kk <= Math.floor(s / C.SEG) + 1 && !f; kk++) for (const ff of C.featList(kk)) if (!f && ff.s0 >= s && ff.s0 < s + 40) f = ff;
+    if (f && f.type === 'crev') {
+      // Mynter i en bue over sprekken
+      const a = f.s0 - 4, b = f.s0 + f.L + 4, u = clamp(f.type === 'crev' && f.W < 10 ? -f.u : 0, -uL(f.s0), uL(f.s0));
+      for (let ss = a; ss <= b; ss += 1.4) { const k = (ss - a) / (b - a); addCoin(ss, u, C.prof(ss) + 1.0 + Math.sin(k * Math.PI) * 1.2); }
+      nextCoinS = b + 22;
+    } else if (f && f.type === 'ramp') {
       const lip = f.s0 + f.L, yl = C.prof(lip) + f.H;
       for (let q = 0; q < 10; q++) { const ss = f.s0 + 0.6 + q * 1.55, y = ss <= lip ? C.groundAt(ss, f.u) + 0.95 : yl + 0.95 + Math.sin(Math.min(1, (ss - lip) / 12) * Math.PI) * 2.4; addCoin(ss, f.u, y); }
       nextCoinS = lip + 26;
+    } else if (f && f.type === 'boulder') {
+      const u = clamp(-Math.sign(f.u) * 2.2, -uL(f.s0), uL(f.s0)); for (let ss = f.s0 - 8; ss <= f.s0 + 8; ss += 1.6) addCoin(ss, u, C.groundAt(ss, u) + 1.0); nextCoinS = f.s0 + 30;
     } else if (f && (f.type === 'log' || f.type === 'stone' || f.type === 'snow' || f.type === 'whoops' || f.type === 'mud' || f.type === 'puddle' || f.type === 'creek')) {
       const a = C.featStart(f) - 4, b = C.featEnd(f) + 4, u = clamp(f.u, -uL(f.s0), uL(f.s0));
       for (let ss = a; ss <= b; ss += 1.5) addCoin(ss, u, C.groundAt(ss, u) + (f.type === 'log' || f.type === 'stone' ? 1.0 + 0.6 * Math.exp(-((ss - f.s0) ** 2) / 4) : 1.0));
@@ -75,7 +82,9 @@ function genItems0() {
     trackPos(nextFuelS, u, y, o.position); o.rotation.y = -C.heading(nextFuelS); itemsG.add(o);
     items.push({ s: nextFuelS, u, y, type: 'fuel', taken: false, t: 0, obj: o, br: 0 });
     { const b = brAt(nextFuelS); if (b) { C.setBranchId(b.id); const y2 = C.groundAt(nextFuelS, 0) + 0.8, o2 = canTpl.clone(); trackPos(nextFuelS, 0, y2, o2.position); o2.rotation.y = -C.heading(nextFuelS); itemsG.add(o2); items.push({ s: nextFuelS, u: 0, y: y2, type: 'fuel', taken: false, t: 0, obj: o2, br: b.id }); C.setBranchId(0); } }
-    nextFuelS += fuelGap; fuelGap = C.track === 'mountain' ? Math.min(430, fuelGap + 14) : C.track === 'winter' ? Math.min(380, fuelGap + 18) : fuelGap + 30;
+    // Lenger mellom kannene jo vanskeligere det blir
+    nextFuelS += fuelGap; const fD = C.track === 'winter' ? C.WT.diff(nextFuelS) : C.track === 'meadow' ? C.MEAD.diff(nextFuelS) : 0;
+    fuelGap = C.track === 'mountain' ? Math.min(430, fuelGap + 14) : C.track === 'winter' ? (fD > 0 ? Math.min(380 + 900 * fD, fuelGap + 18 + 140 * fD) : Math.min(380, fuelGap + 18)) : fuelGap + 30 + 45 * fD;
   }
   items = items.filter(it => { const keep = it.s > veh.x - 30 && !(it.taken && it.t > 0.5); if (!keep) itemsG.remove(it.obj); return keep; });
 }
@@ -303,7 +312,7 @@ function winterAmbience(dt, tt, tag) {
   if (!crowdG) { crowdG = AU.ctx.createGain(); crowdG.gain.value = 0; const s = AU.ctx.createBufferSource(), f = AU.ctx.createBiquadFilter(); s.buffer = AU.noise; s.loop = true; f.type = 'bandpass'; f.frequency.value = 600; f.Q.value = 0.8; s.connect(f); f.connect(crowdG); crowdG.connect(AU.nat); s.start(0, Math.random() * 2); }
   const dJ = Math.abs(veh.x - (C.WT.LIP + 110)); crowdG.gain.setTargetAtTime(0.05 * smooth(180, 20, dJ) * (0.8 + 0.2 * Math.sin(tt * 1.3)), tt, 0.4);
   // Knitring fra fakler og bål
-  const nearFire = Math.abs(veh.x - (C.WT.S_END - 40)) < 90 || Math.abs(veh.x - 1375) < 60;
+  const nearFire = Math.abs(veh.x - (C.WT.LODGE_END - 40)) < 90 || Math.abs(veh.x - 1375) < 60;
   if (nearFire && Math.random() < dt * 9) noiseHit(0.02 + Math.random() * 0.03, 0.02 + Math.random() * 0.03, 'highpass', 1800 + Math.random() * 2500, AU.nat);
   if (night > 0.5 && (tag === 'forest' || tag === 'birch') && Math.random() < dt / 25) owl();
   if (dayF > 0.2 && (tag === 'forest' || tag === 'jumpup') && Math.random() < dt / 30) raven();
@@ -322,7 +331,7 @@ function updateAmbience(dt, dayF, night, rainAmt, speed, onG) {
   AU.rain.gain.setTargetAtTime(rainAmt * 0.16, tt, 0.5);
   AU.crick.gain.setTargetAtTime(night * (1 - rainAmt) * 0.012, tt, 1);
   const fj = save.track === 'fjord', mt = save.track === 'mountain', alt = mt ? smooth(300, 1400, C.prof(veh.x)) : 0;
-  const wi = save.track === 'winter', wtag = wi ? C.WT.tagAt(veh.x) : '', gust = wi && (wtag === 'vidde' || wtag === 'drift') ? 0.06 + 0.03 * Math.sin(tt * 0.7) * Math.sin(tt * 0.23) : wi && wtag === 'lake' ? 0.02 : 0;
+  const wi = save.track === 'winter', wtag = wi ? C.WT.tagAt(veh.x) : '', gust = wi && (wtag === 'storm' || wtag === 'ridge') ? 0.11 + 0.05 * Math.sin(tt * 0.9) * Math.sin(tt * 0.31) : wi && (wtag === 'vidde' || wtag === 'drift' || wtag === 'glacier') ? 0.06 + 0.03 * Math.sin(tt * 0.7) * Math.sin(tt * 0.23) : wi && wtag === 'lake' ? 0.02 : 0;
   AU.wind.gain.setTargetAtTime(0.025 + speed * 0.0018 + rainAmt * 0.05 + alt * 0.07 + gust, tt, 0.6);
   AU.roll.gain.setTargetAtTime(onG && state === 'play' ? Math.min(fj ? 0.05 : 0.09, speed * (fj ? 0.003 : 0.006)) : 0, tt, 0.1);
   let water = 0; if (fj) water = 0.012; for (const [, ch] of chunks) { const f = ch.grp.userData.fall; if (f) water = Math.max(water, 0.12 * smooth(80, 10, Math.abs(f.s - veh.x))); }

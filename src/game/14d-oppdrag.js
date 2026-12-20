@@ -1,17 +1,20 @@
 // ================= Oppdrag: ni per bane i tre nivåer, gir mynter og stjerner =================
 const MIS = {
-  meadow: [['dist', 400], ['coins', 200], ['air', 1.5], ['dist', 1500], ['flip', 1], ['vmax', 60], ['dist', 3000], ['coins', 1000], ['flip', 3]],
+  meadow: [['dist', 400], ['coins', 200], ['air', 1.5], ['dist', 1500], ['flip', 1], ['vmax', 60], ['dist', 3000], ['coins', 1000], ['flip', 3], ['dist', 4000], ['dist', 5200], ['top']],
   mountain: [['dist', 1000, 'bridge'], ['coins', 300], ['air', 1.2], ['dist', 2500], ['flip', 1], ['dist', 3500, 'tunnel'], ['fin'], ['time', 420], ['coins', 2000]],
-  winter: [['snow', 3], ['dist', 1600, 'lake'], ['jump', 30], ['fin'], ['jump', 45], ['snow', 10], ['time', 240], ['flip', 2], ['coins', 2500]]
+  winter: [['snow', 3], ['dist', 1600, 'lake'], ['jump', 30], ['fin'], ['jump', 45], ['snow', 10], ['time', 240], ['flip', 2], ['coins', 2500], ['dist', 5000, 'glacier'], ['dist', 6200, 'ridge'], ['top']]
 };
-const MREW = [250, 250, 250, 600, 600, 600, 1200, 1200, 1200];
-const RS = { coins: 0, flips: 0, airMax: 0, fuel: 0, snow: 0, jump: 0, vmax: 0, fin: false, t: 0, chk: 0, newly: [] };
-function misReset() { Object.assign(RS, { coins: 0, flips: 0, airMax: 0, fuel: 0, snow: 0, jump: 0, vmax: 0, fin: false, t: 0, chk: 0, newly: [] }); }
+const MREW = [250, 250, 250, 600, 600, 600, 1200, 1200, 1200, 2500, 2500, 2500];
+const RS = { coins: 0, flips: 0, airMax: 0, fuel: 0, snow: 0, jump: 0, vmax: 0, fin: false, lodge: false, top: false, hard: false, t: 0, chk: 0, newly: [] };
+function misReset() { Object.assign(RS, { coins: 0, flips: 0, airMax: 0, fuel: 0, snow: 0, jump: 0, vmax: 0, fin: false, lodge: false, top: false, hard: false, t: 0, chk: 0, newly: [] }); }
 function misDone(tr) { return new Set(String(save.mis[tr] || '').split(',').filter(x => x !== '').map(Number)); }
 function misCurrent(tr) { const d = misDone(tr), L = MIS[tr] || []; const out = []; for (let i = 0; i < L.length && out.length < 3; i++) if (!d.has(i)) out.push(i); return out; }
 const misStars = tr => misDone(tr).size;
 function misText(tr, i) {
   const [k, n, tag] = MIS[tr][i], en = save.set.lang === 'en', N = v => fmtN(v);
+  if (k === 'top') return tr === 'winter' ? (en ? 'Reach the summit at 7000 m' : 'Nå toppen på 7000 m') : (en ? 'Reach the finish at 6500 m' : 'Kom i mål på 6500 m');
+  if (k === 'dist' && tag === 'glacier') return en ? 'Make it onto the glacier' : 'Kom deg opp på breen';
+  if (k === 'dist' && tag === 'ridge') return en ? 'Cross the ridge' : 'Kom deg over eggen';
   if (k === 'dist') return tag === 'lake' ? (en ? 'Cross the frozen lake' : 'Kom deg over isen') : tag === 'tunnel' ? (en ? 'Make it through the tunnel' : 'Kom deg gjennom tunnelen') : tag === 'bridge' ? (en ? 'Cross the stone bridge' : 'Kom over steinbrua') : (en ? `Drive ${N(n)} m` : `Kjør ${N(n)} m`);
   if (k === 'coins') return en ? `Collect ${N(n)} coins in one run` : `Samle ${N(n)} mynter på én tur`;
   if (k === 'air') return en ? `Stay ${String(n).replace('.', '.')} s in the air in one jump` : `Vær ${String(n).replace('.', ',')} s i lufta i ett hopp`;
@@ -27,7 +30,7 @@ function misMet(tr, i) {
   const [k, n] = MIS[tr][i];
   switch (k) {
     case 'dist': return distNow() >= n; case 'coins': return RS.coins >= n; case 'air': return RS.airMax >= n; case 'flip': return RS.flips >= n;
-    case 'vmax': return RS.vmax >= n; case 'fin': return RS.fin; case 'time': return RS.fin && RS.t <= n; case 'snow': return RS.snow >= n; case 'jump': return RS.jump >= n;
+    case 'vmax': return RS.vmax >= n; case 'top': return RS.top; case 'fin': return RS.fin; case 'time': return RS.fin && RS.t <= n; case 'snow': return RS.snow >= n; case 'jump': return RS.jump >= n;
   }
   return false;
 }

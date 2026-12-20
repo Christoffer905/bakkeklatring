@@ -418,10 +418,11 @@ function buildChunk(ci) {
   // Hinder: stokker, hoppkanter, pytter og bekker
   if (!fj) {
     const k0 = Math.floor(s0 / C.SEG) - 1;
-    for (let kk = k0; kk <= k0 + 2; kk++) {
-      const f = C.featAt(kk); if (!f || f.s0 < s0 || f.s0 >= s0 + CH) continue;
+    for (let kk = k0; kk <= k0 + 2; kk++) for (const f of C.featList(kk)) {
+      if (f.s0 < s0 || f.s0 >= s0 + CH) continue;
       if (f.type === 'ramp') buildRamp(f, grp, disp);
-      else if (f.type === 'log') { const sc = f.branch ? 0.68 : 1, y = C.prof(f.s0) + 0.15 * sc; logs.push({ ...place(f.s0, f.u, y), ry: -C.heading(f.s0) + (f.branch ? (r() - 0.5) * 0.35 : 0), rx: 0, s: sc, sz: f.W }); if (f.branch) for (let q = 0; q < 3; q++) { const ss = f.s0 + (r() - 0.5) * 0.5, uu = f.u + (r() - 0.5) * f.W * 0.8; logs.push({ ...place(ss, uu, C.prof(ss) + 0.06), ry: -C.heading(f.s0) + (r() - 0.5) * 1.6 + 1.2, rx: 0, s: 0.3, sz: 0.5 + r() * 0.6 }); } }
+      else if (f.type === 'boulder') rocks.push({ ...place(f.s0, f.u, C.prof(f.s0) - 0.08), sx: f.W * 0.5, sy: f.H * 1.35, sz: f.L * 0.55, ry: -C.heading(f.s0) + Math.PI / 2, rx: 0, c: pick(ROCK_C) });
+      else if (f.type === 'log') { const sc = f.branch ? 0.68 : f.H / 0.3, y = C.prof(f.s0) + 0.15 * sc; logs.push({ ...place(f.s0, f.u, y), ry: -C.heading(f.s0) + (f.branch ? (r() - 0.5) * 0.35 : 0), rx: 0, s: sc, sz: f.W }); if (f.branch) for (let q = 0; q < 3; q++) { const ss = f.s0 + (r() - 0.5) * 0.5, uu = f.u + (r() - 0.5) * f.W * 0.8; logs.push({ ...place(ss, uu, C.prof(ss) + 0.06), ry: -C.heading(f.s0) + (r() - 0.5) * 1.6 + 1.2, rx: 0, s: 0.3, sz: 0.5 + r() * 0.6 }); } }
       else if (f.type === 'stone') rocks.push({ ...place(f.s0, f.u, C.prof(f.s0) - 0.05), s: f.W * 0.48, sy: 0.42, sz: 0.62, ry: -C.heading(f.s0) + 1.57, rx: 0, c: pick(ROCK_C) });
       else if (f.type === 'puddle') {
         const sc = f.s0 + f.L / 2, g = new THREE.CircleGeometry(1, 32), pa = g.attributes.position, uv = g.attributes.uv;
@@ -474,6 +475,7 @@ function buildChunk(ci) {
     if (im) { grp.add(im); disp.push({ dispose: () => im.dispose() }); }
   }
   if (s0 <= C.STARTX + 16 && C.STARTX + 16 < s0 + CH) buildGate(C.STARTX + 16, 'START', true, grp, disp);
+  if (!fj && s0 <= C.MEAD.END && C.MEAD.END < s0 + CH) buildGate(C.MEAD.END, save.set.lang === 'en' ? 'FINISH' : 'MÅL', false, grp, disp);
   const cc = trackPos(s0 + CH / 2, 0, C.prof(s0 + CH / 2), new V3());
   return { grp, disp, lod: null, vegFn: vlod, cx: cc.x, cz: cc.z };
 }

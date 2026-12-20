@@ -6,6 +6,38 @@ function boxUV(w, h, d) {
   for (let i = 0; i < uv.count; i++) { const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)); const su = ax > 0.5 ? d : w, sv = ay > 0.5 ? d : h; uv.setXY(i, uv.getX(i) * su, uv.getY(i) * sv); }
   return g;
 }
+// Grunnmur: huset settes så ingen del henger i lufta, og muren går helt ned til det laveste punktet under huset.
+// hAt(x, z) gir bakkehøyden under punktet (x, z) i husets eget koordinatsystem.
+function seatOn(b, hAt, sink = 0.4) {
+  const fp = b.userData.fp || [6, 5, 0, 0], [W, D, cx, cz] = [fp[0], fp[1], fp[2] || 0, fp[3] || 0], sc = b.scale.y || 1, n = 5;
+  let lo = Infinity, hi = -Infinity;
+  for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) { const h = hAt((cx + (i / n - 0.5) * (W + 0.5)) * sc, (cz + (j / n - 0.5) * (D + 0.5)) * sc); if (h < lo) lo = h; if (h > hi) hi = h; }
+  const y = Math.max(lo + 0.06, hi - sink); b.position.y = y;
+  b.userData.fh = y - lo;
+  const M = FARM.m.stone;
+  if (b.userData.piers) {
+    for (const [px, pz] of b.userData.piers) { const d = (y - hAt(px * sc, pz * sc)) / sc + 0.6; if (d > 0.3) { const m = new THREE.Mesh(boxUV(0.44, d, 0.44), M); m.position.set(px, 0.04 - d / 2, pz); m.castShadow = m.receiveShadow = true; b.add(m); } }
+  } else {
+    const d = (y - lo) / sc + 0.7, m = new THREE.Mesh(boxUV(W + 0.3, d, D + 0.3), M); m.position.set(cx, 0.06 - d / 2, cz); m.castShadow = m.receiveShadow = true; b.add(m);
+    // Trapp ned til bakken foran døra når muren blir høy
+    const fr = hAt(cx * sc, (cz + D / 2 + 1.2) * sc), st = (y - fr) / sc;
+    if (st > 0.55 && b.userData.door !== false) for (let k = 0, nS = Math.min(12, Math.ceil(st / 0.2)); k < nS; k++) { const ss = new THREE.Mesh(boxUV(1.4, 0.2, 0.34), M); ss.position.set(cx, -0.1 - k * 0.2, cz + D / 2 + 0.32 + k * 0.3); ss.castShadow = ss.receiveShadow = true; b.add(ss); }
+  }
+  return y;
+}
+// Plasserer et hus ved (s, u) langs veien, dreid ry i forhold til veien, med grunnmur ned til bakken
+function seatTrack(b, s, u, ry, hy, sink) {
+  trackPos(s, u, 0, b.position); b.rotation.y = -C.heading(s) + ry;
+  const c = Math.cos(ry), sn = Math.sin(ry);
+  const y = seatOn(b, (x, z) => hy(s + x * c + z * sn, u - x * sn + z * c), sink);
+  if (window.__seats) window.__seats.push([C.track, s, u, b.userData.fh]);
+  return y;
+}
+// Samme for hus som plasseres i verdenskoordinater (fjellbanen)
+function seatWorld(b, gw, sink) {
+  const th = b.rotation.y, c = Math.cos(th), sn = Math.sin(th), px = b.position.x, pz = b.position.z;
+  return seatOn(b, (x, z) => gw(px + x * c + z * sn, pz - x * sn + z * c), sink);
+}
 function farmTex(w, h, draw) { const t = vtex(w, h, 5, draw, true); return t; }
 function initFarm() {
   if (FARM.ready) return;
@@ -62,6 +94,7 @@ function buildBarn() {
   for (const z of [-2.5, 0, 2.5]) for (const sx of [-1, 1]) addWin(g, sx * (W / 2 + 0.03), 2.5, z, 0.7, 0.55, sx * Math.PI / 2);
   for (const x of [-W / 2, W / 2]) for (const z of [-D / 2, D / 2]) { const c = new THREE.Mesh(at(new THREE.BoxGeometry(0.16, H, 0.16), x, 0.6 + H / 2, z), M.trim); g.add(c); }
   g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  g.userData.fp = [W, D];
   return g;
 }
 function buildFarmhouse(col) {
@@ -82,6 +115,7 @@ function buildFarmhouse(col) {
   const ch = new THREE.Mesh(at(boxUV(0.6, 1.8, 0.6), 1.4, 0.55 + H + 1.6, -0.8), M.stone); g.add(ch);
   for (const x of [-W / 2, W / 2]) for (const z of [-D / 2, D / 2]) g.add(new THREE.Mesh(at(new THREE.BoxGeometry(0.15, H, 0.15), x, 0.55 + H / 2, z), M.trim));
   g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  g.userData.fp = [W, D + 0.9, 0, 0.45];
   return g;
 }
 function buildCow() {
@@ -118,8 +152,7 @@ function placeFarm(ctx) {
     const flat = Math.abs(hy(s, u + 3) - hy(s, u - 3)) + Math.abs(hy(s + 3, u) - hy(s - 3, u));
     if (flat < 4.5) {
       const barn = r() < 0.55, b = (barn ? FARM.barn : FARM.house[r() < 0.6 ? 'white' : 'yellow']).clone();
-      const y = Math.min(hy(s, u), hy(s + 3, u), hy(s - 3, u), hy(s, u + 3), hy(s, u - 3)) - 0.15;
-      trackPos(s, u, y, b.position); b.rotation.y = -C.heading(s) + (side > 0 ? Math.PI : 0) + (r() - 0.5) * 0.25; grp.add(b);
+      seatTrack(b, s, u, (side > 0 ? Math.PI : 0) + (r() - 0.5) * 0.25, hy); grp.add(b);
       zones.push({ x: b.position.x, z: b.position.z, r: barn ? 8 : 6.5 });
     }
   } else if (r() < 0.1) placeRareHouse(ctx, zones, ['cabin', 'stabbur', 'cottage', 'cabin']);
@@ -184,6 +217,7 @@ function buildCabin() {
   g.add(new THREE.Mesh(at(boxUV(0.6, 1.4, 0.6), -1.5, 0.4 + H + 1.0, -0.6), M.stone));
   g.add(new THREE.Mesh(at(boxUV(1.4, 0.2, 0.8), 0.05, 0.1, D / 2 + 0.55), M.stone));
   g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  g.userData.fp = [W, D + 0.6, 0, 0.3];
   return g;
 }
 function buildStabbur() {
@@ -199,6 +233,7 @@ function buildStabbur() {
   for (let i = 0; i < 4; i++) g.add(new THREE.Mesh(at(new THREE.BoxGeometry(1.0, 0.08, 0.28), 0, 0.25 + i * 0.25, 2.55 - i * 0.22), M.logs));
   addWin(g, 1.2, 1.26 + 1.9 + 0.62, 1.93, 0.4, 0.35, 0);
   g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  g.userData.fp = [2.8, 2.8]; g.userData.piers = [[-1.2, -1.2], [0, -1.2], [1.2, -1.2], [-1.2, 1.2], [0, 1.2], [1.2, 1.2]];
   return g;
 }
 function buildCottage() {
@@ -220,6 +255,7 @@ function buildCottage() {
   g.add(new THREE.Mesh(merge(pick), M.trim));
   g.add(new THREE.Mesh(at(new THREE.CylinderGeometry(0.04, 0.05, 6.5, 8), 3.6, 3.25, D / 2 + 1.5), M.trim));
   g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  g.userData.fp = [W, D + 0.5, 0, 0.25];
   return g;
 }
 // Et sjeldent hus i en bit (kalles når gården ikke har satt et hus der)
@@ -231,8 +267,7 @@ function placeRareHouse(ctx, zones, kinds) {
     const flat = Math.abs(hy(s, u + 3) - hy(s, u - 3)) + Math.abs(hy(s + 3, u) - hy(s - 3, u));
     if (flat > 3.6) continue;
     const kind = kinds[(r() * kinds.length) | 0], b = FARM[kind].clone();
-    const y = Math.min(hy(s, u), hy(s + 2.5, u), hy(s - 2.5, u), hy(s, u + 2.5), hy(s, u - 2.5)) - 0.12;
-    trackPos(s, u, y, b.position); b.rotation.y = -C.heading(s) + (side > 0 ? Math.PI : 0) + (r() - 0.5) * 0.5; grp.add(b);
+    seatTrack(b, s, u, (side > 0 ? Math.PI : 0) + (r() - 0.5) * 0.5, hy); grp.add(b);
     zones.push({ x: b.position.x, z: b.position.z, r: kind === 'stabbur' ? 7.5 : 9.5 });
     return true;
   }

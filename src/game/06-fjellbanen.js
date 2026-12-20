@@ -315,7 +315,7 @@ function buildChunkMtn(ci) {
   // Hus i bygda
   for (const hs of MTV.houses) {
     if (hs.s < sA || hs.s >= sB) continue; initFarm(); initHouses();
-    const b = (hs.kind === 'house' ? FARM.house[hs.col] : FARM[hs.kind]).clone(), p = place(hs.s, hs.u, 0); b.position.set(p.x, MT.TV(p.x, p.z) - 0.1, p.z); b.rotation.y = -C.heading(hs.s) + hs.ry; grp.add(b);
+    const b = (hs.kind === 'house' ? FARM.house[hs.col] : FARM[hs.kind]).clone(), p = place(hs.s, hs.u, 0); b.position.set(p.x, 0, p.z); b.rotation.y = -C.heading(hs.s) + hs.ry; seatWorld(b, MT.TV); grp.add(b);
   }
   // Steinblokker og ur
   const nR = Math.round(14 * Q.deco);
