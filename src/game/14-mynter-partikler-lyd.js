@@ -139,11 +139,12 @@ function audioInit() {
   const crV = c.createGain(); crV.gain.value = 0.5; crAm.connect(crAmG); crAmG.connect(crV.gain); cr.connect(crV); crV.connect(crG); crG.connect(AU.nat); cr.start(); crAm.start();
   AU.crick = crG;
   setEngine(vtype);
+  musStart();
 }
 function applyVolume() {
   if (!AU.master) return;
   AU.master.gain.value = save.set.sound ? save.set.vol * 0.8 : 0;
-  AU.eng.gain.value = save.set.evol; AU.nat.gain.value = save.set.nvol;
+  AU.eng.gain.value = save.set.evol; AU.nat.gain.value = save.set.nvol; musVolume();
 }
 // Motorlyden lages som en løkke av tenningsstøt, slik at den høres ut som en ekte motor
 function engineBuffer(kind) {

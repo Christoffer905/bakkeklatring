@@ -428,7 +428,7 @@ let settingsFrom = 'menu';
 function renderSettings() {
   const seg = (id, key, val) => document.querySelectorAll(`#${id} button`).forEach(b => b.setAttribute('aria-pressed', String(b.dataset[key] === val)));
   seg('sLang', 'lang', save.set.lang); seg('sQ', 'q', save.set.qAuto ? 'auto' : save.set.q); seg('sCam', 'cam', save.set.cam); seg('sWx', 'wx', save.set.weather);
-  $('sSound').checked = save.set.sound; $('sVol').value = save.set.vol; $('sEVol').value = save.set.evol; $('sNVol').value = save.set.nvol;
+  $('sSound').checked = save.set.sound; $('sVol').value = save.set.vol; $('sEVol').value = save.set.evol; $('sNVol').value = save.set.nvol; $('sMVol').value = save.set.mvol;
   $('sShake').checked = save.set.shake; $('sFps').checked = save.set.fps; $('sDay').checked = save.set.day;
   $('fps').classList.toggle('hidden', !save.set.fps);
 }
@@ -442,7 +442,7 @@ $('sQ').addEventListener('click', e => { const b = e.target.closest('[data-q]');
 $('sCam').addEventListener('click', e => { const b = e.target.closest('[data-cam]'); if (!b) return; save.set.cam = b.dataset.cam; store(); renderSettings(); tick(); });
 $('sWx').addEventListener('click', e => { const b = e.target.closest('[data-wx]'); if (!b) return; save.set.weather = b.dataset.wx; if (b.dataset.wx === 'auto') rainTarget = 0; store(); renderSettings(); tick(); });
 $('sSound').addEventListener('change', e => { save.set.sound = e.target.checked; store(); audioInit(); applyVolume(); tick(); });
-for (const [id, key] of [['sVol', 'vol'], ['sEVol', 'evol'], ['sNVol', 'nvol']]) { $(id).addEventListener('input', e => { save.set[key] = +e.target.value; audioInit(); applyVolume(); }); $(id).addEventListener('change', () => { store(); tick(); }); }
+for (const [id, key] of [['sVol', 'vol'], ['sEVol', 'evol'], ['sNVol', 'nvol'], ['sMVol', 'mvol']]) { $(id).addEventListener('input', e => { save.set[key] = +e.target.value; audioInit(); applyVolume(); }); $(id).addEventListener('change', () => { store(); tick(); }); }
 $('sShake').addEventListener('change', e => { save.set.shake = e.target.checked; store(); if (e.target.checked) shake = 0.4; });
 $('sFps').addEventListener('change', e => { save.set.fps = e.target.checked; store(); renderSettings(); });
 $('sDay').addEventListener('change', e => { save.set.day = e.target.checked; if (e.target.checked && Math.abs(dayH - 13) < 0.01) dayH = 13; store(); });
@@ -663,6 +663,7 @@ function update(dt, time) {
   const onG2 = veh.wh[0].on || veh.wh[1].on, gravK = save.track === 'fjord' ? 0.3 : save.track === 'winter' ? (veh.ice > 0.3 ? 0.15 : 0.6) : veh.snow > 0.3 ? 0.4 : 1;
   engineSound(rpm, state === 'play' && (inp.gas || inp.brake) && fuel > 0 ? 1 : 0, state === 'play', onG2 && state === 'play' ? Math.min(1, Math.abs(veh.vx) / 18) * gravK : 0, state === 'play' ? Math.min(1, (veh.skid || 0) / 3 + Math.max(0, Math.abs(veh.wh[0].slip) - 2) * 0.08) : 0);
   updateAmbience(dt, dayF, night, rain, spd, onG);
+  musUpdate(dt);
   updateWorldLight(dt);
   updateRain(dt, rain);
   updateAnimals(dt);
@@ -763,6 +764,6 @@ window.__game = { audio: () => (AU.ctx ? AU.ctx.state + ' ' + (AU.engNode ? 'wor
   get state() { return state; }, get veh() { return veh; }, inp, startRun, toMenu, renderer, scene,
   switchVehicle: v => { switchVehicle(v); renderMenu(); }, switchTrack: tr => { switchTrack(tr); renderMenu(); },
   setTime: h => { dayH = h; updateWorldLight(0); updateEnv(); }, setRain: r => { rain = rainTarget = r; C.ENV.wet = r; updateWorldLight(0); }, setMist: v => { mist = mistTarget = v; updateWorldLight(0); }, spawnMoose,
-  dbg: { far, MTNW, clouds, sea, world, FARM, chunks, get ao() { return aoPass; } }, goSelect, leaveSelect, pick: pid => { SEL.pick = pid; renderSelect(); }, get layout() { return layout; }, get cam() { return { cam: camera.position.toArray().map(v => +v.toFixed(2)), look: camLook.toArray().map(v => +v.toFixed(2)), VP: VP.toArray().map(v => +v.toFixed(2)), orbitA, state, root: VIS[vtype].root.position.toArray().map(v => +v.toFixed(2)) }; }, stopLoop: () => { noLoop = true; }, bench: () => { const t = performance.now(); clearChunks(); updateChunks(veh.x, true); return (performance.now() - t) / chunks.size; }, renderOnce: () => { updateLod(); renderNow(); }, setCam: m => { save.set.cam = m; }, dbgCam: a => { dbgCam = a; }, dbgCamW: a => { dbgCam = a; if (a) a.w = true; }, get chunksN() { return chunks.size; },
+  musRender, dbg: { far, MTNW, clouds, sea, world, FARM, chunks, get ao() { return aoPass; } }, goSelect, leaveSelect, pick: pid => { SEL.pick = pid; renderSelect(); }, get layout() { return layout; }, get cam() { return { cam: camera.position.toArray().map(v => +v.toFixed(2)), look: camLook.toArray().map(v => +v.toFixed(2)), VP: VP.toArray().map(v => +v.toFixed(2)), orbitA, state, root: VIS[vtype].root.position.toArray().map(v => +v.toFixed(2)) }; }, stopLoop: () => { noLoop = true; }, bench: () => { const t = performance.now(); clearChunks(); updateChunks(veh.x, true); return (performance.now() - t) / chunks.size; }, renderOnce: () => { updateLod(); renderNow(); }, setCam: m => { save.set.cam = m; }, dbgCam: a => { dbgCam = a; }, dbgCamW: a => { dbgCam = a; if (a) a.w = true; }, get chunksN() { return chunks.size; },
   setOrbit: (a, p) => { orbitA = a; orbitP = p; orbitIdle = -1e9; }
 };
