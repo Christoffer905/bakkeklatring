@@ -58,7 +58,7 @@ function ghostUpdate(dt) {
   const prev = C.brId ? C.brId() : 0; if (C.setBranchId) C.setBranchId(br);
   trackPos(x, u, y, GH.obj.position); GH.obj.rotation.set(0, -(C.heading(x) + psi), a, 'YZX');
   if (C.setBranchId) C.setBranchId(prev);
-  GH.tag.position.copy(GH.obj.position); GH.tag.position.y += vtype === 'bike' ? 2.4 : 2.9;
+  GH.tag.position.copy(GH.obj.position); GH.tag.position.y += vtype === 'bike' ? 2.4 : vtype === 'monster' ? 3.4 : vtype === 'tractor' ? 3.2 : 2.9;
   // Hjulene på spøkelset snurrer med farten
   const sp = (at(0) - d[Math.max(0, i - 1) * 6]) / GDT;
   for (const s of GH.spins || []) s.m.rotation.z += (s.far ? 1 : -1) * sp * dt / 0.45;

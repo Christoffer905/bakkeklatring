@@ -523,6 +523,24 @@ window.Core = (function () {
       M: 8.5, I: 7.6, MW: 1.0, R: 0.4, anch: [[-1.2, -0.12], [1.15, -0.12]], comp: 0.24, ext: 0.24, wb: 2.35, halfW: 0.9,
       hull: [[-2.02, -0.08], [-1.95, 0.3], [-1.55, 0.55], [-1.0, 0.55], [0.2, 0.6], [0.45, 1.02], [1.6, 0.62], [1.96, -0.12], [1.5, -0.2], [0.0, -0.2], [-1.6, -0.15]],
       head: [-0.56, 1.26], headR: 0.2
+    },
+    // Traktor: store bakhjul, små forhjul, tung og seig
+    tractor: {
+      M: 12.5, I: 15, MW: 1.6, R: 0.78, Rw: [0.78, 0.44], anch: [[-0.95, -0.05], [1.25, -0.39]], comp: 0.22, ext: 0.2, wb: 2.2, halfW: 1.0,
+      hull: [[-1.5, -0.3], [-1.5, 0.3], [-1.15, 2.3], [0.15, 2.3], [0.15, 0.6], [2.05, 0.55], [2.6, 0.0], [2.5, -0.38], [0.6, -0.45], [-0.6, -0.4]],
+      head: [-0.5, 2.25], headR: 0.06
+    },
+    // Monstertruck: enorme hjul og myk, lang fjæring
+    monster: {
+      M: 12, I: 14, MW: 1.9, R: 0.85, anch: [[-1.25, -0.6], [1.3, -0.6]], comp: 0.6, ext: 0.55, wb: 2.55, halfW: 1.3,
+      hull: [[-2.15, 0.1], [-2.15, 0.85], [-0.95, 0.88], [-0.9, 1.85], [0.15, 1.85], [0.75, 0.92], [2.15, 0.72], [2.22, 0.12], [0.0, -0.2], [-1.6, -0.2]],
+      head: [-0.35, 1.85], headR: 0.06
+    },
+    // Snøscooter: belte bak og ski foran, glimrende grep på snø og is
+    sled: {
+      M: 6.5, I: 4.6, MW: 0.8, R: 0.32, Rw: [0.32, 0.22], anch: [[-0.7, -0.22], [0.75, -0.32]], comp: 0.24, ext: 0.2, wb: 1.45, halfW: 0.55, snowK: true,
+      hull: [[-1.3, -0.15], [-1.3, 0.3], [-0.2, 0.48], [0.3, 0.75], [0.95, 0.65], [1.4, 0.1], [0.7, -0.35], [-0.9, -0.3]],
+      head: [-0.2, 1.3], headR: 0.22
     }
   };
   function params(type, L) {
@@ -533,6 +551,18 @@ window.Core = (function () {
     if (type === 'racer') return {
       torque: 27 + 5.5 * L.motor, maxSpeed: 17 + 1.6 * L.motor + 0.9 * L.aero, kSus: 260 + 30 * L.fjaering, cSus: 19 + 2.4 * L.fjaering,
       grip: 1.08 + 0.1 * L.dekk, front: 0, react: 0.2, fuelMax: 32 + 6 * L.tank, air: 20 + 5 * L.luft, drag: 0.02 - 0.0015 * L.aero
+    };
+    if (type === 'tractor') return {
+      torque: 100 + 12 * L.motor, maxSpeed: 9.5 + 1.25 * L.motor, kSus: 420 + 35 * L.fjaering, cSus: 28 + 2.5 * L.fjaering,
+      grip: 1.28 + 0.1 * L.dekk, front: 0.09 * L.firehjul, react: 0.14, fuelMax: 42 + 8 * L.tank, air: 26 + 6 * L.luft, drag: 0.03
+    };
+    if (type === 'monster') return {
+      torque: 74 + 9 * L.motor, maxSpeed: 15 + 1.6 * L.motor, kSus: 190 + 20 * L.fjaering, cSus: 15 + 1.8 * L.fjaering,
+      grip: 1.12 + 0.1 * L.dekk, front: 0.1 * L.firehjul, react: 0.3, fuelMax: 34 + 7 * L.tank, air: 36 + 7 * L.luft, drag: 0.024
+    };
+    if (type === 'sled') return {
+      torque: 24 + 4.6 * L.motor, maxSpeed: 16 + 2.0 * L.motor, kSus: 150 + 18 * L.fjaering, cSus: 11 + 1.5 * L.fjaering,
+      grip: 1.15 + 0.1 * L.belte, front: 0, react: 0.3 - 0.02 * L.balanse, fuelMax: 30 + 6 * L.tank, air: 16 + 4 * L.luft, drag: 0.02
     };
     return {
       torque: 34 + 6 * L.motor, maxSpeed: 13 + 1.7 * L.motor, kSus: 230 + 26 * L.fjaering, cSus: 19 + 2.4 * L.fjaering,
@@ -566,9 +596,9 @@ window.Core = (function () {
       v.w += (rx * -fy - ry * -fx) / S.I * dt;
       if (wh.on) anyOn = true;
     }
-    const IW = 0.6 * S.MW * S.R * S.R, maxOm = P.maxSpeed / S.R;
+    const RW = S.Rw || [S.R, S.R], IWs = [0.6 * S.MW * RW[0] * RW[0], 0.6 * S.MW * RW[1] * RW[1]];
     for (let i = 0; i < 2; i++) {
-      const wh = v.wh[i], share = i === 0 ? 1 : P.front * 0.8;
+      const wh = v.wh[i], share = i === 0 ? 1 : P.front * 0.8, IW = IWs[i], maxOm = P.maxSpeed / RW[i];
       if (gas && hasFuel) { if (share > 0) wh.om += P.torque * share / IW * dt * Math.max(0, 1 - wh.om / maxOm); }
       else if (brk) {
         if (wh.om > 0.3) wh.om = Math.max(0, wh.om - 70 * dt);
@@ -581,8 +611,9 @@ window.Core = (function () {
     v.x += v.vx * dt; v.y += v.vy * dt; v.a += v.w * dt;
     for (const wh of v.wh) { wh.x += wh.vx * dt; wh.y += wh.vy * dt; wh.rot += wh.om * dt; }
     let drag = 0;
-    for (const wh of v.wh) {
-      const c = contact(wh.x, wh.y, U), pen = S.R - c.d;
+    for (let wi = 0; wi < 2; wi++) {
+      const wh = v.wh[wi], Ri = RW[wi], IW = IWs[wi];
+      const c = contact(wh.x, wh.y, U), pen = Ri - c.d;
       wh.on = false; wh.slip = 0;
       if (pen > 0) {
         wh.on = true; wh.x += c.nx * pen; wh.y += c.ny * pen;
@@ -592,16 +623,17 @@ window.Core = (function () {
         const sf = surfAt(wh.x, U);
         if (sf) {
           if (sf.t === 1) { gm *= 1 - 0.25 * sf.w; if (sf.w > v.mud) v.mud = sf.w; drag = Math.max(drag, 0.9 * sf.w); }
-          else if (sf.t === 3) { gm *= 1 - 0.42 * sf.w; if (sf.w > v.snow) v.snow = sf.w; if (TRACK === 'winter') drag = Math.max(drag, (0.7 + 0.06 * Math.abs(v.vx)) * sf.w); }
+          else if (sf.t === 3) { gm *= 1 - 0.42 * sf.w; if (sf.w > v.snow) v.snow = sf.w; if (TRACK === 'winter') drag = Math.max(drag, (0.7 + 0.06 * Math.abs(v.vx)) * sf.w * (S.snowK ? 0.15 : 1)); }
           else if (sf.t === 4) { gm *= 1 - 0.72 * sf.w; if (sf.w > v.ice) v.ice = sf.w; }
           else { gm *= 0.8; if (sf.w > v.water) v.water = sf.w; drag = Math.max(drag, (1.4 + 0.2 * Math.abs(v.vx)) * sf.w); }
         }
-        const vt = wh.vx * c.tx + wh.vy * c.ty, slip = vt - wh.om * S.R;
+        if (S.snowK) { if (TRACK === 'winter') gm = Math.max(gm, gBase * 1.2); else if (!sf || sf.t !== 3) { gm *= 0.7; drag = Math.max(drag, 0.75); } }
+        const vt = wh.vx * c.tx + wh.vy * c.ty, slip = vt - wh.om * Ri;
         wh.slip = slip;
-        let j = -slip / (1 / S.MW + S.R * S.R / IW);
+        let j = -slip / (1 / S.MW + Ri * Ri / IW);
         const cap = P.grip * gm * (Math.min(wh.n || 0, S.M * G * 0.9) * 0.85 + (S.M / 2) * G * 0.15 + S.MW * G) * dt * 1.6;
         j = Math.max(-cap, Math.min(cap, j));
-        wh.vx += j / S.MW * c.tx; wh.vy += j / S.MW * c.ty; wh.om -= j * S.R / IW;
+        wh.vx += j / S.MW * c.tx; wh.vy += j / S.MW * c.ty; wh.om -= j * Ri / IW;
       }
     }
     if (drag > 0) { const d = Math.min(Math.abs(v.vx), drag * dt) * Math.sign(v.vx); v.vx -= d; for (const wh of v.wh) wh.vx -= d; }
@@ -634,7 +666,7 @@ window.Core = (function () {
       const ut = Math.max(-lim * 0.55, Math.min(lim * 0.55, k * 22 * sv));
       const psiD = Math.max(-0.35, Math.min(0.35, (ut - v.u) * 0.32 * sv));
       const yawD = k * v.vx + (psiD - v.psi) * 3.4;
-      const amax = 6.8 * P.grip * gBase * (TRACK === 'winter' ? 1 - 0.62 * wIce(v.x, v.u) : 1), yMax = Math.min(amax / vv, vv / S.wb * Math.tan(dmax));
+      const amax = 6.8 * P.grip * gBase * (TRACK === 'winter' ? (S.snowK ? 1.15 : 1 - 0.62 * wIce(v.x, v.u)) : 1), yMax = Math.min(amax / vv, vv / S.wb * Math.tan(dmax));
       if (onG) { v.yaw = Math.max(-yMax, Math.min(yMax, yawD)); v.skid = Math.max(0, Math.abs(k * v.vx) - yMax) * vv; }
       else v.yaw *= 1 - 3 * dt;
       const st = Math.max(-1, Math.min(1, Math.atan(v.yaw * S.wb / vv) / 0.52 * sv));

@@ -179,7 +179,10 @@ const ENGINE_WORKLET = `
 const KINDS = {
   car:   { cyl: 4, idle: 750,  max: 4300,  dec: 0.0065, knock: 0.34, f1: 140, q1: 2.4, f2: 620,  q2: 1.6, g1: 1.0, g2: 0.45, lp0: 700,  lp1: 2000, jit: 0.08, vol: 1.0 },
   bike:  { cyl: 1, idle: 1500, max: 11000, dec: 0.0042, knock: 0.22, f1: 360, q1: 3.2, f2: 1350, q2: 2.2, g1: 1.0, g2: 0.7,  lp0: 1200, lp1: 3800, jit: 0.14, vol: 3.0 },
-  racer: { cyl: 4, idle: 620,  max: 3500,  dec: 0.009,  knock: 0.18, f1: 105, q1: 2.0, f2: 430,  q2: 1.3, g1: 1.0, g2: 0.35, lp0: 650,  lp1: 1700, jit: 0.2,  vol: 1.1 }
+  racer: { cyl: 4, idle: 620,  max: 3500,  dec: 0.009,  knock: 0.18, f1: 105, q1: 2.0, f2: 430,  q2: 1.3, g1: 1.0, g2: 0.35, lp0: 650,  lp1: 1700, jit: 0.2,  vol: 1.1 },
+  sled:  { cyl: 3, idle: 1900, max: 8500,  dec: 0.0045, knock: 0.26, f1: 300, q1: 3.0, f2: 1150, q2: 2.0, g1: 1.0, g2: 0.65, lp0: 1100, lp1: 4200, jit: 0.12, vol: 2.4 },
+  tractor: { cyl: 3, idle: 550, max: 2300, dec: 0.012, knock: 0.5, f1: 85, q1: 2.2, f2: 380, q2: 1.4, g1: 1.0, g2: 0.5, lp0: 500, lp1: 1500, jit: 0.1, vol: 1.2 },
+  monster: { cyl: 8, idle: 700, max: 5600, dec: 0.008, knock: 0.3, f1: 95, q1: 2.2, f2: 420, q2: 1.4, g1: 1.0, g2: 0.4, lp0: 600, lp1: 2200, jit: 0.1, vol: 1.15 }
 };
 function bq(f, q, sr) { const w = 2 * Math.PI * f / sr, al = Math.sin(w) / (2 * q), a0 = 1 + al; return [al / a0, 0, -al / a0, -2 * Math.cos(w) / a0, (1 - al) / a0]; }
 class EngineProc extends AudioWorkletProcessor {

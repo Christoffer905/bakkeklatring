@@ -9,7 +9,10 @@ const VIS = {};
 const PATG = {
   car: { uHalfZ: 0.84, uFront: 2.02, uBack: -1.96, uBand: 0.16, uYMin: -0.22, uYMax: 0.53, uRaceY: 0.44, uGTop: 0.12, uGBot: -0.25 },
   bike: { uHalfZ: 0.21, uFront: 0.56, uBack: -1.3, uBand: 0.4, uYMin: 0.2, uYMax: 0.62, uRaceY: 0.45, uGTop: 0.5, uGBot: 0.0 },
-  racer: { uHalfZ: 0.6, uFront: 1.6, uBack: -1.98, uBand: 0.3, uYMin: -0.05, uYMax: 0.6, uRaceY: 0.5, uGTop: 0.15, uGBot: -0.06 }
+  racer: { uHalfZ: 0.6, uFront: 1.6, uBack: -1.98, uBand: 0.3, uYMin: -0.05, uYMax: 0.6, uRaceY: 0.5, uGTop: 0.15, uGBot: -0.06 },
+  sled: { uHalfZ: 0.44, uFront: 1.35, uBack: -1.3, uBand: 0.3, uYMin: -0.1, uYMax: 0.72, uRaceY: 0.45, uGTop: 0.2, uGBot: -0.15 },
+  tractor: { uHalfZ: 0.32, uFront: 2.0, uBack: -1.2, uBand: 0.2, uYMin: -0.2, uYMax: 0.55, uRaceY: 0.45, uGTop: 0.1, uGBot: -0.3 },
+  monster: { uHalfZ: 0.96, uFront: 2.2, uBack: -2.15, uBand: 0.22, uYMin: 0.08, uYMax: 0.95, uRaceY: 0.8, uGTop: 0.5, uGBot: 0.1 }
 };
 function applyPaint() {
   const p = save.veh[vtype].paint, u = MAT.paint.userData.u;
@@ -46,7 +49,7 @@ const BLOB = (() => {
 function syncBlob() {
   const g = C.groundVis(veh.x, veh.u), sl = (C.prof(veh.x + 1) - C.prof(veh.x - 1)) / 2, hgt = veh.y - g;
   trackPos(veh.x, veh.u, g + 0.04, BLOB.position); BLOB.rotation.set(0, -(C.heading(veh.x) + veh.psi), Math.atan(sl), 'YZX');
-  const L = vtype === 'bike' ? 2.4 : 4.6, W = vtype === 'bike' ? 0.95 : vtype === 'racer' ? 1.9 : 2.5, k = 1 + Math.max(0, hgt - 0.6) * 0.25;
+  const L = vtype === 'bike' ? 2.4 : vtype === 'sled' ? 3.0 : vtype === 'monster' ? 5.2 : 4.6, W = vtype === 'bike' ? 0.95 : vtype === 'racer' || vtype === 'sled' ? 1.9 : vtype === 'monster' ? 3.4 : 2.5, k = 1 + Math.max(0, hgt - 0.6) * 0.25;
   BLOB.scale.set(L * k, 1, W * k); BLOB.material.opacity = 0.62 * clamp(1 - (hgt - 0.7) / 3.5, 0, 1); BLOB.visible = VIS[vtype].root.visible && state !== 'select';
 }
 // ================= Synk av 3D-modell med fysikk =================
@@ -60,27 +63,29 @@ function syncVehicle(time, dt = 1 / 60) {
   const want = vtype === 'bike' ? clamp(Math.atan(veh.vx * veh.yaw / 9.8) * 0.9, -0.6, 0.6) : 0;
   roll += (want - roll) * Math.min(1, dt * 8);
   V.root.rotation.set(roll, -yaw, veh.a, 'YZX');
-  if (vtype === 'car' || vtype === 'racer') {
-    const S = C.SPECS[vtype], wz = V.wz || 0.95, steerA = veh.steer * 0.5 / (1 + Math.abs(veh.vx) / 16);
+  if (V.wheels) {
+    const S = C.SPECS[vtype], wzD = V.wz || 0.95, steerA = veh.steer * 0.5 / (1 + Math.abs(veh.vx) / 16);
     let rl = 0;
     for (let i = 0; i < 2; i++) {
-      const wh = veh.wh[i], L = wheelLocal(wh, tD), sw = veh.x + L.x, g0 = C.groundVis(sw, veh.u);
+      const wz = V.wzA ? V.wzA[i] : wzD, wh = veh.wh[i], L = wheelLocal(wh, tD), sw = veh.x + L.x, g0 = C.groundVis(sw, veh.u);
       for (const w of V.wheels[i]) {
         const sd = w.far ? -1 : 1, gs = C.groundVis(sw, veh.u + sd * wz * Math.cos(veh.psi)) - g0, off = wh.on ? clamp(gs, -0.22, 0.22) : 0;
         w.off = (w.off || 0) + (off - (w.off || 0)) * Math.min(1, dt * 14);
         w.hub.position.set(L.x, L.y + w.off, sd * wz);
         const st = i === 1 ? steerA : 0;
         if (w.far) { w.hub.rotation.set(0, Math.PI + st, 0); w.spin.rotation.z = wh.rot + veh.a; } else { w.hub.rotation.set(0, st, 0); w.spin.rotation.z = -wh.rot - veh.a; }
+        if (V.noSpin && V.noSpin[i]) w.spin.rotation.z = 0;
         rl += sd * w.off;
       }
+      if (V.belt && i === 0) V.belt.offset.y = -wh.rot * (S.Rw ? S.Rw[0] : S.R) / 2.4;
       if (V.axles) { V.axles[i].position.set(L.x, L.y + (V.wheels[i][0].off + V.wheels[i][1].off) / 2, -wz + 0.1); V.axles[i].rotation.set(Math.PI / 2, 0, Math.atan2(V.wheels[i][0].off - V.wheels[i][1].off, 2 * wz)); V.axles[i].scale.set(1, 2 * wz - 0.2, 1); }
       if (V.diffs) V.diffs[i].position.set(L.x, L.y + (V.wheels[i][0].off + V.wheels[i][1].off) / 2, 0);
     }
     // Karosseriet krenger litt med terrenget og i svingene
-    const bodyRoll = clamp(Math.atan2(rl / 2, 2 * wz) * 0.7 - (vtype === 'car' ? 0.05 : 0.03) * veh.vx * veh.yaw, -0.18, 0.18);
+    const bodyRoll = clamp(Math.atan2(rl / 2, 2 * wzD) * 0.7 - (vtype === 'car' ? 0.05 : 0.03) * veh.vx * veh.yaw, -0.18, 0.18);
     V.bodyRoll = (V.bodyRoll || 0) + (bodyRoll - (V.bodyRoll || 0)) * Math.min(1, dt * 6);
     V.body.rotation.x = V.bodyRoll;
-    if (vtype === 'car') {
+    if (V.susp) {
       for (const s of V.susp) {
         const ax = S.anch[s.i][0], L = wheelLocal(veh.wh[s.i], tD), wo = V.wheels[s.i][s.sd > 0 ? 0 : 1].off || 0;
         tA.set(ax, 0.08, s.sd * 0.62); tB.set(L.x, L.y + wo, s.sd * 0.8);
@@ -88,7 +93,7 @@ function syncVehicle(time, dt = 1 / 60) {
         tC.set(ax - Math.sign(ax) * 0.55, -0.35, s.sd * 0.45); placeSeg(s.arm, tC, tB);
       }
       V.flagG.rotation.y = Math.sin(time * 9) * 0.25 + clamp(-veh.vx * 0.03, -0.5, 0.5);
-    } else {
+    } else if (V.arms) {
       for (const a of V.arms) { const ax = S.anch[a.i][0], L = wheelLocal(veh.wh[a.i], tD), wo = V.wheels[a.i][a.sd > 0 ? 0 : 1].off || 0; tA.set(ax - Math.sign(ax) * 0.1, -0.06, a.sd * 0.38); tB.set(L.x, L.y + wo, a.sd * 0.62); placeSeg(a.m, tA, tB); }
       V.scarfG.rotation.y = Math.sin(time * 11) * 0.3 + 0.2; V.scarfG.rotation.z = clamp(veh.vx * 0.02, 0, 0.5) * -1 + Math.sin(time * 7) * 0.1;
     }
@@ -104,7 +109,7 @@ function syncVehicle(time, dt = 1 / 60) {
   }
   // Frontlys
   V.root.updateMatrixWorld();
-  headLight.position.copy(V.root.localToWorld(tA.set(vtype === 'bike' ? 0.7 : 2.0, vtype === 'bike' ? 0.5 : 0.15, 0)));
+  headLight.position.copy(V.root.localToWorld(tA.set(V.lamp ? V.lamp[0] : vtype === 'bike' ? 0.7 : 2.0, V.lamp ? V.lamp[1] : vtype === 'bike' ? 0.5 : 0.15, 0)));
   headLight.target.position.copy(V.root.localToWorld(tB.set(14, -1.6, 0))); headLight.target.updateMatrixWorld();
 }
 
@@ -174,7 +179,7 @@ function updateCamera(dt) {
     selectCam(tA, tB); camPos.lerp(tA, 1 - Math.exp(-dt * 4)); camLook.lerp(tB, 1 - Math.exp(-dt * 5)); camYaw = C.heading(veh.x);
   } else if (state === 'menu' || state === 'loading') {
     if (!orbitDrag) { orbitIdle += dt; if (orbitIdle > 2) orbitA += dt * 0.12; }
-    const len = vtype === 'bike' ? 2.8 : 4.4, hgt = vtype === 'bike' ? 1.9 : vtype === 'racer' ? 1.3 : 1.8;
+    const len = vtype === 'bike' ? 2.8 : vtype === 'sled' ? 3.0 : vtype === 'monster' ? 4.9 : 4.4, hgt = vtype === 'bike' ? 1.9 : vtype === 'racer' ? 1.3 : vtype === 'monster' ? 3.3 : vtype === 'tractor' ? 3.1 : 1.8;
     const R = Math.min(camera.aspect < 0.9 ? 18 : 14, Math.max(vtype === 'bike' ? 5.0 : 6.2, len * 1.25 / (2 * tanV * camera.aspect * layout.aw), hgt * 1.5 / (2 * tanV * layout.ah)));
     const ty = VP.y + (vtype === 'bike' ? 0.45 : vtype === 'racer' ? 0.2 : 0.35);
     tA.set(VP.x + Math.sin(orbitA) * R * Math.cos(orbitP), ty + R * Math.sin(orbitP) + 0.3, VP.z + Math.cos(orbitA) * R * Math.cos(orbitP));
@@ -191,7 +196,7 @@ function updateCamera(dt) {
       trackPos(veh.x + 2, veh.u, VP.y + 0.7, tB);
     } else {
       const hi = mode === 'far';
-      const dist = (car ? 8.6 : 6.6) * (hi ? 1.45 : 1) * (port ? 1.2 : 1) + Math.min(2.5, spd * 0.1), hgt = (car ? 3.1 : 2.6) * (hi ? 2.0 : 1) * (vtype === 'racer' ? 0.85 : 1);
+      const dist = (vtype === 'monster' ? 10 : vtype === 'tractor' ? 9.2 : car ? 8.6 : 6.6) * (hi ? 1.45 : 1) * (port ? 1.2 : 1) + Math.min(2.5, spd * 0.1), hgt = (vtype === 'monster' ? 3.9 : vtype === 'tractor' ? 3.6 : car ? 3.1 : 2.6) * (hi ? 2.0 : 1) * (vtype === 'racer' ? 0.85 : 1);
       const fx = Math.cos(camYaw), fz = Math.sin(camYaw), rel = camYaw - h0;
       tA.set(VP.x - fx * dist, VP.y + hgt, VP.z - fz * dist);
       tA.y = Math.max(tA.y, terrainY(veh.x - dist * Math.cos(rel), veh.u - dist * Math.sin(rel)) + 1.4);
@@ -310,6 +315,9 @@ const ICON = {
 };
 const ico = k => `<svg class="i" viewBox="0 0 24 24">${ICON[k]}</svg>`;
 function vehSvg(k, p) {
+  if (k === 'sled') return `<svg viewBox="0 0 140 72"><path d="M14 60 L104 60 Q118 60 122 52" stroke="#24272e" stroke-width="4" fill="none" stroke-linecap="round"/><rect x="22" y="40" width="52" height="16" rx="8" fill="#1b1c20"/><circle cx="30" cy="48" r="5" fill="#9aa4b2"/><circle cx="66" cy="48" r="5" fill="#9aa4b2"/><path d="M20 40 L76 40 L86 30 Q104 26 118 36 Q124 42 116 46 L80 46 L76 40Z" fill="${p.body}"/><path d="M86 30 L94 16 L100 18 L96 30Z" fill="#cdeeff" opacity="0.8"/><path d="M90 46 L104 58" stroke="#24272e" stroke-width="3"/><rect x="34" y="32" width="30" height="8" rx="4" fill="#191a1f"/><circle cx="56" cy="14" r="7" fill="${p.helmet}"/><path d="M50 20 L62 20 L66 34 L48 34Z" fill="${p.suit}"/><path d="M62 24 L84 26" stroke="${p.suit}" stroke-width="4" stroke-linecap="round"/><rect x="${p.pat ? 22 : -99}" y="42" width="54" height="3" fill="${p.patc}"/></svg>`;
+  if (k === 'tractor') return `<svg viewBox="0 0 140 72"><circle cx="38" cy="46" r="22" fill="#1b1c20"/><circle cx="38" cy="46" r="12" fill="${p.rim}"/><circle cx="108" cy="56" r="12" fill="#1b1c20"/><circle cx="108" cy="56" r="6" fill="${p.rim}"/><path d="M60 50 L60 30 L120 30 Q126 30 126 36 L126 50Z" fill="${p.body}"/><path d="M16 46 Q16 22 38 22 Q60 22 60 46 L56 46 Q56 27 38 27 Q20 27 20 46Z" fill="${p.body}"/><path d="M30 26 L30 4 L66 4 L66 30" stroke="#2a2e37" stroke-width="3" fill="none"/><rect x="28" y="2" width="40" height="5" rx="2" fill="${p.body}"/><rect x="32" y="8" width="32" height="20" fill="#cdeeff" opacity="0.5"/><rect x="96" y="12" width="4" height="18" fill="#2a2e37"/><circle cx="46" cy="16" r="6" fill="#f1c7a5"/></svg>`;
+  if (k === 'monster') return `<svg viewBox="0 0 140 72"><circle cx="32" cy="50" r="20" fill="#1b1c20"/><circle cx="108" cy="50" r="20" fill="#1b1c20"/><circle cx="32" cy="50" r="9" fill="${p.rim}"/><circle cx="108" cy="50" r="9" fill="${p.rim}"/><path d="M8 34 L8 22 L50 22 L58 6 L86 6 L96 22 L130 24 Q134 26 134 32 L134 34Z" fill="${p.body}"/><path d="M60 9 L84 9 L91 21 L56 21Z" fill="#cdeeff" opacity="0.7"/><path d="M${p.pat === 3 ? '134 26 L108 27 L116 29 L100 31 L114 33 L134 33Z' : '0 0'}" fill="${p.patc}"/><g stroke="#2a2e37" stroke-width="3"><path d="M24 34 L30 44 M110 34 L106 44"/></g><rect x="54" y="2" width="26" height="3" fill="#2a2e37"/><circle cx="70" cy="14" r="5" fill="#f1c7a5"/></svg>`;
   if (k === 'car') return `<svg viewBox="0 0 140 72"><path d="M10 46 L12 30 Q13 26 19 26 L47 25 L52 36 L73 36 L80 21 L88 21 L95 31 L126 33 Q132 34 132 40 L131 47 L10 47 Z" fill="${p.body}"/><path d="M50 36 L55 11 L84 13 L94 31" stroke="#2a2e37" stroke-width="3.5" fill="none" stroke-linejoin="round"/><circle cx="64" cy="22" r="6.5" fill="${p.helmet}"/><rect x="58" y="27" width="11" height="10" rx="3" fill="${p.suit}"/><g fill="#1b1c20"><circle cx="34" cy="51" r="14"/><circle cx="108" cy="51" r="14"/></g><g fill="${p.rim}"><circle cx="34" cy="51" r="7"/><circle cx="108" cy="51" r="7"/></g></svg>`;
   if (k === 'racer') return `<svg viewBox="0 0 140 72"><path d="M8 44 Q10 30 40 28 L62 26 Q66 20 74 20 Q80 20 82 26 L104 28 Q130 30 134 42 Q130 50 104 50 L36 50 Q10 50 8 44Z" fill="${p.body}"/><circle cx="72" cy="17" r="6.5" fill="${p.helmet}"/><rect x="66" y="21" width="12" height="7" rx="3" fill="${p.suit}"/><path d="M84 26 L88 18" stroke="#cfd8e6" stroke-width="3"/><g fill="#1b1c20"><circle cx="34" cy="52" r="13"/><circle cx="110" cy="52" r="13"/></g><g fill="none" stroke="${p.rim}" stroke-width="2.5"><circle cx="34" cy="52" r="8.5"/><circle cx="110" cy="52" r="8.5"/></g><circle cx="58" cy="38" r="6" fill="#fff"/></svg>`;
   return `<svg viewBox="0 0 140 72"><g fill="none" stroke="#1b1c20" stroke-width="5"><circle cx="30" cy="52" r="15"/><circle cx="110" cy="52" r="15"/></g><g fill="none" stroke="${p.rim}" stroke-width="2.5"><circle cx="30" cy="52" r="10"/><circle cx="110" cy="52" r="10"/></g><path d="M30 52 L62 46 L84 22 M62 46 L58 30 M86 24 L110 52" stroke="#2a2e37" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M18 30 L50 32 L54 38 L28 38 Z" fill="${p.body}"/><path d="M48 32 Q58 20 80 23 L90 29 L78 35 L56 35 Z" fill="${p.body}"/><path d="M24 29 L62 27" stroke="#191a1f" stroke-width="4.5" stroke-linecap="round"/><path d="M52 26 L70 12" stroke="${p.suit}" stroke-width="9" stroke-linecap="round"/><path d="M52 28 L64 40 L58 50" stroke="#2a2f3a" stroke-width="6" fill="none" stroke-linecap="round"/><circle cx="74" cy="9" r="6.5" fill="${p.helmet}"/></svg>`;
@@ -643,7 +651,7 @@ function update(dt, time) {
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').classList.remove('show'); }
   const spd = Math.abs(veh.vx), onG = veh.wh[0].on || veh.wh[1].on;
   if (state === 'play' || state === 'crashed') {
-    const fj = save.track === 'fjord', zs = vtype === 'bike' ? [0] : vtype === 'racer' ? [0.78, -0.78] : [0.95, -0.95];
+    const fj = save.track === 'fjord', zs = vtype === 'bike' || vtype === 'sled' ? [0] : vtype === 'racer' ? [0.78, -0.78] : vtype === 'monster' ? [1.22, -1.22] : [0.95, -0.95];
     for (const wh of veh.wh) if (wh.on && (Math.abs(wh.slip) > 1.3 || veh.mud > 0.3 || veh.water > 0.3 || veh.skid > 0.6) && Math.random() < (fj ? 0.3 : 0.6)) {
       for (const z of zs) {
         trackPos(wh.x - Math.sign(wh.slip || 1) * 0.25, veh.u + z, wh.y - S.R + 0.1, tP);
@@ -752,8 +760,8 @@ function frame(now) {
 
 // ================= Oppstart =================
 initDeco(); buildFar(); buildMtnWorld(); buildWinWorld();
-VIS.car = buildCar2(); VIS.bike = upgradeBike(buildBike()); VIS.racer = buildVintage();
-scene.add(VIS.car.root, VIS.bike.root, VIS.racer.root);
+VIS.car = buildCar2(); VIS.bike = upgradeBike(buildBike()); VIS.racer = buildVintage(); VIS.sled = buildSled(); VIS.tractor = buildTractor(); VIS.monster = buildMonster();
+for (const k of VEHS) scene.add(VIS[k].root);
 switchVehicle(save.sel);
 applyQuality();
 applyLang();

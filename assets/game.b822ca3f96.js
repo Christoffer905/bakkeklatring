@@ -24,6 +24,7 @@ const STR = {
     best: 'Rekord', dragHint: 'Dra for å snu kjøretøyet', tabVeh: 'Kjøretøy', tabTrack: 'Bane', tabPaint: 'Lakk', tabUp: 'Oppgrader', go: 'Kjør!',
     car: 'Terrengbil', carSub: 'Ekte 4x4 med hardtopp, snorkel og lang fjæring. Stødig og sterk.', bike: 'Crossmotorsykkel', bikeSub: 'Lett og kvikk, men steiler lett.',
     racer: 'Veteranbil', racerSub: 'Klassisk roadster fra 30-tallet med eikehjul. Rask på flatt, men lav og ømfintlig.',
+    sled: 'Snøscooter', sledSub: 'Belte bak og ski foran. Konge på snø og is – sliter på gress og grus.', tractor: 'Traktor', tractorSub: 'Store bakhjul og enorm trekkraft. Treg, men klatrer opp nesten alt.', monster: 'Monstertruck', monsterSub: 'Enorme hjul og lang, myk fjæring. Lager hopp du aldri glemmer.',
     meadow: 'Grønne enger', meadowSub: 'Gressløype med gjørme, vannpytter, bekker, stokker, dumper og hoppkanter.',
     fjord: 'Fjordvegen', fjordSub: 'Svingete asfaltvei høyt over fjorden, med hårnålssvinger, rekkverk og fossefall.',
     whoPlays: 'Hvem kjører?', pickPlayer: 'Velg spiller', play: 'Spill!', tagChristoffer: 'Blå skjorte', tagFrancin: 'Briller og krøller', tagFinn: 'Dress og briller',
@@ -51,7 +52,7 @@ const STR = {
       motor: ['Motor', 'Mer kraft og høyere toppfart.'], fjaering: ['Fjæring', 'Stivere og mer stabil over humper og hopp.'],
       dekk: ['Dekk', 'Bedre grep og mindre hjulspinn i bratte bakker og gjørme.'], firehjul: ['Firehjulstrekk', 'Gir kraft til forhjulene også.'],
       balanse: ['Balanse', 'Mindre steiling når du gir gass.'], tank: ['Drivstofftank', 'Større tank, lenger mellom kannene.'],
-      luft: ['Luftkontroll', 'Lettere å vippe i lufta og lande riktig.'], aero: ['Aerodynamikk', 'Høyere toppfart og mindre luftmotstand.']
+      luft: ['Luftkontroll', 'Lettere å vippe i lufta og lande riktig.'], aero: ['Aerodynamikk', 'Høyere toppfart og mindre luftmotstand.'], belte: ['Belte', 'Grovere belte: bedre grep og mindre spinn.']
     }
   },
   en: {
@@ -59,6 +60,7 @@ const STR = {
     best: 'Best', dragHint: 'Drag to turn the vehicle', tabVeh: 'Vehicle', tabTrack: 'Track', tabPaint: 'Paint', tabUp: 'Upgrade', go: 'Drive!',
     car: 'Off-road car', carSub: 'Steady and strong, with four wheels on the ground.', bike: 'Dirt bike', bikeSub: 'Light and nimble, but wheelies easily.',
     racer: 'Vintage car', racerSub: 'A classic 1930s roadster with wire wheels. Fast on the flat, but low and delicate.',
+    sled: 'Snowmobile', sledSub: 'Track at the back, skis up front. King of snow and ice – struggles on grass and gravel.', tractor: 'Tractor', tractorSub: 'Huge rear wheels and massive pulling power. Slow, but climbs almost anything.', monster: 'Monster truck', monsterSub: 'Giant wheels and long, soft suspension. Makes jumps you will never forget.',
     meadow: 'Green Meadows', meadowSub: 'Grass track with mud, puddles, streams, logs, bumps and jumps.',
     fjord: 'Fjord Road', fjordSub: 'Winding tarmac road high above the fjord, with hairpins, guard rails and waterfalls.',
     whoPlays: "Who's driving?", pickPlayer: 'Choose player', play: 'Play!', tagChristoffer: 'Blue shirt', tagFrancin: 'Glasses and curls', tagFinn: 'Suit and glasses',
@@ -86,19 +88,22 @@ const STR = {
       motor: ['Engine', 'More power and a higher top speed.'], fjaering: ['Suspension', 'Firmer and steadier over bumps and jumps.'],
       dekk: ['Tyres', 'More grip and less wheelspin on steep hills and in mud.'], firehjul: ['4WD', 'Sends power to the front wheels too.'],
       balanse: ['Balance', 'Less wheelie when you hit the gas.'], tank: ['Fuel tank', 'Bigger tank, longer between cans.'],
-      luft: ['Air control', 'Easier to tilt in the air and land right.'], aero: ['Aerodynamics', 'Higher top speed and less drag.']
+      luft: ['Air control', 'Easier to tilt in the air and land right.'], aero: ['Aerodynamics', 'Higher top speed and less drag.'], belte: ['Track', 'Chunkier track: more grip and less spin.']
     }
   }
 };
 
 // ================= Lagring =================
 const KEY = 'bakkeklatring-v3';
-const VEHS = ['car', 'bike', 'racer'], TRACKS = ['meadow', 'mountain', 'winter'];
-const UPG = { car: ['motor', 'fjaering', 'dekk', 'firehjul', 'tank', 'luft'], bike: ['motor', 'fjaering', 'dekk', 'balanse', 'tank', 'luft'], racer: ['motor', 'fjaering', 'dekk', 'aero', 'tank', 'luft'] };
+const VEHS = ['car', 'bike', 'racer', 'sled', 'tractor', 'monster'], TRACKS = ['meadow', 'mountain', 'winter'];
+const UPG = { car: ['motor', 'fjaering', 'dekk', 'firehjul', 'tank', 'luft'], bike: ['motor', 'fjaering', 'dekk', 'balanse', 'tank', 'luft'], racer: ['motor', 'fjaering', 'dekk', 'aero', 'tank', 'luft'], sled: ['motor', 'fjaering', 'belte', 'balanse', 'tank', 'luft'], tractor: ['motor', 'fjaering', 'dekk', 'firehjul', 'tank', 'luft'], monster: ['motor', 'fjaering', 'dekk', 'firehjul', 'tank', 'luft'] };
 const DEF_PAINT = {
   car: { body: '#1f6fe0', pat: 1, patc: '#f4f4f4', rim: '#c9ced6', helmet: '#ffc400', suit: '#ff8a1f', numOn: true, num: 7 },
   bike: { body: '#1f6fe0', pat: 2, patc: '#ffc400', rim: '#24272e', helmet: '#f4f4f4', suit: '#1f6fe0', numOn: true, num: 21 },
-  racer: { body: '#1d6b45', pat: 2, patc: '#f4f4f4', rim: '#c9ced6', helmet: '#7a4a24', suit: '#efe8d8', numOn: true, num: 5 }
+  racer: { body: '#1d6b45', pat: 2, patc: '#f4f4f4', rim: '#c9ced6', helmet: '#7a4a24', suit: '#efe8d8', numOn: true, num: 5 },
+  sled: { body: '#e5484d', pat: 1, patc: '#f4f4f4', rim: '#24272e', helmet: '#f4f4f4', suit: '#1f6fe0', numOn: true, num: 9 },
+  tractor: { body: '#c8102e', pat: 0, patc: '#f4f4f4', rim: '#ffc400', helmet: '#ffc400', suit: '#2b5aa8', numOn: true, num: 3 },
+  monster: { body: '#43b324', pat: 3, patc: '#ffc400', rim: '#24272e', helmet: '#ffc400', suit: '#24272e', numOn: true, num: 1 }
 };
 const coarse = matchMedia('(pointer:coarse)').matches;
 const zeroLv = t => Object.fromEntries(UPG[t].map(k => [k, 0]));
@@ -106,7 +111,7 @@ const zeroLv = t => Object.fromEntries(UPG[t].map(k => [k, 0]));
 function autoQ() { const mob = matchMedia('(pointer: coarse)').matches, mem = navigator.deviceMemory || 8, cores = navigator.hardwareConcurrency || 8; if (mem <= 3 || cores <= 4) return mob ? 'low' : 'mid'; return mob ? 'mid' : 'high'; }
 function freshSave() {
   const veh = {}; for (const k of VEHS) veh[k] = { lv: zeroLv(k), paint: { ...DEF_PAINT[k] }, best: { meadow: 0, fjord: 0, mountain: 0, winter: 0 } };
-  return { coins: 0, sel: 'car', track: 'meadow', veh, own: { car: true, bike: false, racer: false, meadow: true, mountain: false, winter: true }, jump: { car: 0, bike: 0, racer: 0 }, mis: { meadow: '', mountain: '', winter: '' }, daily: { d: '', n: 0 }, sum1: { car: false, bike: false, racer: false },
+  return { coins: 0, sel: 'car', track: 'meadow', veh, own: { car: true, bike: false, racer: false, sled: false, tractor: false, monster: false, meadow: true, mountain: false, winter: true }, jump: { car: 0, bike: 0, racer: 0, sled: 0, tractor: 0, monster: 0 }, mis: { meadow: '', mountain: '', winter: '' }, daily: { d: '', n: 0 }, sum1: { car: false, bike: false, racer: false },
     set: { lang: 'no', sound: true, vol: 0.7, evol: 0.55, nvol: 0.7, mvol: 0.5, q: autoQ(), qAuto: true, shake: true, fps: false, cam: 'near', ghost: 'mine', day: true, weather: 'auto', time: 7.0 } };
 }
 function deepMerge(t, s) {
@@ -165,7 +170,7 @@ function store() { try { localStorage.setItem(pkey(PLAYER), JSON.stringify(save)
 const t = k => { const d = STR[save.set.lang] || STR.no; return d[k] ?? STR.no[k] ?? k; };
 const upName = k => (STR[save.set.lang] || STR.no).up[k];
 // Økonomi: oppgraderinger blir dyrere for hvert nivå, og dyrere på de råeste kjøretøyene
-const COSTMUL = { car: 1, bike: 1.25, racer: 1.6 }, PRICE = { bike: 2500, racer: 7500, mountain: 1500, winter: 3000 };
+const COSTMUL = { car: 1, bike: 1.25, racer: 1.6, sled: 1.2, tractor: 1.3, monster: 1.8 }, PRICE = { bike: 2500, racer: 7500, sled: 4000, tractor: 5000, monster: 9000, mountain: 1500, winter: 3000 };
 const cost = (l, k) => Math.round(120 * Math.pow(1.5, l) * (COSTMUL[k] || 1) / 10) * 10;
 const DAILY = [100, 150, 200, 300, 400, 500, 750];
 const fmtN = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
@@ -440,7 +445,7 @@ const DECAL = { car: makeDecal(true), bike: makeDecal(false) };
 MAT.leather = std({ color: '#6b4226', roughness: 0.55 });
 MAT.wood = std({ color: '#7a4a24', roughness: 0.5 });
 MAT.grille = std({ color: '#121418', roughness: 0.5, metalness: 0.5 });
-DECAL.racer = makeDecal(true);
+DECAL.racer = makeDecal(true); DECAL.sled = makeDecal(true); DECAL.tractor = makeDecal(true); DECAL.monster = makeDecal(true);
 const WIND = { value: 0 }, WET = { value: 0 }, WSTR = { value: 1 };
 // Skitt og gjørme på lakken: mest nederst, flekkete, og mer når man kjører i gjørme
 {
@@ -2632,7 +2637,13 @@ const POSES = {
   bike: { pelvis: [-0.27, 0.7, 0], chest: [0.02, 1.02, 0], head: [0.14, 1.25, 0], shL: [0.02, 1.0, -0.19], shR: [0.02, 1.0, 0.19], elL: [0.22, 0.88, -0.29], elR: [0.22, 0.88, 0.29], haL: [0.44, 0.8, -0.34], haR: [0.44, 0.8, 0.34],
     hipL: [-0.25, 0.66, -0.13], hipR: [-0.25, 0.66, 0.13], knL: [0.12, 0.58, -0.23], knR: [0.12, 0.58, 0.23], ftL: [-0.03, 0.12, -0.21], ftR: [-0.03, 0.12, 0.21] },
   racer: { pelvis: [-0.6, 0.36, 0.26], chest: [-0.6, 0.75, 0.26], head: [-0.56, 1.0, 0.26], shL: [-0.6, 0.73, 0.07], shR: [-0.6, 0.73, 0.45], elL: [-0.28, 0.6, 0.05], elR: [-0.28, 0.6, 0.47], haL: [0.12, 0.64, 0.14], haR: [0.12, 0.64, 0.38],
-    hipL: [-0.58, 0.34, 0.16], hipR: [-0.58, 0.34, 0.36], knL: [-0.12, 0.44, 0.16], knR: [-0.12, 0.44, 0.36], ftL: [0.3, 0.06, 0.16], ftR: [0.3, 0.06, 0.36] }
+    hipL: [-0.58, 0.34, 0.16], hipR: [-0.58, 0.34, 0.36], knL: [-0.12, 0.44, 0.16], knR: [-0.12, 0.44, 0.36], ftL: [0.3, 0.06, 0.16], ftR: [0.3, 0.06, 0.36] },
+  sled: { pelvis: [-0.5, 0.6, 0], chest: [-0.32, 0.98, 0], head: [-0.2, 1.24, 0], shL: [-0.32, 0.96, -0.19], shR: [-0.32, 0.96, 0.19], elL: [-0.06, 0.82, -0.3], elR: [-0.06, 0.82, 0.3], haL: [0.22, 0.95, -0.35], haR: [0.22, 0.95, 0.35],
+    hipL: [-0.48, 0.56, -0.12], hipR: [-0.48, 0.56, 0.12], knL: [-0.08, 0.58, -0.26], knR: [-0.08, 0.58, 0.26], ftL: [-0.22, 0.08, -0.38], ftR: [-0.22, 0.08, 0.38] },
+  tractor: { pelvis: [-0.6, 0.66, 0], chest: [-0.56, 1.04, 0], head: [-0.5, 1.3, 0], shL: [-0.56, 1.02, -0.19], shR: [-0.56, 1.02, 0.19], elL: [-0.3, 0.86, -0.24], elR: [-0.3, 0.86, 0.24], haL: [-0.08, 1.1, -0.15], haR: [-0.08, 1.1, 0.15],
+    hipL: [-0.58, 0.63, -0.1], hipR: [-0.58, 0.63, 0.1], knL: [-0.14, 0.7, -0.13], knR: [-0.14, 0.7, 0.13], ftL: [0.05, 0.3, -0.14], ftR: [0.05, 0.3, 0.14] },
+  monster: { pelvis: [-0.45, 0.98, 0.38], chest: [-0.4, 1.35, 0.38], head: [-0.34, 1.58, 0.38], shL: [-0.4, 1.34, 0.19], shR: [-0.4, 1.34, 0.57], elL: [-0.12, 1.15, 0.16], elR: [-0.12, 1.15, 0.6], haL: [0.16, 1.27, 0.25], haR: [0.16, 1.27, 0.51],
+    hipL: [-0.42, 0.96, 0.28], hipR: [-0.42, 0.96, 0.48], knL: [0.05, 1.06, 0.28], knR: [0.05, 1.06, 0.48], ftL: [0.38, 0.75, 0.28], ftR: [0.38, 0.75, 0.48] }
 };
 // Setter valgt spiller som sjåfør i alle kjøretøy
 function applyDriver() {
@@ -4738,6 +4749,147 @@ function driverReset() {
   for (const k of VEHS) { const V = VIS[k]; if (!V || !V.drv) continue; const f = V.drv; if (f.out) { f.out = false; V.body.add(f.g); f.g.scale.set(1, 1, 1); } f.g.position.set(0, 0, 0); f.g.rotation.set(0, 0, 0); f.g.quaternion.identity(); f.head.rotation.set(0, 0, 0); }
   Object.assign(DRV, { lean: 0, lv: 0, roll: 0, rv: 0, bob: 0, bv: 0, nod: 0, nv: 0, tilt: 0, tv: 0, pvx: veh ? veh.vx : 0 });
 }
+// ================= Nye kjøretøy: snøscooter, traktor og monstertruck =================
+// Dekk med valgfri størrelse og grovt mønster (traktor og monstertruck)
+function lugTire(r, w, inner, lugs, chevron) {
+  const hw = w / 2, prof = [[inner, -hw * 0.92], [r - 0.08, -hw], [r - 0.025, -hw * 0.88], [r, -hw * 0.55], [r, hw * 0.55], [r - 0.025, hw * 0.88], [r - 0.08, hw], [inner, hw * 0.92]];
+  const lathe = new THREE.LatheGeometry(prof.map(([a, b]) => new V2(a, b)), 48); lathe.rotateX(Math.PI / 2);
+  const parts = [lathe], lh = r * 0.085;
+  for (let k = 0; k < lugs; k++) {
+    const a = k / lugs * Math.PI * 2;
+    for (const side of [-1, 1]) {
+      const b = new THREE.BoxGeometry(r * 0.12, lh, w * 0.52); if (chevron) b.rotateY(side * 0.55);
+      b.translate(0, r + lh * 0.35, side * w * 0.24); b.rotateZ(a + (chevron ? 0 : side * 0.12)); parts.push(b);
+    }
+  }
+  return merge(parts);
+}
+function bigWheel(r, w, far, kind) {
+  const key = kind + r;
+  if (!GEO[key]) {
+    const inner = r * (kind === 'monster' ? 0.6 : 0.58);
+    GEO[key] = { tire: lugTire(r, w, inner, kind === 'monster' ? 20 : kind === 'tractorR' ? 22 : 16, kind === 'tractorR') };
+    const s = new THREE.Shape(); s.absarc(0, 0, inner * 0.98, 0, Math.PI * 2, false);
+    const holes = kind === 'monster' ? 5 : 8; for (let q = 0; q < holes; q++) { const aa = q / holes * Math.PI * 2, h = new THREE.Path(); h.absarc(Math.cos(aa) * inner * 0.58, Math.sin(aa) * inner * 0.58, inner * (kind === 'monster' ? 0.2 : 0.12), 0, Math.PI * 2, true); s.holes.push(h); }
+    GEO[key].rim = extrude(s, 0.04, 0.012, w * 0.28, 2);
+    const bar = new THREE.CylinderGeometry(inner, inner, w * 0.8, 32, 1, true); bar.rotateX(Math.PI / 2); GEO[key].barrel = bar;
+    const cap = new THREE.CylinderGeometry(inner * 0.22, inner * 0.26, 0.08, 18); cap.rotateX(Math.PI / 2); cap.translate(0, 0, w * 0.32 + 0.03); GEO[key].cap = cap;
+  }
+  const G = GEO[key], hub = new THREE.Group(), spin = new THREE.Group(); hub.add(spin);
+  mk(G.tire, MAT.rubber, spin); mk(G.barrel, MAT.dark, spin, false); mk(G.rim, MAT.rim, spin); mk(G.cap, MAT.chrome, spin, false);
+  return { hub, spin, far };
+}
+// ---------- Traktor: rød, med store bakhjul, førerhus og eksosrør ----------
+function buildTractor() {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  // Motorpanser og grill
+  mk(at(rbox(1.95, 0.72, 0.62, 0.08), 0.98, 0.18), MAT.paint, body);
+  mk(at(rbox(0.12, 0.62, 0.58, 0.03), 1.98, 0.15), MAT.dark, body);
+  for (let k = 0; k < 6; k++) mk(at(new THREE.BoxGeometry(0.03, 0.035, 0.5), 2.04, -0.05 + k * 0.08), MAT.chrome, body, false);
+  for (const z of [0.22, -0.22]) mk(at(new THREE.CylinderGeometry(0.07, 0.07, 0.05, 14).rotateZ(Math.PI / 2), 2.05, 0.38, z), MAT.lamp, body, false);
+  mk(at(rbox(0.9, 0.3, 0.52, 0.03), 1.05, -0.32), MAT.dark, body);
+  // Stigtrinn, plattform og sete
+  mk(at(new THREE.BoxGeometry(1.4, 0.08, 1.15), -0.55, 0.22), MAT.dark, body);
+  mk(at(rbox(0.5, 0.14, 0.5, 0.05), -0.62, 0.5), MAT.seat, body); mk(at(rbox(0.12, 0.5, 0.48, 0.05), -0.86, 0.8), MAT.seat, body);
+  mk(segGeo([0.15, 0.6, 0], [-0.02, 1.08, 0], 0.035, 8), MAT.dark, body);
+  const sw = new THREE.TorusGeometry(0.17, 0.022, 8, 24); sw.rotateY(Math.PI / 2); sw.rotateZ(0.55); sw.translate(-0.04, 1.12, 0); mk(sw, MAT.black, body);
+  // Førerhus: stolper, tak og glass
+  for (const x of [-1.12, 0.1]) for (const z of [0.56, -0.56]) mk(at(new THREE.CylinderGeometry(0.035, 0.04, 2.0, 8), x, 1.25, z), MAT.dark, body);
+  mk(at(rbox(1.45, 0.1, 1.32, 0.04), -0.5, 2.28), MAT.paint, body); mk(at(rbox(1.5, 0.06, 1.36, 0.03), -0.5, 2.21), MAT.dark, body);
+  for (const z of [0.56, -0.56]) mk(at(new THREE.BoxGeometry(1.2, 1.25, 0.02), -0.5, 1.55, z), MAT.glass, body, false);
+  mk(at(new THREE.BoxGeometry(0.02, 1.1, 1.08), 0.1, 1.62), MAT.glass, body, false);
+  for (const z of [0.45, -0.45]) mk(at(new THREE.CylinderGeometry(0.06, 0.06, 0.05, 12).rotateZ(Math.PI / 2), 0.14, 2.18, z), MAT.lamp, body, false);
+  mk(at(new THREE.BoxGeometry(0.14, 0.12, 0.08), -1.15, 2.15, 0.42), MAT.tail, body, false);
+  // Bakskjermer over de store hjulene
+  for (const z of [0.82, -0.82]) {
+    const sh = new THREE.Shape(); sh.absarc(0, 0, 0.95, 0.15, Math.PI - 0.15, false); sh.absarc(0, 0, 0.87, Math.PI - 0.15, 0.15, true);
+    const g = new THREE.ExtrudeGeometry(sh, { depth: 0.36, bevelEnabled: false, curveSegments: 24 }); g.translate(-0.95, -0.05, z > 0 ? 0.62 : -0.98); mk(g, MAT.paint, body);
+  }
+  // Eksosrør, trekkrok og frontvekter
+  mk(at(new THREE.CylinderGeometry(0.055, 0.06, 1.15, 12), 1.4, 1.1, 0.2), MAT.dark, body); mk(at(new THREE.CylinderGeometry(0.075, 0.06, 0.12, 12), 1.4, 1.72, 0.2), MAT.chrome, body);
+  mk(at(new THREE.BoxGeometry(0.25, 0.12, 0.3), -1.45, -0.25), MAT.dark, body);
+  for (let k = 0; k < 4; k++) mk(at(rbox(0.12, 0.34, 0.66, 0.02), 2.16 + k * 0.13, -0.18), MAT.dark, body);
+  for (const z of [1, -1]) { const p = new THREE.PlaneGeometry(0.34, 0.34); if (z < 0) p.rotateY(Math.PI); p.translate(0.9, 0.24, z * 0.316); mk(p, DECAL.tractor.mat, body, false); }
+  const wheels = [[bigWheel(0.78, 0.44, false, 'tractorR'), bigWheel(0.78, 0.44, true, 'tractorR')], [bigWheel(0.44, 0.24, false, 'tractorF'), bigWheel(0.44, 0.24, true, 'tractorF')]];
+  wheels.flat().forEach(w => { if (w.far) w.hub.rotation.y = Math.PI; root.add(w.hub); });
+  const axleG = unitCyl(0.07), axles = [mk(axleG, MAT.dark, root), mk(axleG, MAT.dark, root)];
+  body.traverse(o => { if (o.isMesh && o.material !== MAT.glass) o.castShadow = true; });
+  return { type: 'tractor', root, body, wheels, axles, wzA: [0.82, 0.62], lamp: [2.1, 0.4] };
+}
+// ---------- Monstertruck: pickup på enorme hjul ----------
+function buildMonster() {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const s = new THREE.Shape();
+  s.moveTo(-2.15, 0.1); s.lineTo(-2.15, 0.82); s.lineTo(-0.95, 0.82); s.lineTo(-0.85, 0.9); s.lineTo(0.75, 0.92); s.quadraticCurveTo(2.05, 0.9, 2.15, 0.7); s.lineTo(2.2, 0.15); s.quadraticCurveTo(2.2, 0.08, 2.1, 0.08); s.lineTo(-2.1, 0.08); s.closePath();
+  const shell = new THREE.ExtrudeGeometry(s, { depth: 1.8, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.06, bevelSegments: 3, curveSegments: 20 }); shell.translate(0, 0, -0.9); mk(shell, MAT.paint, body);
+  // Førerhus med vinduer
+  const c = new THREE.Shape(); c.moveTo(-0.95, 0.88); c.lineTo(-0.9, 1.78); c.quadraticCurveTo(-0.85, 1.85, -0.75, 1.85); c.lineTo(0.15, 1.85); c.lineTo(0.75, 0.92); c.closePath();
+  const cab = new THREE.ExtrudeGeometry(c, { depth: 1.66, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 3, curveSegments: 12 }); cab.translate(0, 0, -0.83); mk(cab, MAT.paint, body);
+  const ws = new THREE.Shape(); ws.moveTo(0.2, 1.8); ws.lineTo(0.68, 1.02); ws.lineTo(0.7, 1.02); ws.lineTo(0.22, 1.8); ws.closePath();
+  mk(at(new THREE.PlaneGeometry(0.9, 0.85).rotateY(Math.PI / 2).rotateZ(-1.0), 0.46, 1.42), MAT.glass, body, false);
+  for (const z of [0.9, -0.9]) { const g = new THREE.PlaneGeometry(0.95, 0.62); if (z < 0) g.rotateY(Math.PI); g.translate(-0.28, 1.42, z); mk(g, MAT.glass, body, false); }
+  // Lasteplan, lysbøyle og lykter
+  mk(at(new THREE.BoxGeometry(1.1, 0.05, 1.7), -1.55, 0.83), MAT.dark, body);
+  mk(segGeo([-0.75, 1.85, 0.75], [-0.95, 2.15, 0.75], 0.04, 8), MAT.dark, body); mk(segGeo([-0.75, 1.85, -0.75], [-0.95, 2.15, -0.75], 0.04, 8), MAT.dark, body); mk(segGeo([-0.95, 2.15, 0.78], [-0.95, 2.15, -0.78], 0.04, 8), MAT.dark, body);
+  for (let k = 0; k < 4; k++) mk(at(new THREE.CylinderGeometry(0.08, 0.08, 0.07, 14).rotateZ(Math.PI / 2), -0.88, 2.22, -0.5 + k * 0.33), MAT.lamp, body, false);
+  for (const z of [0.6, -0.6]) { mk(at(new THREE.BoxGeometry(0.04, 0.14, 0.3), 2.2, 0.6, z), MAT.lamp, body, false); mk(at(new THREE.BoxGeometry(0.04, 0.14, 0.22), -2.17, 0.62, z), MAT.tail, body, false); }
+  mk(at(rbox(0.2, 0.22, 1.9, 0.05), 2.26, 0.2), MAT.chrome, body); mk(at(rbox(0.16, 0.2, 1.9, 0.05), -2.22, 0.18), MAT.chrome, body);
+  // Ramme og støtdempere under karosseriet
+  for (const z of [0.42, -0.42]) mk(at(new THREE.BoxGeometry(4.0, 0.16, 0.14), 0, -0.12, z), MAT.dark, body);
+  for (const x of [-1.25, 1.3]) for (const z of [0.55, -0.55]) { mk(segGeo([x + 0.1, -0.55, z], [x - 0.12, 0.05, z * 0.8], 0.07, 10), MAT.spring, body); mk(segGeo([x + 0.1, -0.55, z], [x - 0.12, 0.05, z * 0.8], 0.035, 8), MAT.chrome, body); }
+  for (const z of [1, -1]) { const p = new THREE.PlaneGeometry(0.42, 0.42); if (z < 0) p.rotateY(Math.PI); p.translate(-1.5, 0.48, z * 0.962); mk(p, DECAL.monster.mat, body, false); }
+  const wheels = [[bigWheel(0.85, 0.66, false, 'monster'), bigWheel(0.85, 0.66, true, 'monster')], [bigWheel(0.85, 0.66, false, 'monster'), bigWheel(0.85, 0.66, true, 'monster')]];
+  wheels.flat().forEach(w => { if (w.far) w.hub.rotation.y = Math.PI; root.add(w.hub); });
+  const axleG = unitCyl(0.09), axles = [mk(axleG, MAT.dark, root), mk(axleG, MAT.dark, root)];
+  const diffs = [mk(new THREE.SphereGeometry(0.22, 16, 12), MAT.dark, root), mk(new THREE.SphereGeometry(0.22, 16, 12), MAT.dark, root)];
+  body.traverse(o => { if (o.isMesh && o.material !== MAT.glass) o.castShadow = true; });
+  return { type: 'monster', root, body, wheels, axles, diffs, wz: 1.22, lamp: [2.3, 0.6] };
+}
+// ---------- Snøscooter: belte bak, ski foran ----------
+function beltTex() {
+  const t = canvasTex(64, 256, (x, W, H) => { x.fillStyle = '#1c1d21'; x.fillRect(0, 0, W, H); for (let i = 0; i < 16; i++) { x.fillStyle = '#34363c'; x.fillRect(0, i * 16, W, 7); x.fillStyle = '#0e0f12'; x.fillRect(0, i * 16 + 7, W, 2); } });
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
+function buildSled() {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  // Skall: buet nese og panser
+  const s = new THREE.Shape();
+  s.moveTo(-0.05, 0.12); s.lineTo(1.0, 0.0); s.quadraticCurveTo(1.38, 0.02, 1.32, 0.3); s.quadraticCurveTo(1.15, 0.62, 0.55, 0.72); s.lineTo(0.05, 0.62); s.lineTo(-0.05, 0.12);
+  const shell = new THREE.ExtrudeGeometry(s, { depth: 0.82, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.08, bevelSegments: 4, curveSegments: 20 }); shell.translate(0, -0.05, -0.41); mk(shell, MAT.paint, body);
+  const wsh = new THREE.Shape(); wsh.moveTo(0, 0); wsh.lineTo(0.42, 0); wsh.quadraticCurveTo(0.2, 0.42, -0.05, 0.4); wsh.closePath();
+  const wg = new THREE.ExtrudeGeometry(wsh, { depth: 0.7, bevelEnabled: false }); wg.translate(0.28, 0.62, -0.35); mk(wg, MAT.glass, body, false);
+  // Tunnel over beltet, sete og fotbrett
+  mk(at(rbox(1.35, 0.2, 0.6, 0.04), -0.65, 0.12), MAT.paint, body);
+  mk(at(rbox(1.05, 0.2, 0.46, 0.08), -0.62, 0.33), MAT.seat, body);
+  for (const z of [0.38, -0.38]) mk(at(new THREE.BoxGeometry(1.2, 0.04, 0.2), -0.55, 0.02, z), MAT.dark, body);
+  // Styre og lykt
+  mk(segGeo([0.2, 0.55, 0], [0.24, 0.92, 0], 0.03, 8), MAT.dark, body); mk(segGeo([0.24, 0.95, 0.38], [0.24, 0.95, -0.38], 0.022, 8), MAT.dark, body);
+  for (const z of [0.38, -0.38]) mk(at(new THREE.CylinderGeometry(0.03, 0.03, 0.12, 8).rotateX(Math.PI / 2), 0.24, 0.95, z), MAT.black, body);
+  mk(at(new THREE.SphereGeometry(0.08, 14, 10).scale(0.5, 0.7, 1.6), 1.32, 0.3), MAT.lamp, body, false); mk(at(new THREE.BoxGeometry(0.04, 0.06, 0.2), -1.34, 0.18), MAT.tail, body, false);
+  // Fjæring til skiene
+  for (const z of [0.46, -0.46]) mk(segGeo([0.55, 0.15, z * 0.55], [0.78, -0.25, z], 0.03, 8), MAT.dark, body);
+  for (const z of [1, -1]) { const p = new THREE.PlaneGeometry(0.28, 0.28); if (z < 0) p.rotateY(Math.PI); p.translate(0.65, 0.32, z * 0.505); mk(p, DECAL.sled.mat, body, false); }
+  // Beltet ligger i det nære bakhjulet, skiene i forhjulene
+  const bt = beltTex(); const beltM = std({ map: bt, roughness: 0.9 });
+  const mkHub = (far, front) => {
+    const hub = new THREE.Group(), spin = new THREE.Group(); hub.add(spin);
+    if (front) {
+      const sk = new THREE.Shape(); sk.moveTo(-0.55, -0.02); sk.lineTo(0.42, -0.02); sk.quadraticCurveTo(0.62, 0.0, 0.66, 0.2); sk.lineTo(0.6, 0.2); sk.quadraticCurveTo(0.56, 0.04, 0.42, 0.03); sk.lineTo(-0.55, 0.03); sk.closePath();
+      const g = new THREE.ExtrudeGeometry(sk, { depth: 0.12, bevelEnabled: false }); g.translate(0, -0.2, -0.06); mk(g, MAT.dark, hub); mk(at(new THREE.BoxGeometry(0.12, 0.2, 0.05), 0, -0.08), MAT.dark, hub);
+    } else if (!far) {
+      const sh = new THREE.Shape(); sh.absarc(-0.55, 0, 0.3, Math.PI / 2, 3 * Math.PI / 2, false); sh.lineTo(0.3, -0.3); sh.absarc(0.3, 0, 0.3, -Math.PI / 2, Math.PI / 2, false); sh.closePath();
+      const g = new THREE.ExtrudeGeometry(sh, { depth: 0.42, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 1, curveSegments: 16 }); g.translate(0, 0.02, -0.21);
+      const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 0.4, uv.getY(i) * 0.4);
+      const m = mk(g, beltM, hub); m.userData.belt = true;
+      for (const x of [-0.55, 0.3]) for (const z of [0.22, -0.22]) mk(at(new THREE.CylinderGeometry(0.2, 0.2, 0.04, 16).rotateX(Math.PI / 2), x, 0.02, z), MAT.alu, hub);
+    }
+    return { hub, spin, far };
+  };
+  const wheels = [[mkHub(false, false), mkHub(true, false)], [mkHub(false, true), mkHub(true, true)]];
+  wheels.flat().forEach(w => { if (w.far) w.hub.rotation.y = Math.PI; root.add(w.hub); });
+  body.traverse(o => { if (o.isMesh && o.material !== MAT.glass) o.castShadow = true; });
+  return { type: 'sled', root, body, wheels, wzA: [0, 0.46], noSpin: [false, true], belt: bt, lamp: [1.35, 0.3] };
+}
 
 // ================= Mynter og drivstoff =================
 const itemsG = new THREE.Group(); scene.add(itemsG);
@@ -4919,7 +5071,10 @@ const ENGINE_WORKLET = `
 const KINDS = {
   car:   { cyl: 4, idle: 750,  max: 4300,  dec: 0.0065, knock: 0.34, f1: 140, q1: 2.4, f2: 620,  q2: 1.6, g1: 1.0, g2: 0.45, lp0: 700,  lp1: 2000, jit: 0.08, vol: 1.0 },
   bike:  { cyl: 1, idle: 1500, max: 11000, dec: 0.0042, knock: 0.22, f1: 360, q1: 3.2, f2: 1350, q2: 2.2, g1: 1.0, g2: 0.7,  lp0: 1200, lp1: 3800, jit: 0.14, vol: 3.0 },
-  racer: { cyl: 4, idle: 620,  max: 3500,  dec: 0.009,  knock: 0.18, f1: 105, q1: 2.0, f2: 430,  q2: 1.3, g1: 1.0, g2: 0.35, lp0: 650,  lp1: 1700, jit: 0.2,  vol: 1.1 }
+  racer: { cyl: 4, idle: 620,  max: 3500,  dec: 0.009,  knock: 0.18, f1: 105, q1: 2.0, f2: 430,  q2: 1.3, g1: 1.0, g2: 0.35, lp0: 650,  lp1: 1700, jit: 0.2,  vol: 1.1 },
+  sled:  { cyl: 3, idle: 1900, max: 8500,  dec: 0.0045, knock: 0.26, f1: 300, q1: 3.0, f2: 1150, q2: 2.0, g1: 1.0, g2: 0.65, lp0: 1100, lp1: 4200, jit: 0.12, vol: 2.4 },
+  tractor: { cyl: 3, idle: 550, max: 2300, dec: 0.012, knock: 0.5, f1: 85, q1: 2.2, f2: 380, q2: 1.4, g1: 1.0, g2: 0.5, lp0: 500, lp1: 1500, jit: 0.1, vol: 1.2 },
+  monster: { cyl: 8, idle: 700, max: 5600, dec: 0.008, knock: 0.3, f1: 95, q1: 2.2, f2: 420, q2: 1.4, g1: 1.0, g2: 0.4, lp0: 600, lp1: 2200, jit: 0.1, vol: 1.15 }
 };
 function bq(f, q, sr) { const w = 2 * Math.PI * f / sr, al = Math.sin(w) / (2 * q), a0 = 1 + al; return [al / a0, 0, -al / a0, -2 * Math.cos(w) / a0, (1 - al) / a0]; }
 class EngineProc extends AudioWorkletProcessor {
@@ -5290,7 +5445,7 @@ function ghostUpdate(dt) {
   const prev = C.brId ? C.brId() : 0; if (C.setBranchId) C.setBranchId(br);
   trackPos(x, u, y, GH.obj.position); GH.obj.rotation.set(0, -(C.heading(x) + psi), a, 'YZX');
   if (C.setBranchId) C.setBranchId(prev);
-  GH.tag.position.copy(GH.obj.position); GH.tag.position.y += vtype === 'bike' ? 2.4 : 2.9;
+  GH.tag.position.copy(GH.obj.position); GH.tag.position.y += vtype === 'bike' ? 2.4 : vtype === 'monster' ? 3.4 : vtype === 'tractor' ? 3.2 : 2.9;
   // Hjulene på spøkelset snurrer med farten
   const sp = (at(0) - d[Math.max(0, i - 1) * 6]) / GDT;
   for (const s of GH.spins || []) s.m.rotation.z += (s.far ? 1 : -1) * sp * dt / 0.45;
@@ -5370,7 +5525,10 @@ const VIS = {};
 const PATG = {
   car: { uHalfZ: 0.84, uFront: 2.02, uBack: -1.96, uBand: 0.16, uYMin: -0.22, uYMax: 0.53, uRaceY: 0.44, uGTop: 0.12, uGBot: -0.25 },
   bike: { uHalfZ: 0.21, uFront: 0.56, uBack: -1.3, uBand: 0.4, uYMin: 0.2, uYMax: 0.62, uRaceY: 0.45, uGTop: 0.5, uGBot: 0.0 },
-  racer: { uHalfZ: 0.6, uFront: 1.6, uBack: -1.98, uBand: 0.3, uYMin: -0.05, uYMax: 0.6, uRaceY: 0.5, uGTop: 0.15, uGBot: -0.06 }
+  racer: { uHalfZ: 0.6, uFront: 1.6, uBack: -1.98, uBand: 0.3, uYMin: -0.05, uYMax: 0.6, uRaceY: 0.5, uGTop: 0.15, uGBot: -0.06 },
+  sled: { uHalfZ: 0.44, uFront: 1.35, uBack: -1.3, uBand: 0.3, uYMin: -0.1, uYMax: 0.72, uRaceY: 0.45, uGTop: 0.2, uGBot: -0.15 },
+  tractor: { uHalfZ: 0.32, uFront: 2.0, uBack: -1.2, uBand: 0.2, uYMin: -0.2, uYMax: 0.55, uRaceY: 0.45, uGTop: 0.1, uGBot: -0.3 },
+  monster: { uHalfZ: 0.96, uFront: 2.2, uBack: -2.15, uBand: 0.22, uYMin: 0.08, uYMax: 0.95, uRaceY: 0.8, uGTop: 0.5, uGBot: 0.1 }
 };
 function applyPaint() {
   const p = save.veh[vtype].paint, u = MAT.paint.userData.u;
@@ -5407,7 +5565,7 @@ const BLOB = (() => {
 function syncBlob() {
   const g = C.groundVis(veh.x, veh.u), sl = (C.prof(veh.x + 1) - C.prof(veh.x - 1)) / 2, hgt = veh.y - g;
   trackPos(veh.x, veh.u, g + 0.04, BLOB.position); BLOB.rotation.set(0, -(C.heading(veh.x) + veh.psi), Math.atan(sl), 'YZX');
-  const L = vtype === 'bike' ? 2.4 : 4.6, W = vtype === 'bike' ? 0.95 : vtype === 'racer' ? 1.9 : 2.5, k = 1 + Math.max(0, hgt - 0.6) * 0.25;
+  const L = vtype === 'bike' ? 2.4 : vtype === 'sled' ? 3.0 : vtype === 'monster' ? 5.2 : 4.6, W = vtype === 'bike' ? 0.95 : vtype === 'racer' || vtype === 'sled' ? 1.9 : vtype === 'monster' ? 3.4 : 2.5, k = 1 + Math.max(0, hgt - 0.6) * 0.25;
   BLOB.scale.set(L * k, 1, W * k); BLOB.material.opacity = 0.62 * clamp(1 - (hgt - 0.7) / 3.5, 0, 1); BLOB.visible = VIS[vtype].root.visible && state !== 'select';
 }
 // ================= Synk av 3D-modell med fysikk =================
@@ -5421,27 +5579,29 @@ function syncVehicle(time, dt = 1 / 60) {
   const want = vtype === 'bike' ? clamp(Math.atan(veh.vx * veh.yaw / 9.8) * 0.9, -0.6, 0.6) : 0;
   roll += (want - roll) * Math.min(1, dt * 8);
   V.root.rotation.set(roll, -yaw, veh.a, 'YZX');
-  if (vtype === 'car' || vtype === 'racer') {
-    const S = C.SPECS[vtype], wz = V.wz || 0.95, steerA = veh.steer * 0.5 / (1 + Math.abs(veh.vx) / 16);
+  if (V.wheels) {
+    const S = C.SPECS[vtype], wzD = V.wz || 0.95, steerA = veh.steer * 0.5 / (1 + Math.abs(veh.vx) / 16);
     let rl = 0;
     for (let i = 0; i < 2; i++) {
-      const wh = veh.wh[i], L = wheelLocal(wh, tD), sw = veh.x + L.x, g0 = C.groundVis(sw, veh.u);
+      const wz = V.wzA ? V.wzA[i] : wzD, wh = veh.wh[i], L = wheelLocal(wh, tD), sw = veh.x + L.x, g0 = C.groundVis(sw, veh.u);
       for (const w of V.wheels[i]) {
         const sd = w.far ? -1 : 1, gs = C.groundVis(sw, veh.u + sd * wz * Math.cos(veh.psi)) - g0, off = wh.on ? clamp(gs, -0.22, 0.22) : 0;
         w.off = (w.off || 0) + (off - (w.off || 0)) * Math.min(1, dt * 14);
         w.hub.position.set(L.x, L.y + w.off, sd * wz);
         const st = i === 1 ? steerA : 0;
         if (w.far) { w.hub.rotation.set(0, Math.PI + st, 0); w.spin.rotation.z = wh.rot + veh.a; } else { w.hub.rotation.set(0, st, 0); w.spin.rotation.z = -wh.rot - veh.a; }
+        if (V.noSpin && V.noSpin[i]) w.spin.rotation.z = 0;
         rl += sd * w.off;
       }
+      if (V.belt && i === 0) V.belt.offset.y = -wh.rot * (S.Rw ? S.Rw[0] : S.R) / 2.4;
       if (V.axles) { V.axles[i].position.set(L.x, L.y + (V.wheels[i][0].off + V.wheels[i][1].off) / 2, -wz + 0.1); V.axles[i].rotation.set(Math.PI / 2, 0, Math.atan2(V.wheels[i][0].off - V.wheels[i][1].off, 2 * wz)); V.axles[i].scale.set(1, 2 * wz - 0.2, 1); }
       if (V.diffs) V.diffs[i].position.set(L.x, L.y + (V.wheels[i][0].off + V.wheels[i][1].off) / 2, 0);
     }
     // Karosseriet krenger litt med terrenget og i svingene
-    const bodyRoll = clamp(Math.atan2(rl / 2, 2 * wz) * 0.7 - (vtype === 'car' ? 0.05 : 0.03) * veh.vx * veh.yaw, -0.18, 0.18);
+    const bodyRoll = clamp(Math.atan2(rl / 2, 2 * wzD) * 0.7 - (vtype === 'car' ? 0.05 : 0.03) * veh.vx * veh.yaw, -0.18, 0.18);
     V.bodyRoll = (V.bodyRoll || 0) + (bodyRoll - (V.bodyRoll || 0)) * Math.min(1, dt * 6);
     V.body.rotation.x = V.bodyRoll;
-    if (vtype === 'car') {
+    if (V.susp) {
       for (const s of V.susp) {
         const ax = S.anch[s.i][0], L = wheelLocal(veh.wh[s.i], tD), wo = V.wheels[s.i][s.sd > 0 ? 0 : 1].off || 0;
         tA.set(ax, 0.08, s.sd * 0.62); tB.set(L.x, L.y + wo, s.sd * 0.8);
@@ -5449,7 +5609,7 @@ function syncVehicle(time, dt = 1 / 60) {
         tC.set(ax - Math.sign(ax) * 0.55, -0.35, s.sd * 0.45); placeSeg(s.arm, tC, tB);
       }
       V.flagG.rotation.y = Math.sin(time * 9) * 0.25 + clamp(-veh.vx * 0.03, -0.5, 0.5);
-    } else {
+    } else if (V.arms) {
       for (const a of V.arms) { const ax = S.anch[a.i][0], L = wheelLocal(veh.wh[a.i], tD), wo = V.wheels[a.i][a.sd > 0 ? 0 : 1].off || 0; tA.set(ax - Math.sign(ax) * 0.1, -0.06, a.sd * 0.38); tB.set(L.x, L.y + wo, a.sd * 0.62); placeSeg(a.m, tA, tB); }
       V.scarfG.rotation.y = Math.sin(time * 11) * 0.3 + 0.2; V.scarfG.rotation.z = clamp(veh.vx * 0.02, 0, 0.5) * -1 + Math.sin(time * 7) * 0.1;
     }
@@ -5465,7 +5625,7 @@ function syncVehicle(time, dt = 1 / 60) {
   }
   // Frontlys
   V.root.updateMatrixWorld();
-  headLight.position.copy(V.root.localToWorld(tA.set(vtype === 'bike' ? 0.7 : 2.0, vtype === 'bike' ? 0.5 : 0.15, 0)));
+  headLight.position.copy(V.root.localToWorld(tA.set(V.lamp ? V.lamp[0] : vtype === 'bike' ? 0.7 : 2.0, V.lamp ? V.lamp[1] : vtype === 'bike' ? 0.5 : 0.15, 0)));
   headLight.target.position.copy(V.root.localToWorld(tB.set(14, -1.6, 0))); headLight.target.updateMatrixWorld();
 }
 
@@ -5535,7 +5695,7 @@ function updateCamera(dt) {
     selectCam(tA, tB); camPos.lerp(tA, 1 - Math.exp(-dt * 4)); camLook.lerp(tB, 1 - Math.exp(-dt * 5)); camYaw = C.heading(veh.x);
   } else if (state === 'menu' || state === 'loading') {
     if (!orbitDrag) { orbitIdle += dt; if (orbitIdle > 2) orbitA += dt * 0.12; }
-    const len = vtype === 'bike' ? 2.8 : 4.4, hgt = vtype === 'bike' ? 1.9 : vtype === 'racer' ? 1.3 : 1.8;
+    const len = vtype === 'bike' ? 2.8 : vtype === 'sled' ? 3.0 : vtype === 'monster' ? 4.9 : 4.4, hgt = vtype === 'bike' ? 1.9 : vtype === 'racer' ? 1.3 : vtype === 'monster' ? 3.3 : vtype === 'tractor' ? 3.1 : 1.8;
     const R = Math.min(camera.aspect < 0.9 ? 18 : 14, Math.max(vtype === 'bike' ? 5.0 : 6.2, len * 1.25 / (2 * tanV * camera.aspect * layout.aw), hgt * 1.5 / (2 * tanV * layout.ah)));
     const ty = VP.y + (vtype === 'bike' ? 0.45 : vtype === 'racer' ? 0.2 : 0.35);
     tA.set(VP.x + Math.sin(orbitA) * R * Math.cos(orbitP), ty + R * Math.sin(orbitP) + 0.3, VP.z + Math.cos(orbitA) * R * Math.cos(orbitP));
@@ -5552,7 +5712,7 @@ function updateCamera(dt) {
       trackPos(veh.x + 2, veh.u, VP.y + 0.7, tB);
     } else {
       const hi = mode === 'far';
-      const dist = (car ? 8.6 : 6.6) * (hi ? 1.45 : 1) * (port ? 1.2 : 1) + Math.min(2.5, spd * 0.1), hgt = (car ? 3.1 : 2.6) * (hi ? 2.0 : 1) * (vtype === 'racer' ? 0.85 : 1);
+      const dist = (vtype === 'monster' ? 10 : vtype === 'tractor' ? 9.2 : car ? 8.6 : 6.6) * (hi ? 1.45 : 1) * (port ? 1.2 : 1) + Math.min(2.5, spd * 0.1), hgt = (vtype === 'monster' ? 3.9 : vtype === 'tractor' ? 3.6 : car ? 3.1 : 2.6) * (hi ? 2.0 : 1) * (vtype === 'racer' ? 0.85 : 1);
       const fx = Math.cos(camYaw), fz = Math.sin(camYaw), rel = camYaw - h0;
       tA.set(VP.x - fx * dist, VP.y + hgt, VP.z - fz * dist);
       tA.y = Math.max(tA.y, terrainY(veh.x - dist * Math.cos(rel), veh.u - dist * Math.sin(rel)) + 1.4);
@@ -5671,6 +5831,9 @@ const ICON = {
 };
 const ico = k => `<svg class="i" viewBox="0 0 24 24">${ICON[k]}</svg>`;
 function vehSvg(k, p) {
+  if (k === 'sled') return `<svg viewBox="0 0 140 72"><path d="M14 60 L104 60 Q118 60 122 52" stroke="#24272e" stroke-width="4" fill="none" stroke-linecap="round"/><rect x="22" y="40" width="52" height="16" rx="8" fill="#1b1c20"/><circle cx="30" cy="48" r="5" fill="#9aa4b2"/><circle cx="66" cy="48" r="5" fill="#9aa4b2"/><path d="M20 40 L76 40 L86 30 Q104 26 118 36 Q124 42 116 46 L80 46 L76 40Z" fill="${p.body}"/><path d="M86 30 L94 16 L100 18 L96 30Z" fill="#cdeeff" opacity="0.8"/><path d="M90 46 L104 58" stroke="#24272e" stroke-width="3"/><rect x="34" y="32" width="30" height="8" rx="4" fill="#191a1f"/><circle cx="56" cy="14" r="7" fill="${p.helmet}"/><path d="M50 20 L62 20 L66 34 L48 34Z" fill="${p.suit}"/><path d="M62 24 L84 26" stroke="${p.suit}" stroke-width="4" stroke-linecap="round"/><rect x="${p.pat ? 22 : -99}" y="42" width="54" height="3" fill="${p.patc}"/></svg>`;
+  if (k === 'tractor') return `<svg viewBox="0 0 140 72"><circle cx="38" cy="46" r="22" fill="#1b1c20"/><circle cx="38" cy="46" r="12" fill="${p.rim}"/><circle cx="108" cy="56" r="12" fill="#1b1c20"/><circle cx="108" cy="56" r="6" fill="${p.rim}"/><path d="M60 50 L60 30 L120 30 Q126 30 126 36 L126 50Z" fill="${p.body}"/><path d="M16 46 Q16 22 38 22 Q60 22 60 46 L56 46 Q56 27 38 27 Q20 27 20 46Z" fill="${p.body}"/><path d="M30 26 L30 4 L66 4 L66 30" stroke="#2a2e37" stroke-width="3" fill="none"/><rect x="28" y="2" width="40" height="5" rx="2" fill="${p.body}"/><rect x="32" y="8" width="32" height="20" fill="#cdeeff" opacity="0.5"/><rect x="96" y="12" width="4" height="18" fill="#2a2e37"/><circle cx="46" cy="16" r="6" fill="#f1c7a5"/></svg>`;
+  if (k === 'monster') return `<svg viewBox="0 0 140 72"><circle cx="32" cy="50" r="20" fill="#1b1c20"/><circle cx="108" cy="50" r="20" fill="#1b1c20"/><circle cx="32" cy="50" r="9" fill="${p.rim}"/><circle cx="108" cy="50" r="9" fill="${p.rim}"/><path d="M8 34 L8 22 L50 22 L58 6 L86 6 L96 22 L130 24 Q134 26 134 32 L134 34Z" fill="${p.body}"/><path d="M60 9 L84 9 L91 21 L56 21Z" fill="#cdeeff" opacity="0.7"/><path d="M${p.pat === 3 ? '134 26 L108 27 L116 29 L100 31 L114 33 L134 33Z' : '0 0'}" fill="${p.patc}"/><g stroke="#2a2e37" stroke-width="3"><path d="M24 34 L30 44 M110 34 L106 44"/></g><rect x="54" y="2" width="26" height="3" fill="#2a2e37"/><circle cx="70" cy="14" r="5" fill="#f1c7a5"/></svg>`;
   if (k === 'car') return `<svg viewBox="0 0 140 72"><path d="M10 46 L12 30 Q13 26 19 26 L47 25 L52 36 L73 36 L80 21 L88 21 L95 31 L126 33 Q132 34 132 40 L131 47 L10 47 Z" fill="${p.body}"/><path d="M50 36 L55 11 L84 13 L94 31" stroke="#2a2e37" stroke-width="3.5" fill="none" stroke-linejoin="round"/><circle cx="64" cy="22" r="6.5" fill="${p.helmet}"/><rect x="58" y="27" width="11" height="10" rx="3" fill="${p.suit}"/><g fill="#1b1c20"><circle cx="34" cy="51" r="14"/><circle cx="108" cy="51" r="14"/></g><g fill="${p.rim}"><circle cx="34" cy="51" r="7"/><circle cx="108" cy="51" r="7"/></g></svg>`;
   if (k === 'racer') return `<svg viewBox="0 0 140 72"><path d="M8 44 Q10 30 40 28 L62 26 Q66 20 74 20 Q80 20 82 26 L104 28 Q130 30 134 42 Q130 50 104 50 L36 50 Q10 50 8 44Z" fill="${p.body}"/><circle cx="72" cy="17" r="6.5" fill="${p.helmet}"/><rect x="66" y="21" width="12" height="7" rx="3" fill="${p.suit}"/><path d="M84 26 L88 18" stroke="#cfd8e6" stroke-width="3"/><g fill="#1b1c20"><circle cx="34" cy="52" r="13"/><circle cx="110" cy="52" r="13"/></g><g fill="none" stroke="${p.rim}" stroke-width="2.5"><circle cx="34" cy="52" r="8.5"/><circle cx="110" cy="52" r="8.5"/></g><circle cx="58" cy="38" r="6" fill="#fff"/></svg>`;
   return `<svg viewBox="0 0 140 72"><g fill="none" stroke="#1b1c20" stroke-width="5"><circle cx="30" cy="52" r="15"/><circle cx="110" cy="52" r="15"/></g><g fill="none" stroke="${p.rim}" stroke-width="2.5"><circle cx="30" cy="52" r="10"/><circle cx="110" cy="52" r="10"/></g><path d="M30 52 L62 46 L84 22 M62 46 L58 30 M86 24 L110 52" stroke="#2a2e37" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M18 30 L50 32 L54 38 L28 38 Z" fill="${p.body}"/><path d="M48 32 Q58 20 80 23 L90 29 L78 35 L56 35 Z" fill="${p.body}"/><path d="M24 29 L62 27" stroke="#191a1f" stroke-width="4.5" stroke-linecap="round"/><path d="M52 26 L70 12" stroke="${p.suit}" stroke-width="9" stroke-linecap="round"/><path d="M52 28 L64 40 L58 50" stroke="#2a2f3a" stroke-width="6" fill="none" stroke-linecap="round"/><circle cx="74" cy="9" r="6.5" fill="${p.helmet}"/></svg>`;
@@ -6004,7 +6167,7 @@ function update(dt, time) {
   if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').classList.remove('show'); }
   const spd = Math.abs(veh.vx), onG = veh.wh[0].on || veh.wh[1].on;
   if (state === 'play' || state === 'crashed') {
-    const fj = save.track === 'fjord', zs = vtype === 'bike' ? [0] : vtype === 'racer' ? [0.78, -0.78] : [0.95, -0.95];
+    const fj = save.track === 'fjord', zs = vtype === 'bike' || vtype === 'sled' ? [0] : vtype === 'racer' ? [0.78, -0.78] : vtype === 'monster' ? [1.22, -1.22] : [0.95, -0.95];
     for (const wh of veh.wh) if (wh.on && (Math.abs(wh.slip) > 1.3 || veh.mud > 0.3 || veh.water > 0.3 || veh.skid > 0.6) && Math.random() < (fj ? 0.3 : 0.6)) {
       for (const z of zs) {
         trackPos(wh.x - Math.sign(wh.slip || 1) * 0.25, veh.u + z, wh.y - S.R + 0.1, tP);
@@ -6113,8 +6276,8 @@ function frame(now) {
 
 // ================= Oppstart =================
 initDeco(); buildFar(); buildMtnWorld(); buildWinWorld();
-VIS.car = buildCar2(); VIS.bike = upgradeBike(buildBike()); VIS.racer = buildVintage();
-scene.add(VIS.car.root, VIS.bike.root, VIS.racer.root);
+VIS.car = buildCar2(); VIS.bike = upgradeBike(buildBike()); VIS.racer = buildVintage(); VIS.sled = buildSled(); VIS.tractor = buildTractor(); VIS.monster = buildMonster();
+for (const k of VEHS) scene.add(VIS[k].root);
 switchVehicle(save.sel);
 applyQuality();
 applyLang();

@@ -24,6 +24,7 @@ const STR = {
     best: 'Rekord', dragHint: 'Dra for å snu kjøretøyet', tabVeh: 'Kjøretøy', tabTrack: 'Bane', tabPaint: 'Lakk', tabUp: 'Oppgrader', go: 'Kjør!',
     car: 'Terrengbil', carSub: 'Ekte 4x4 med hardtopp, snorkel og lang fjæring. Stødig og sterk.', bike: 'Crossmotorsykkel', bikeSub: 'Lett og kvikk, men steiler lett.',
     racer: 'Veteranbil', racerSub: 'Klassisk roadster fra 30-tallet med eikehjul. Rask på flatt, men lav og ømfintlig.',
+    sled: 'Snøscooter', sledSub: 'Belte bak og ski foran. Konge på snø og is – sliter på gress og grus.', tractor: 'Traktor', tractorSub: 'Store bakhjul og enorm trekkraft. Treg, men klatrer opp nesten alt.', monster: 'Monstertruck', monsterSub: 'Enorme hjul og lang, myk fjæring. Lager hopp du aldri glemmer.',
     meadow: 'Grønne enger', meadowSub: 'Gressløype med gjørme, vannpytter, bekker, stokker, dumper og hoppkanter.',
     fjord: 'Fjordvegen', fjordSub: 'Svingete asfaltvei høyt over fjorden, med hårnålssvinger, rekkverk og fossefall.',
     whoPlays: 'Hvem kjører?', pickPlayer: 'Velg spiller', play: 'Spill!', tagChristoffer: 'Blå skjorte', tagFrancin: 'Briller og krøller', tagFinn: 'Dress og briller',
@@ -51,7 +52,7 @@ const STR = {
       motor: ['Motor', 'Mer kraft og høyere toppfart.'], fjaering: ['Fjæring', 'Stivere og mer stabil over humper og hopp.'],
       dekk: ['Dekk', 'Bedre grep og mindre hjulspinn i bratte bakker og gjørme.'], firehjul: ['Firehjulstrekk', 'Gir kraft til forhjulene også.'],
       balanse: ['Balanse', 'Mindre steiling når du gir gass.'], tank: ['Drivstofftank', 'Større tank, lenger mellom kannene.'],
-      luft: ['Luftkontroll', 'Lettere å vippe i lufta og lande riktig.'], aero: ['Aerodynamikk', 'Høyere toppfart og mindre luftmotstand.']
+      luft: ['Luftkontroll', 'Lettere å vippe i lufta og lande riktig.'], aero: ['Aerodynamikk', 'Høyere toppfart og mindre luftmotstand.'], belte: ['Belte', 'Grovere belte: bedre grep og mindre spinn.']
     }
   },
   en: {
@@ -59,6 +60,7 @@ const STR = {
     best: 'Best', dragHint: 'Drag to turn the vehicle', tabVeh: 'Vehicle', tabTrack: 'Track', tabPaint: 'Paint', tabUp: 'Upgrade', go: 'Drive!',
     car: 'Off-road car', carSub: 'Steady and strong, with four wheels on the ground.', bike: 'Dirt bike', bikeSub: 'Light and nimble, but wheelies easily.',
     racer: 'Vintage car', racerSub: 'A classic 1930s roadster with wire wheels. Fast on the flat, but low and delicate.',
+    sled: 'Snowmobile', sledSub: 'Track at the back, skis up front. King of snow and ice – struggles on grass and gravel.', tractor: 'Tractor', tractorSub: 'Huge rear wheels and massive pulling power. Slow, but climbs almost anything.', monster: 'Monster truck', monsterSub: 'Giant wheels and long, soft suspension. Makes jumps you will never forget.',
     meadow: 'Green Meadows', meadowSub: 'Grass track with mud, puddles, streams, logs, bumps and jumps.',
     fjord: 'Fjord Road', fjordSub: 'Winding tarmac road high above the fjord, with hairpins, guard rails and waterfalls.',
     whoPlays: "Who's driving?", pickPlayer: 'Choose player', play: 'Play!', tagChristoffer: 'Blue shirt', tagFrancin: 'Glasses and curls', tagFinn: 'Suit and glasses',
@@ -86,19 +88,22 @@ const STR = {
       motor: ['Engine', 'More power and a higher top speed.'], fjaering: ['Suspension', 'Firmer and steadier over bumps and jumps.'],
       dekk: ['Tyres', 'More grip and less wheelspin on steep hills and in mud.'], firehjul: ['4WD', 'Sends power to the front wheels too.'],
       balanse: ['Balance', 'Less wheelie when you hit the gas.'], tank: ['Fuel tank', 'Bigger tank, longer between cans.'],
-      luft: ['Air control', 'Easier to tilt in the air and land right.'], aero: ['Aerodynamics', 'Higher top speed and less drag.']
+      luft: ['Air control', 'Easier to tilt in the air and land right.'], aero: ['Aerodynamics', 'Higher top speed and less drag.'], belte: ['Track', 'Chunkier track: more grip and less spin.']
     }
   }
 };
 
 // ================= Lagring =================
 const KEY = 'bakkeklatring-v3';
-const VEHS = ['car', 'bike', 'racer'], TRACKS = ['meadow', 'mountain', 'winter'];
-const UPG = { car: ['motor', 'fjaering', 'dekk', 'firehjul', 'tank', 'luft'], bike: ['motor', 'fjaering', 'dekk', 'balanse', 'tank', 'luft'], racer: ['motor', 'fjaering', 'dekk', 'aero', 'tank', 'luft'] };
+const VEHS = ['car', 'bike', 'racer', 'sled', 'tractor', 'monster'], TRACKS = ['meadow', 'mountain', 'winter'];
+const UPG = { car: ['motor', 'fjaering', 'dekk', 'firehjul', 'tank', 'luft'], bike: ['motor', 'fjaering', 'dekk', 'balanse', 'tank', 'luft'], racer: ['motor', 'fjaering', 'dekk', 'aero', 'tank', 'luft'], sled: ['motor', 'fjaering', 'belte', 'balanse', 'tank', 'luft'], tractor: ['motor', 'fjaering', 'dekk', 'firehjul', 'tank', 'luft'], monster: ['motor', 'fjaering', 'dekk', 'firehjul', 'tank', 'luft'] };
 const DEF_PAINT = {
   car: { body: '#1f6fe0', pat: 1, patc: '#f4f4f4', rim: '#c9ced6', helmet: '#ffc400', suit: '#ff8a1f', numOn: true, num: 7 },
   bike: { body: '#1f6fe0', pat: 2, patc: '#ffc400', rim: '#24272e', helmet: '#f4f4f4', suit: '#1f6fe0', numOn: true, num: 21 },
-  racer: { body: '#1d6b45', pat: 2, patc: '#f4f4f4', rim: '#c9ced6', helmet: '#7a4a24', suit: '#efe8d8', numOn: true, num: 5 }
+  racer: { body: '#1d6b45', pat: 2, patc: '#f4f4f4', rim: '#c9ced6', helmet: '#7a4a24', suit: '#efe8d8', numOn: true, num: 5 },
+  sled: { body: '#e5484d', pat: 1, patc: '#f4f4f4', rim: '#24272e', helmet: '#f4f4f4', suit: '#1f6fe0', numOn: true, num: 9 },
+  tractor: { body: '#c8102e', pat: 0, patc: '#f4f4f4', rim: '#ffc400', helmet: '#ffc400', suit: '#2b5aa8', numOn: true, num: 3 },
+  monster: { body: '#43b324', pat: 3, patc: '#ffc400', rim: '#24272e', helmet: '#ffc400', suit: '#24272e', numOn: true, num: 1 }
 };
 const coarse = matchMedia('(pointer:coarse)').matches;
 const zeroLv = t => Object.fromEntries(UPG[t].map(k => [k, 0]));
@@ -106,7 +111,7 @@ const zeroLv = t => Object.fromEntries(UPG[t].map(k => [k, 0]));
 function autoQ() { const mob = matchMedia('(pointer: coarse)').matches, mem = navigator.deviceMemory || 8, cores = navigator.hardwareConcurrency || 8; if (mem <= 3 || cores <= 4) return mob ? 'low' : 'mid'; return mob ? 'mid' : 'high'; }
 function freshSave() {
   const veh = {}; for (const k of VEHS) veh[k] = { lv: zeroLv(k), paint: { ...DEF_PAINT[k] }, best: { meadow: 0, fjord: 0, mountain: 0, winter: 0 } };
-  return { coins: 0, sel: 'car', track: 'meadow', veh, own: { car: true, bike: false, racer: false, meadow: true, mountain: false, winter: true }, jump: { car: 0, bike: 0, racer: 0 }, mis: { meadow: '', mountain: '', winter: '' }, daily: { d: '', n: 0 }, sum1: { car: false, bike: false, racer: false },
+  return { coins: 0, sel: 'car', track: 'meadow', veh, own: { car: true, bike: false, racer: false, sled: false, tractor: false, monster: false, meadow: true, mountain: false, winter: true }, jump: { car: 0, bike: 0, racer: 0, sled: 0, tractor: 0, monster: 0 }, mis: { meadow: '', mountain: '', winter: '' }, daily: { d: '', n: 0 }, sum1: { car: false, bike: false, racer: false },
     set: { lang: 'no', sound: true, vol: 0.7, evol: 0.55, nvol: 0.7, mvol: 0.5, q: autoQ(), qAuto: true, shake: true, fps: false, cam: 'near', ghost: 'mine', day: true, weather: 'auto', time: 7.0 } };
 }
 function deepMerge(t, s) {
@@ -165,7 +170,7 @@ function store() { try { localStorage.setItem(pkey(PLAYER), JSON.stringify(save)
 const t = k => { const d = STR[save.set.lang] || STR.no; return d[k] ?? STR.no[k] ?? k; };
 const upName = k => (STR[save.set.lang] || STR.no).up[k];
 // Økonomi: oppgraderinger blir dyrere for hvert nivå, og dyrere på de råeste kjøretøyene
-const COSTMUL = { car: 1, bike: 1.25, racer: 1.6 }, PRICE = { bike: 2500, racer: 7500, mountain: 1500, winter: 3000 };
+const COSTMUL = { car: 1, bike: 1.25, racer: 1.6, sled: 1.2, tractor: 1.3, monster: 1.8 }, PRICE = { bike: 2500, racer: 7500, sled: 4000, tractor: 5000, monster: 9000, mountain: 1500, winter: 3000 };
 const cost = (l, k) => Math.round(120 * Math.pow(1.5, l) * (COSTMUL[k] || 1) / 10) * 10;
 const DAILY = [100, 150, 200, 300, 400, 500, 750];
 const fmtN = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');

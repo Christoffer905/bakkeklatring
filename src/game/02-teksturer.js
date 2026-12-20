@@ -3,7 +3,7 @@
 MAT.leather = std({ color: '#6b4226', roughness: 0.55 });
 MAT.wood = std({ color: '#7a4a24', roughness: 0.5 });
 MAT.grille = std({ color: '#121418', roughness: 0.5, metalness: 0.5 });
-DECAL.racer = makeDecal(true);
+DECAL.racer = makeDecal(true); DECAL.sled = makeDecal(true); DECAL.tractor = makeDecal(true); DECAL.monster = makeDecal(true);
 const WIND = { value: 0 }, WET = { value: 0 }, WSTR = { value: 1 };
 // Skitt og gjørme på lakken: mest nederst, flekkete, og mer når man kjører i gjørme
 {
