@@ -34,7 +34,7 @@ const STR = {
     trackNote: 'Rekorden vises for kjøretøyet du har valgt.',
     mainColor: 'Hovedfarge', pattern: 'Mønster', patternColor: 'Mønsterfarge', rims: 'Felger', helmet: 'Hjelm', suit: 'Drakt', number: 'Startnummer',
     custom: 'Egen farge', random: 'Tilfeldig', resetPaint: 'Standardlakk', patterns: ['Ingen', 'Racingstriper', 'Sidestripe', 'Flammer', 'Tofarget', 'Ruter'],
-    level: 'Nivå', max: 'Maks nivå', settings: 'Innstillinger', language: 'Språk', sound: 'Lyd', volume: 'Hovedvolum', engineVol: 'Motorlyd', natureVol: 'Naturlyd', musicVol: 'Musikk',
+    level: 'Nivå', max: 'Maks nivå', settings: 'Innstillinger', language: 'Språk', sound: 'Lyd', volume: 'Hovedvolum', engineVol: 'Motorlyd', natureVol: 'Naturlyd', musicVol: 'Musikk', ghost: 'Spøkelsesbil', ghOff: 'Av', ghMine: 'Min beste', ghAll: 'Beste av alle',
     graphics: 'Grafikk', low: 'Lav', mid: 'Middels', high: 'Høy', shake: 'Kamerarist', fps: 'Vis FPS', day: 'Døgnrytme (24 min)', weather: 'Vær',
     wAuto: 'Auto', wSun: 'Sol', wRain: 'Regn', wFog: 'Tåke', resetProgress: 'Nullstill all fremgang',
     resetConfirm: 'Er du sikker? Mynter, oppgraderinger, lakk og rekorder slettes.', yesReset: 'Ja, slett alt', cancel: 'Avbryt', done: 'Ferdig',
@@ -69,7 +69,7 @@ const STR = {
     trackNote: 'Records are shown for the vehicle you have selected.',
     mainColor: 'Main colour', pattern: 'Pattern', patternColor: 'Pattern colour', rims: 'Rims', helmet: 'Helmet', suit: 'Suit', number: 'Race number',
     custom: 'Custom colour', random: 'Random', resetPaint: 'Default paint', patterns: ['None', 'Racing stripes', 'Side stripe', 'Flames', 'Two-tone', 'Checkers'],
-    level: 'Level', max: 'Max level', settings: 'Settings', language: 'Language', sound: 'Sound', volume: 'Master volume', engineVol: 'Engine sound', natureVol: 'Nature sound', musicVol: 'Music',
+    level: 'Level', max: 'Max level', settings: 'Settings', language: 'Language', sound: 'Sound', volume: 'Master volume', engineVol: 'Engine sound', natureVol: 'Nature sound', musicVol: 'Music', ghost: 'Ghost car', ghOff: 'Off', ghMine: 'My best', ghAll: 'Best of all',
     graphics: 'Graphics', low: 'Low', mid: 'Medium', high: 'High', shake: 'Camera shake', fps: 'Show FPS', day: 'Day cycle (24 min)', weather: 'Weather',
     wAuto: 'Auto', wSun: 'Sun', wRain: 'Rain', wFog: 'Fog', resetProgress: 'Reset all progress',
     resetConfirm: 'Are you sure? Coins, upgrades, paint and records will be deleted.', yesReset: 'Yes, delete all', cancel: 'Cancel', done: 'Done',
@@ -107,7 +107,7 @@ function autoQ() { const mob = matchMedia('(pointer: coarse)').matches, mem = na
 function freshSave() {
   const veh = {}; for (const k of VEHS) veh[k] = { lv: zeroLv(k), paint: { ...DEF_PAINT[k] }, best: { meadow: 0, fjord: 0, mountain: 0, winter: 0 } };
   return { coins: 0, sel: 'car', track: 'meadow', veh, own: { car: true, bike: false, racer: false, meadow: true, mountain: false, winter: true }, jump: { car: 0, bike: 0, racer: 0 }, daily: { d: '', n: 0 }, sum1: { car: false, bike: false, racer: false },
-    set: { lang: 'no', sound: true, vol: 0.7, evol: 0.55, nvol: 0.7, mvol: 0.5, q: autoQ(), qAuto: true, shake: true, fps: false, cam: 'near', day: true, weather: 'auto', time: 7.0 } };
+    set: { lang: 'no', sound: true, vol: 0.7, evol: 0.55, nvol: 0.7, mvol: 0.5, q: autoQ(), qAuto: true, shake: true, fps: false, cam: 'near', ghost: 'mine', day: true, weather: 'auto', time: 7.0 } };
 }
 function deepMerge(t, s) {
   for (const k in s) {

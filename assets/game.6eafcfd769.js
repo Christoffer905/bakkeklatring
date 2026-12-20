@@ -34,7 +34,7 @@ const STR = {
     trackNote: 'Rekorden vises for kjøretøyet du har valgt.',
     mainColor: 'Hovedfarge', pattern: 'Mønster', patternColor: 'Mønsterfarge', rims: 'Felger', helmet: 'Hjelm', suit: 'Drakt', number: 'Startnummer',
     custom: 'Egen farge', random: 'Tilfeldig', resetPaint: 'Standardlakk', patterns: ['Ingen', 'Racingstriper', 'Sidestripe', 'Flammer', 'Tofarget', 'Ruter'],
-    level: 'Nivå', max: 'Maks nivå', settings: 'Innstillinger', language: 'Språk', sound: 'Lyd', volume: 'Hovedvolum', engineVol: 'Motorlyd', natureVol: 'Naturlyd', musicVol: 'Musikk',
+    level: 'Nivå', max: 'Maks nivå', settings: 'Innstillinger', language: 'Språk', sound: 'Lyd', volume: 'Hovedvolum', engineVol: 'Motorlyd', natureVol: 'Naturlyd', musicVol: 'Musikk', ghost: 'Spøkelsesbil', ghOff: 'Av', ghMine: 'Min beste', ghAll: 'Beste av alle',
     graphics: 'Grafikk', low: 'Lav', mid: 'Middels', high: 'Høy', shake: 'Kamerarist', fps: 'Vis FPS', day: 'Døgnrytme (24 min)', weather: 'Vær',
     wAuto: 'Auto', wSun: 'Sol', wRain: 'Regn', wFog: 'Tåke', resetProgress: 'Nullstill all fremgang',
     resetConfirm: 'Er du sikker? Mynter, oppgraderinger, lakk og rekorder slettes.', yesReset: 'Ja, slett alt', cancel: 'Avbryt', done: 'Ferdig',
@@ -69,7 +69,7 @@ const STR = {
     trackNote: 'Records are shown for the vehicle you have selected.',
     mainColor: 'Main colour', pattern: 'Pattern', patternColor: 'Pattern colour', rims: 'Rims', helmet: 'Helmet', suit: 'Suit', number: 'Race number',
     custom: 'Custom colour', random: 'Random', resetPaint: 'Default paint', patterns: ['None', 'Racing stripes', 'Side stripe', 'Flames', 'Two-tone', 'Checkers'],
-    level: 'Level', max: 'Max level', settings: 'Settings', language: 'Language', sound: 'Sound', volume: 'Master volume', engineVol: 'Engine sound', natureVol: 'Nature sound', musicVol: 'Music',
+    level: 'Level', max: 'Max level', settings: 'Settings', language: 'Language', sound: 'Sound', volume: 'Master volume', engineVol: 'Engine sound', natureVol: 'Nature sound', musicVol: 'Music', ghost: 'Ghost car', ghOff: 'Off', ghMine: 'My best', ghAll: 'Best of all',
     graphics: 'Graphics', low: 'Low', mid: 'Medium', high: 'High', shake: 'Camera shake', fps: 'Show FPS', day: 'Day cycle (24 min)', weather: 'Weather',
     wAuto: 'Auto', wSun: 'Sun', wRain: 'Rain', wFog: 'Fog', resetProgress: 'Reset all progress',
     resetConfirm: 'Are you sure? Coins, upgrades, paint and records will be deleted.', yesReset: 'Yes, delete all', cancel: 'Cancel', done: 'Done',
@@ -107,7 +107,7 @@ function autoQ() { const mob = matchMedia('(pointer: coarse)').matches, mem = na
 function freshSave() {
   const veh = {}; for (const k of VEHS) veh[k] = { lv: zeroLv(k), paint: { ...DEF_PAINT[k] }, best: { meadow: 0, fjord: 0, mountain: 0, winter: 0 } };
   return { coins: 0, sel: 'car', track: 'meadow', veh, own: { car: true, bike: false, racer: false, meadow: true, mountain: false, winter: true }, jump: { car: 0, bike: 0, racer: 0 }, daily: { d: '', n: 0 }, sum1: { car: false, bike: false, racer: false },
-    set: { lang: 'no', sound: true, vol: 0.7, evol: 0.55, nvol: 0.7, mvol: 0.5, q: autoQ(), qAuto: true, shake: true, fps: false, cam: 'near', day: true, weather: 'auto', time: 7.0 } };
+    set: { lang: 'no', sound: true, vol: 0.7, evol: 0.55, nvol: 0.7, mvol: 0.5, q: autoQ(), qAuto: true, shake: true, fps: false, cam: 'near', ghost: 'mine', day: true, weather: 'auto', time: 7.0 } };
 }
 function deepMerge(t, s) {
   for (const k in s) {
@@ -5171,6 +5171,80 @@ async function musRender(key, sec, inten = 1) {
     return { pk, pcm: btoa(bin) };
   } finally { Object.assign(AU, { ctx: saved.ctx, noise: saved.noise, master: saved.master }); MUS.out = saved.out; MUS.L = saved.L; MUS.revG = saved.revG; MUS.timer = saved.timer; }
 }
+// ================= Spøkelsesbil: kjør mot din egen eller de andres beste tur =================
+// Turen tas opp ti ganger i sekundet og lagres per spiller, bane og kjøretøy.
+const GH = { rec: [], recT: 0, play: null, obj: null, tag: null, mat: null, kind: '' };
+const GDT = 0.1, gKey = (pid, tr, vt) => `bk-ghost-${pid}-${tr}-${vt}`;
+function ghEncode(rec) {
+  const n = rec.length / 6, a = new Int16Array(n * 6), last = [0, 0, 0, 0, 0, 0];
+  for (let i = 0; i < n; i++) for (let k = 0; k < 6; k++) { const q = Math.round(rec[i * 6 + k] * (k < 3 ? 100 : k === 5 ? 1 : 1000)); a[i * 6 + k] = clamp(q - last[k], -32767, 32767); last[k] += a[i * 6 + k]; }
+  let bin = ''; const u8 = new Uint8Array(a.buffer); for (let i = 0; i < u8.length; i += 32768) bin += String.fromCharCode.apply(null, u8.subarray(i, i + 32768));
+  return btoa(bin);
+}
+function ghDecode(str) {
+  const bin = atob(str), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  const a = new Int16Array(u8.buffer), n = a.length / 6, out = new Float32Array(n * 6), acc = [0, 0, 0, 0, 0, 0];
+  for (let i = 0; i < n; i++) for (let k = 0; k < 6; k++) { acc[k] += a[i * 6 + k]; out[i * 6 + k] = acc[k] / (k < 3 ? 100 : k === 5 ? 1 : 1000); }
+  return out;
+}
+function ghLoad(pid, tr, vt) { try { const j = JSON.parse(localStorage.getItem(gKey(pid, tr, vt))); return j && j.d ? j : null; } catch (e) { return null; } }
+// Er tur a bedre enn tur b? Fullført og raskest vinner, ellers lengst
+const ghBetter = (a, b) => !b || (a.fin && (!b.fin || a.t < b.t)) || (!a.fin && !b.fin && a.d > b.d);
+function ghostStart() {
+  GH.rec = []; GH.recT = 0; GH.play = null; if (GH.obj) GH.obj.visible = false; if (GH.tag) GH.tag.visible = false;
+  const mode = save.set.ghost || 'mine'; if (mode === 'off') return;
+  let best = null, who = PLAYER;
+  for (const pid of mode === 'all' ? PIDS : [PLAYER]) { const g = ghLoad(pid, save.track, vtype); if (g && ghBetter(g, best)) { best = g; who = pid; } }
+  if (!best) return;
+  try { GH.play = { data: ghDecode(best.p), meta: best, who }; } catch (e) { GH.play = null; return; }
+  ghostModel(); ghostTag(`${PLAYERS[who].name} · ${best.fin ? fmtRunT(best.t) : best.d + ' m'}`);
+}
+const fmtRunT = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+// Gjennomsiktig kopi av kjøretøyet
+function ghostModel() {
+  if (GH.obj) scene.remove(GH.obj);
+  if (!GH.mat) GH.mat = new THREE.MeshBasicMaterial({ color: '#9fd8ff', transparent: true, opacity: 0.28, depthWrite: false, fog: true });
+  const src = VIS[vtype].root, o = src.clone(true), V = VIS[vtype], spins = new Set((V.wheels ? V.wheels.flat() : [V.fw, V.rw]).map(w => w.spin)), A = [], B = [];
+  src.traverse(m => A.push(m)); o.traverse(m => B.push(m)); GH.spins = []; A.forEach((m, i) => { if (spins.has(m) && B[i]) GH.spins.push({ m: B[i], far: !!(V.wheels && V.wheels.flat().find(w => w.spin === m && w.far)) }); });
+  o.traverse(m => { if (m.isMesh) { m.material = GH.mat; m.castShadow = false; m.receiveShadow = false; } if (m.isLight) m.visible = false; });
+  o.visible = true; o.renderOrder = 6; scene.add(o); GH.obj = o; GH.kind = vtype;
+}
+function ghostTag(text) {
+  if (!GH.tag) { const cv = document.createElement('canvas'); cv.width = 512; cv.height = 96; const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; GH.tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true, depthWrite: false, fog: false, sizeAttenuation: false })); GH.tag.scale.set(0.2, 0.0375, 1); GH.tag.renderOrder = 7; GH.tag.userData.cv = cv; scene.add(GH.tag); }
+  const cv = GH.tag.userData.cv, x = cv.getContext('2d'); x.clearRect(0, 0, 512, 96);
+  x.fillStyle = 'rgba(16,30,56,0.72)'; x.beginPath(); if (x.roundRect) x.roundRect(8, 10, 496, 76, 38); else x.rect(8, 10, 496, 76); x.fill();
+  x.fillStyle = '#bfe6ff'; x.font = "44px 'Lilita One','Arial Black',sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('👻 ' + text, 256, 50);
+  GH.tag.material.map.needsUpdate = true; GH.tag.visible = true;
+}
+const _gv = new V3();
+function ghostUpdate(dt) {
+  if (state === 'play') {
+    // Opptak
+    GH.recT += dt;
+    while (GH.recT >= GDT) { GH.recT -= GDT; GH.rec.push(veh.x, veh.u, veh.y, veh.a, veh.psi, C.brId ? C.brId() : 0); }
+  }
+  const G = GH.play, show = G && GH.obj && (state === 'play' || state === 'crashed' || state === 'paused');
+  if (GH.obj) GH.obj.visible = !!show; if (GH.tag) GH.tag.visible = !!show;
+  if (!show) return;
+  const d = G.data, n = d.length / 6, f = Math.min(n - 1.001, playT / GDT), i = Math.floor(f), k = f - i, at = (j) => d[i * 6 + j] + (d[(i + 1) * 6 + j] - d[i * 6 + j]) * k;
+  const x = at(0), u = at(1), y = at(2), a = at(3), psi = at(4), br = d[i * 6 + 5];
+  const prev = C.brId ? C.brId() : 0; if (C.setBranchId) C.setBranchId(br);
+  trackPos(x, u, y, GH.obj.position); GH.obj.rotation.set(0, -(C.heading(x) + psi), a, 'YZX');
+  if (C.setBranchId) C.setBranchId(prev);
+  GH.tag.position.copy(GH.obj.position); GH.tag.position.y += vtype === 'bike' ? 2.4 : 2.9;
+  // Hjulene på spøkelset snurrer med farten
+  const sp = (at(0) - d[Math.max(0, i - 1) * 6]) / GDT;
+  for (const s of GH.spins || []) s.m.rotation.z += (s.far ? 1 : -1) * sp * dt / 0.45;
+  const near = Math.abs(x - veh.x) < 4 && Math.abs(u - veh.u) < 2.5; GH.mat.opacity = near ? 0.14 : 0.28;
+}
+// Lagres når turen er over, hvis den er bedre enn den forrige
+function ghostSave(finished) {
+  if (GH.rec.length < 60) return;
+  const meta = { d: distNow(), t: +playT.toFixed(2), fin: !!finished, p: '' }, old = ghLoad(PLAYER, save.track, vtype);
+  if (!ghBetter(meta, old)) return;
+  meta.p = ghEncode(GH.rec);
+  try { localStorage.setItem(gKey(PLAYER, save.track, vtype), JSON.stringify(meta)); } catch (e) {}
+}
 
 // ================= Spilltilstand =================
 let vtype = save.sel, veh = C.newVehicle(vtype, C.STARTX), P = C.params(vtype, save.veh[vtype].lv);
@@ -5600,7 +5674,7 @@ function hsl2hex(h, s, l) { s /= 100; l /= 100; const k = n => (n + h / 30) % 12
 let settingsFrom = 'menu';
 function renderSettings() {
   const seg = (id, key, val) => document.querySelectorAll(`#${id} button`).forEach(b => b.setAttribute('aria-pressed', String(b.dataset[key] === val)));
-  seg('sLang', 'lang', save.set.lang); seg('sQ', 'q', save.set.qAuto ? 'auto' : save.set.q); seg('sCam', 'cam', save.set.cam); seg('sWx', 'wx', save.set.weather);
+  seg('sLang', 'lang', save.set.lang); seg('sQ', 'q', save.set.qAuto ? 'auto' : save.set.q); seg('sCam', 'cam', save.set.cam); seg('sWx', 'wx', save.set.weather); seg('sGhost', 'gh', save.set.ghost);
   $('sSound').checked = save.set.sound; $('sVol').value = save.set.vol; $('sEVol').value = save.set.evol; $('sNVol').value = save.set.nvol; $('sMVol').value = save.set.mvol;
   $('sShake').checked = save.set.shake; $('sFps').checked = save.set.fps; $('sDay').checked = save.set.day;
   $('fps').classList.toggle('hidden', !save.set.fps);
@@ -5613,6 +5687,7 @@ $('settings').addEventListener('click', e => { if (e.target.id === 'settings') c
 $('sLang').addEventListener('click', e => { const b = e.target.closest('[data-lang]'); if (!b) return; save.set.lang = b.dataset.lang; store(); applyLang(); tick(); });
 $('sQ').addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (!b) return; const q = b.dataset.q; save.set.qAuto = q === 'auto'; save.set.q = q === 'auto' ? autoQ() : q; store(); applyQuality(); renderSettings(); tick(); });
 $('sCam').addEventListener('click', e => { const b = e.target.closest('[data-cam]'); if (!b) return; save.set.cam = b.dataset.cam; store(); renderSettings(); tick(); });
+$('sGhost').addEventListener('click', e => { const b = e.target.closest('[data-gh]'); if (!b) return; save.set.ghost = b.dataset.gh; store(); renderSettings(); tick(); if (state === 'play' || state === 'paused') { if (b.dataset.gh === 'off') GH.play = null; } });
 $('sWx').addEventListener('click', e => { const b = e.target.closest('[data-wx]'); if (!b) return; save.set.weather = b.dataset.wx; if (b.dataset.wx === 'auto') rainTarget = 0; store(); renderSettings(); tick(); });
 $('sSound').addEventListener('change', e => { save.set.sound = e.target.checked; store(); audioInit(); applyVolume(); tick(); });
 for (const [id, key] of [['sVol', 'vol'], ['sEVol', 'evol'], ['sNVol', 'nvol'], ['sMVol', 'mvol']]) { $(id).addEventListener('input', e => { save.set[key] = +e.target.value; audioInit(); applyVolume(); }); $(id).addEventListener('change', () => { store(); tick(); }); }
@@ -5630,13 +5705,14 @@ $('sYes').addEventListener('click', () => {
 // ================= Spillflyt =================
 function show(id, on) { $(id).classList.toggle('hidden', !on); }
 function startRun() {
+  if ((state === 'paused' || state === 'play') && GH.rec.length) ghostSave(false);
   audioInit(); engineStart(); driverReset(); if (save.track === 'winter') winterReset();
   P = C.params(vtype, save.veh[vtype].lv);
   veh = C.newVehicle(vtype, C.STARTX);
   fuel = P.fuelMax; runCoins = 0; emptyT = 0; playT = 0; crashT = 0;
   resetItems(); resetInp(); ani.lastMoose = 0;
   if (ani.moose) { ani.moose = null; MOOSE.g.visible = false; }
-  state = 'play';
+  state = 'play'; ghostStart();
   show('menu', false); show('over', false); show('pause', false); show('hud', true);
   $('hint').textContent = save.track === 'winter' ? t('hintWinter') : t(coarse ? 'hintTouch' : 'hintKeys'); $('hint').style.opacity = 1; camYaw = C.heading(veh.x);
   $('hBest').textContent = `${t('best')} ${save.veh[vtype].best[save.track]} m`;
@@ -5649,6 +5725,7 @@ function startRun() {
 }
 const distNow = () => Math.max(0, Math.floor(veh.x - C.STARTX));
 function endRun(reason) {
+  ghostSave(reason === 'summit' || reason === 'lodge');
   state = 'over';
   const d = distNow(), rec = d > save.veh[vtype].best[save.track];
   if (rec) save.veh[vtype].best[save.track] = d;
@@ -5699,6 +5776,7 @@ addEventListener('keydown', e => {
   if (e.code === 'Enter') { leaveSelect(); e.preventDefault(); }
 });
 function toMenu() {
+  if ((state === 'paused' || state === 'play') && GH.rec.length) ghostSave(false);
   state = 'menu';
   veh = C.newVehicle(vtype, C.STARTX); P = C.params(vtype, save.veh[vtype].lv);
   resetItems(); resetInp();
@@ -5908,7 +5986,7 @@ function frame(now) {
     for (let i = 0; i < sub; i++) C.step(veh, P, dt / sub, live && inp.gas, live && inp.brake, fuel > 0 || !live, st);
   }
   update(dt, time);
-  syncVehicle(time, dt); updateDriver(dt); syncBlob();
+  syncVehicle(time, dt); updateDriver(dt); ghostUpdate(dt); syncBlob();
   updateCamera(dt);
   if (composer) composer.render(); else renderer.render(scene, camera);
   if (save.set.fps) { fpsN++; fpsT += dt; if (fpsT > 0.5) { $('fps').textContent = Math.round(fpsN / fpsT) + ' FPS'; fpsN = 0; fpsT = 0; } }
@@ -5933,7 +6011,7 @@ $('loading').classList.add('hidden');
 window.__ready = true;
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { applyPaint(); clearChunks(); updateChunks(veh.x, true); });
 window.__game = { audio: () => (AU.ctx ? AU.ctx.state + ' ' + (AU.engNode ? 'worklet' : AU.engSrc ? 'buffer' : 'ingen') + ' ' + (AU.engNode ? AU.engNode.parameters.get('rpm').value.toFixed(2) : '') : 'ingen ctx'),
-  advance(sec) { const n = Math.round(sec * 60); for (let k = 0; k < n; k++) { const live = state === 'play'; if (state !== 'paused') for (let i = 0; i < 10; i++) C.step(veh, P, 1 / 600, live && inp.gas, live && inp.brake, fuel > 0 || !live, live ? 'auto' : 0); update(1 / 60, performance.now() / 1000 + k / 60); syncVehicle(k / 60); updateDriver(1 / 60); syncBlob(); updateCamera(1 / 60); } },
+  advance(sec) { const n = Math.round(sec * 60); for (let k = 0; k < n; k++) { const live = state === 'play'; if (state !== 'paused') for (let i = 0; i < 10; i++) C.step(veh, P, 1 / 600, live && inp.gas, live && inp.brake, fuel > 0 || !live, live ? 'auto' : 0); update(1 / 60, performance.now() / 1000 + k / 60); syncVehicle(k / 60); updateDriver(1 / 60); ghostUpdate(1 / 60); syncBlob(); updateCamera(1 / 60); } },
   get state() { return state; }, get veh() { return veh; }, inp, startRun, toMenu, renderer, scene,
   switchVehicle: v => { switchVehicle(v); renderMenu(); }, switchTrack: tr => { switchTrack(tr); renderMenu(); },
   setTime: h => { dayH = h; updateWorldLight(0); updateEnv(); }, setRain: r => { rain = rainTarget = r; C.ENV.wet = r; updateWorldLight(0); }, setMist: v => { mist = mistTarget = v; updateWorldLight(0); }, spawnMoose,
