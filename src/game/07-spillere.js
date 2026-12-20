@@ -256,8 +256,9 @@ function buildSelect() {
   const ring = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.045, 10, 48), std({ color: '#ffd34a', emissive: '#ffb800', emissiveIntensity: 1.2 })); ring.rotation.x = Math.PI / 2; SEL.g.add(ring); SEL.ring = ring;
 }
 function selectCam(out, look) {
-  const s = C.STARTX + 24, port = camera.aspect < 0.9, iu = port ? (1 - PIDS.indexOf(SEL.pick)) * 1.5 : 0;
-  trackPos(s + (port ? 5.2 : 3.9), iu, C.prof(s) + (port ? 1.65 : 1.75), out); trackPos(s, iu, C.prof(s) + (port ? 1.1 : 0.95), look);
+  const s = C.STARTX + 24, port = camera.aspect < 0.9, low = !port && innerHeight < 520, iu = port ? (1 - PIDS.indexOf(SEL.pick)) * 1.5 : 0;
+  // Lav, liggende mobilskjerm: kameraet trekkes bakover så hele figurene får plass mellom overskriften og kortene
+  trackPos(s + (port ? 5.2 : low ? 6.4 : 3.9), iu, C.prof(s) + (port ? 1.65 : low ? 1.6 : 1.75), out); trackPos(s, iu, C.prof(s) + (port ? 1.1 : low ? 0.55 : 0.95), look);
 }
 function animateSelect(dt, time) {
   SEL.t += dt;

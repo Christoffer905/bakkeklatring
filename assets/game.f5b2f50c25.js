@@ -43,7 +43,7 @@ const STR = {
     distance: 'Distanse', coins: 'Mynter', newRecord: 'Ny rekord!', again: 'Kjør igjen',
     hintTouch: 'Styr med pilene til venstre, BREMS og GASS til høyre. Hjelperen holder deg i svingene. I lufta vipper gass og brems.',
     locked: 'Låst', buyFor: 'Lås opp for', needCoins: 'Du trenger flere mynter', bought: 'Låst opp!', daily: 'Dagens bonus', dayN: 'dag', firstSummit: 'Første gang på toppen!', inclBonus: 'inkl. bonus',
-    qAuto: 'Auto', qDown: 'Grafikken er satt ned for jevnere spill', airtime: 'Luftetid', flip: 'Salto!', flip2: 'Dobbel salto!', flipN: 'Salto', slide: 'For fort i svingen!',
+    qAuto: 'Auto', rotTip: 'Tips: Snu mobilen for bredere utsyn', fullscreen: 'Fullskjerm', qDown: 'Grafikken er satt ned for jevnere spill', airtime: 'Luftetid', flip: 'Salto!', flip2: 'Dobbel salto!', flipN: 'Salto', slide: 'For fort i svingen!',
     hintKeys: '↑ / W gass · ↓ / S brems · ← → / A D styr · C bytter kamera. Senk farten før krappe svinger.',
     camera: 'Kamera', camNear: 'Bak', camFar: 'Høyt', camSide: 'Side', left: 'Sving til venstre', right: 'Sving til høyre', kmh: 'km/t',
     gas: 'GASS', brake: 'BREMS', fullTank: 'Full tank!', rainStart: 'Det begynner å regne – glatt føre!', rainStop: 'Oppholdsvær',
@@ -79,7 +79,7 @@ const STR = {
     distance: 'Distance', coins: 'Coins', newRecord: 'New record!', again: 'Drive again',
     hintTouch: 'Steer with the arrows on the left, BRAKE and GAS on the right. The assist keeps you in the bends. In the air, gas and brake tilt you.',
     locked: 'Locked', buyFor: 'Unlock for', needCoins: 'You need more coins', bought: 'Unlocked!', daily: 'Daily bonus', dayN: 'day', firstSummit: 'First time at the summit!', inclBonus: 'incl. bonus',
-    qAuto: 'Auto', qDown: 'Graphics lowered for smoother play', airtime: 'Air time', flip: 'Flip!', flip2: 'Double flip!', flipN: 'Flip', slide: 'Too fast for the bend!',
+    qAuto: 'Auto', rotTip: 'Tip: Turn your phone sideways for a wider view', fullscreen: 'Fullscreen', qDown: 'Graphics lowered for smoother play', airtime: 'Air time', flip: 'Flip!', flip2: 'Double flip!', flipN: 'Flip', slide: 'Too fast for the bend!',
     hintKeys: '↑ / W gas · ↓ / S brake · ← → / A D steer · C switches camera. Slow down before tight bends.',
     camera: 'Camera', camNear: 'Chase', camFar: 'High', camSide: 'Side', left: 'Steer left', right: 'Steer right', kmh: 'km/h',
     gas: 'GAS', brake: 'BRAKE', fullTank: 'Full tank!', rainStart: 'Rain is starting – slippery!', rainStop: 'The rain has stopped',
@@ -2692,8 +2692,9 @@ function buildSelect() {
   const ring = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.045, 10, 48), std({ color: '#ffd34a', emissive: '#ffb800', emissiveIntensity: 1.2 })); ring.rotation.x = Math.PI / 2; SEL.g.add(ring); SEL.ring = ring;
 }
 function selectCam(out, look) {
-  const s = C.STARTX + 24, port = camera.aspect < 0.9, iu = port ? (1 - PIDS.indexOf(SEL.pick)) * 1.5 : 0;
-  trackPos(s + (port ? 5.2 : 3.9), iu, C.prof(s) + (port ? 1.65 : 1.75), out); trackPos(s, iu, C.prof(s) + (port ? 1.1 : 0.95), look);
+  const s = C.STARTX + 24, port = camera.aspect < 0.9, low = !port && innerHeight < 520, iu = port ? (1 - PIDS.indexOf(SEL.pick)) * 1.5 : 0;
+  // Lav, liggende mobilskjerm: kameraet trekkes bakover så hele figurene får plass mellom overskriften og kortene
+  trackPos(s + (port ? 5.2 : low ? 6.4 : 3.9), iu, C.prof(s) + (port ? 1.65 : low ? 1.6 : 1.75), out); trackPos(s, iu, C.prof(s) + (port ? 1.1 : low ? 0.55 : 0.95), look);
 }
 function animateSelect(dt, time) {
   SEL.t += dt;
@@ -5290,7 +5291,7 @@ function noiseHit(dur, vol, type, freq, out = AU.sfx, delay = 0) {
   s.buffer = AU.noise; f.type = type; f.frequency.value = freq; g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
   s.connect(f); f.connect(g); g.connect(out); s.start(t0, Math.random() * 2); s.stop(t0 + dur + 0.05);
 }
-const thump = (dur = 0.35, vol = 0.5, cut = 700) => noiseHit(dur, vol, 'lowpass', cut);
+const thump = (dur = 0.35, vol = 0.5, cut = 700) => { if (vol >= 0.45) buzz(Math.round(60 + dur * 120)); return noiseHit(dur, vol, 'lowpass', cut); };
 function bird() {
   const c = AU.ctx, t0 = c.currentTime + Math.random() * 0.2, p = Math.random() * 1.6 - 0.8, kind = Math.random(), v = 0.05 + Math.random() * 0.05;
   if (kind < 0.45) { const n = 4 + ((Math.random() * 6) | 0), f = 2800 + Math.random() * 1600; for (let i = 0; i < n; i++) tone(f * (1 + (Math.random() - 0.5) * 0.08), t0 + i * 0.075, 0.06, v, 'sine', 0.85, AU.nat, p); }
@@ -5644,6 +5645,8 @@ let state = 'loading', fuel = 0, runCoins = 0, runBonus = 0, crashT = 0, crashRe
 const STN = { air: 0, rot: 0, pend: null }, QG = { t: 0, n: 0, cool: 0 };
 let dayH = save.set.time, mist = 0, mistTarget = 0, mistTimer = 60 + Math.random() * 120, rain = 0, rainTarget = 0, rainTimer = 120 + Math.random() * 200, lastRainMsg = 0, flash = 0, saveT = 0;
 const inp = { gas: false, brake: false, left: false, right: false };
+// Berøring: hvilken knapp hver finger holder på, og hvor mange fingre som holder hver knapp
+const PTR = new Map(), keyN = { gas: 0, brake: 0, left: 0, right: 0 };
 const VIS = {};
 const PATG = {
   car: { uHalfZ: 0.84, uFront: 2.02, uBack: -1.96, uBand: 0.16, uYMin: -0.22, uYMax: 0.53, uRaceY: 0.44, uGTop: 0.12, uGBot: -0.25 },
@@ -5808,6 +5811,7 @@ function menuLayout() {
   return { ox: W / 2 - cx, oy: H / 2 - cy, aw, ah };
 }
 let layout = { ox: 0, oy: 0, aw: 1, ah: 1 }, dbgCam = null;
+function setFov(f, dt) { const n = camera.fov + (f - camera.fov) * (1 - Math.exp(-dt * 4)); if (Math.abs(n - camera.fov) > 0.01) { camera.fov = Math.abs(n - f) < 0.02 ? f : n; camera.updateProjectionMatrix(); } }
 function updateCamera(dt) {
   const W = innerWidth, H = innerHeight, tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
   trackPos(veh.x, veh.u, veh.y, VP);
@@ -5825,10 +5829,12 @@ function updateCamera(dt) {
     if (save.track === 'mountain') tA.y = Math.max(tA.y, C.MT.TV(tA.x, tA.z) + 1.6);
     tB.set(VP.x, ty, VP.z);
     camPos.lerp(tA, 1 - Math.exp(-dt * 5)); camLook.lerp(tB, 1 - Math.exp(-dt * 6));
-    camYaw = hv;
+    camYaw = hv; setFov(38, dt);
   } else {
     camYaw += wrapA(hv - camYaw) * (1 - Math.exp(-dt * 2.6));
     const mode = save.set.cam, spd = Math.abs(veh.vx), car = vtype !== 'bike', port = camera.aspect < 1;
+    // Stående mobil: vid nok synsvinkel til at du ser veien foran, ikke bare bilen
+    setFov(port ? clamp(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(24)) / camera.aspect) * 180 / Math.PI, 38, 70) : 38, dt);
     if (mode === 'side') {
       const s = veh.x + 1.5, u = veh.u + (port ? 13 : 10.5);
       trackPos(s, u, Math.max(VP.y + (port ? 3.6 : 2.4), terrainY(s, u) + 1.6), tA);
@@ -6114,6 +6120,10 @@ $('sYes').addEventListener('click', () => {
 // ================= Spillflyt =================
 function show(id, on) { $(id).classList.toggle('hidden', !on); }
 function startRun() {
+  // På mobil: fullskjerm første gang man starter (krever et trykk), skjermen holdes våken, og et tips om å snu mobilen
+  if (COARSE && !FSDONE) { FSDONE = true; goFS(); }
+  keepAwake(true);
+  if (COARSE && !ROTTIP && innerHeight > innerWidth * 1.2) { ROTTIP = true; setTimeout(() => toast(t('rotTip')), 2500); }
   if ((state === 'paused' || state === 'play') && GH.rec.length) ghostSave(false);
   audioInit(); engineStart(); driverReset(); if (save.track === 'winter') winterReset();
   P = C.params(vtype, save.veh[vtype].lv);
@@ -6144,7 +6154,7 @@ function endRun(reason) {
   show('oRec', rec); show('hud', false); show('over', true);
   $('oMis').innerHTML = misNewlyHtml(save.track) + misHtml(save.track);
   if (rec) blip([523, 659, 784, 1047], 0.12, 'triangle', 0.18);
-  $('oAgain').focus();
+  $('oAgain').focus({ preventScroll: true });
 }
 function reachLodge() {
   RS.fin = true; RS.t = playT; misCheck();
@@ -6206,15 +6216,17 @@ addEventListener('keydown', e => {
 });
 function toMenu() {
   if ((state === 'paused' || state === 'play') && GH.rec.length) ghostSave(false);
+  keepAwake(false);
   state = 'menu';
   veh = C.newVehicle(vtype, C.STARTX); P = C.params(vtype, save.veh[vtype].lv);
   resetItems(); resetInp();
   show('hud', false); show('over', false); show('pause', false); show('pselect', false); show('title', false); show('menu', true);
   renderMenu(); layout = menuLayout(); requestAnimationFrame(() => { layout = menuLayout(); });
 }
-function pauseGame() { if (state !== 'play') return; state = 'paused'; resetInp(); $('pMis').innerHTML = misHtml(save.track); show('pause', true); $('pResume').focus(); }
+function pauseGame() { if (state !== 'play') return; state = 'paused'; resetInp(); $('pMis').innerHTML = misHtml(save.track); show('pause', true); $('pResume').focus({ preventScroll: true }); }
 function resumeGame() { if (state !== 'paused') return; state = 'play'; show('pause', false); }
 $('bGo').addEventListener('click', startRun);
+let FSDONE = false, ROTTIP = false;
 $('oAgain').addEventListener('click', startRun);
 $('oGarage').addEventListener('click', () => { tick(); toMenu(); });
 $('bPause').addEventListener('click', () => { tick(); pauseGame(); });
@@ -6224,15 +6236,42 @@ $('pSettings').addEventListener('click', () => { tick(); openSettings('pause'); 
 $('pGarage').addEventListener('click', () => { tick(); toMenu(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pauseGame(); store(); } });
 
-function resetInp() { inp.gas = inp.brake = inp.left = inp.right = false; document.querySelectorAll('.pedal,.sbtn').forEach(p => p.classList.remove('down')); }
-function bindPedal(el, key) {
-  const on = e => { e.preventDefault(); audioInit(); inp[key] = true; el.classList.add('down'); try { el.setPointerCapture(e.pointerId); } catch (_) {} };
-  const off = () => { inp[key] = false; el.classList.remove('down'); };
-  el.addEventListener('pointerdown', on);
-  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => el.addEventListener(ev, off));
-  el.addEventListener('contextmenu', e => e.preventDefault());
+function resetInp() { inp.gas = inp.brake = inp.left = inp.right = false; for (const k in keyN) keyN[k] = 0; PTR.clear(); document.querySelectorAll('.pedal,.sbtn').forEach(p => p.classList.remove('down')); }
+// Knappene på skjermen: en finger kan gli fra én knapp til nabo-knappen (brems ↔ gass, venstre ↔ høyre) uten å slippe
+function pressKey(el, d) { const k = el.dataset.key; keyN[k] = Math.max(0, keyN[k] + d); inp[k] = keyN[k] > 0; el.classList.toggle('down', keyN[k] > 0); if (d > 0) buzz(8); }
+function ctlAt(x, y, grp) { const el = document.elementFromPoint(x, y), b = el && el.closest ? el.closest('[data-key]') : null; return b && b.parentElement === grp ? b : null; }
+function bindCtl(grp) {
+  grp.addEventListener('pointerdown', e => {
+    const b = e.target.closest('[data-key]'); if (!b || b.parentElement !== grp) return;
+    e.preventDefault(); audioInit(); if (PTR.has(e.pointerId)) pressKey(PTR.get(e.pointerId), -1);
+    PTR.set(e.pointerId, b); pressKey(b, 1); try { b.setPointerCapture(e.pointerId); } catch (_) {}
+  });
+  grp.addEventListener('pointermove', e => { const cur = PTR.get(e.pointerId); if (!cur) return; const b = ctlAt(e.clientX, e.clientY, grp); if (b && b !== cur) { pressKey(cur, -1); PTR.set(e.pointerId, b); pressKey(b, 1); } });
+  const off = e => { const cur = PTR.get(e.pointerId); if (!cur) return; PTR.delete(e.pointerId); pressKey(cur, -1); };
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => grp.addEventListener(ev, off));
+  grp.addEventListener('contextmenu', e => e.preventDefault());
 }
-bindPedal($('pGas'), 'gas'); bindPedal($('pBrake'), 'brake'); bindPedal($('sLeft'), 'left'); bindPedal($('sRight'), 'right');
+$('pGas').dataset.key = 'gas'; $('pBrake').dataset.key = 'brake'; $('sLeft').dataset.key = 'left'; $('sRight').dataset.key = 'right';
+bindCtl($('pGas').parentElement); bindCtl($('sLeft').parentElement);
+// ---- Mobil: vibrasjon, skjermen holdes våken, fullskjerm ----
+const COARSE = matchMedia('(pointer: coarse)').matches;
+function buzz(ms) { if (COARSE && save.set.shake && navigator.vibrate) try { navigator.vibrate(ms); } catch (_) {} }
+let wakeLock = null;
+async function keepAwake(on) {
+  try {
+    if (on && !wakeLock && 'wakeLock' in navigator && document.visibilityState === 'visible') { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); }
+    else if (!on && wakeLock) { const w = wakeLock; wakeLock = null; await w.release(); }
+  } catch (_) { wakeLock = null; }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && (state === 'play' || state === 'paused' || state === 'crashed')) keepAwake(true); });
+const FSE = document.documentElement, canFS = !!(FSE.requestFullscreen || FSE.webkitRequestFullscreen), isFS = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+function goFS(on = true) {
+  try {
+    if (on && canFS && !isFS()) { const p = (FSE.requestFullscreen || FSE.webkitRequestFullscreen).call(FSE, { navigationUI: 'hide' }); if (p && p.catch) p.catch(() => {}); }
+    else if (!on && isFS()) { const p = (document.exitFullscreen || document.webkitExitFullscreen).call(document); if (p && p.catch) p.catch(() => {}); }
+  } catch (_) {}
+}
+if (canFS && $('fs')) { $('fs').classList.add('can'); $('fs').addEventListener('click', () => { tick(); goFS(!isFS()); }); }
 const CAMS = ['near', 'far', 'side'];
 function cycleCam() { save.set.cam = CAMS[(CAMS.indexOf(save.set.cam) + 1) % 3]; store(); renderSettings(); toast(t('camera') + ': ' + t({ near: 'camNear', far: 'camFar', side: 'camSide' }[save.set.cam])); }
 $('bCam').addEventListener('click', () => { tick(); cycleCam(); });

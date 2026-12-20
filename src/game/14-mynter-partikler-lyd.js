@@ -287,7 +287,7 @@ function noiseHit(dur, vol, type, freq, out = AU.sfx, delay = 0) {
   s.buffer = AU.noise; f.type = type; f.frequency.value = freq; g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
   s.connect(f); f.connect(g); g.connect(out); s.start(t0, Math.random() * 2); s.stop(t0 + dur + 0.05);
 }
-const thump = (dur = 0.35, vol = 0.5, cut = 700) => noiseHit(dur, vol, 'lowpass', cut);
+const thump = (dur = 0.35, vol = 0.5, cut = 700) => { if (vol >= 0.45) buzz(Math.round(60 + dur * 120)); return noiseHit(dur, vol, 'lowpass', cut); };
 function bird() {
   const c = AU.ctx, t0 = c.currentTime + Math.random() * 0.2, p = Math.random() * 1.6 - 0.8, kind = Math.random(), v = 0.05 + Math.random() * 0.05;
   if (kind < 0.45) { const n = 4 + ((Math.random() * 6) | 0), f = 2800 + Math.random() * 1600; for (let i = 0; i < n; i++) tone(f * (1 + (Math.random() - 0.5) * 0.08), t0 + i * 0.075, 0.06, v, 'sine', 0.85, AU.nat, p); }
