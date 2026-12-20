@@ -601,7 +601,8 @@ function update(dt, time) {
       if (it.taken) { it.t += dt; const k = Math.min(1, it.t / 0.45); it.obj.scale.setScalar(Math.max(0.01, 1.15 * (1 - k * k))); it.obj.position.y = it.y + k * 1.8; it.obj.rotation.y += dt * 18; continue; }
       if ((it.br || 0) !== (C.brId ? C.brId() : 0)) continue;
       const ds = it.s - veh.x, du = it.u - veh.u, dy = it.y - (veh.y + 0.3);
-      if (ds * ds / (rs * rs) + du * du / (ru * ru) + dy * dy / 2.9 >= 1) continue;
+      const rU = it.type === 'fuel' ? Math.max(ru, 2.6) : Math.max(ru, 1.25);
+      if (ds * ds / (rs * rs) + du * du / (rU * rU) + dy * dy / 2.9 >= 1) continue;
       it.taken = true; it.t = 0;
       if (it.type === 'coin') {
         runCoins += it.value; save.coins += it.value; RS.coins += it.value; blip([988, 1319], 0.08, 'sine', 0.13);

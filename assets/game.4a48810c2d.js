@@ -4963,7 +4963,7 @@ function genItems0() {
   }
   while (nextFuelS < veh.x + 170 && nextFuelS < endS) {
     if (noCoin(nextFuelS)) { nextFuelS += 15; continue; }
-    const u = clamp(C.hash(nextFuelS * 0.3 + 1) * 3, -uL(nextFuelS), uL(nextFuelS)), y = C.groundAt(nextFuelS, u) + 0.8, o = canTpl.clone();
+    const u = clamp(C.hash(nextFuelS * 0.3 + 1) * 1.5, -uL(nextFuelS), uL(nextFuelS)), y = C.groundAt(nextFuelS, u) + 0.8, o = canTpl.clone();
     trackPos(nextFuelS, u, y, o.position); o.rotation.y = -C.heading(nextFuelS); itemsG.add(o);
     items.push({ s: nextFuelS, u, y, type: 'fuel', taken: false, t: 0, obj: o, br: 0 });
     { const b = brAt(nextFuelS); if (b) { C.setBranchId(b.id); const y2 = C.groundAt(nextFuelS, 0) + 0.8, o2 = canTpl.clone(); trackPos(nextFuelS, 0, y2, o2.position); o2.rotation.y = -C.heading(nextFuelS); itemsG.add(o2); items.push({ s: nextFuelS, u: 0, y: y2, type: 'fuel', taken: false, t: 0, obj: o2, br: b.id }); C.setBranchId(0); } }
@@ -6117,7 +6117,8 @@ function update(dt, time) {
       if (it.taken) { it.t += dt; const k = Math.min(1, it.t / 0.45); it.obj.scale.setScalar(Math.max(0.01, 1.15 * (1 - k * k))); it.obj.position.y = it.y + k * 1.8; it.obj.rotation.y += dt * 18; continue; }
       if ((it.br || 0) !== (C.brId ? C.brId() : 0)) continue;
       const ds = it.s - veh.x, du = it.u - veh.u, dy = it.y - (veh.y + 0.3);
-      if (ds * ds / (rs * rs) + du * du / (ru * ru) + dy * dy / 2.9 >= 1) continue;
+      const rU = it.type === 'fuel' ? Math.max(ru, 2.6) : Math.max(ru, 1.25);
+      if (ds * ds / (rs * rs) + du * du / (rU * rU) + dy * dy / 2.9 >= 1) continue;
       it.taken = true; it.t = 0;
       if (it.type === 'coin') {
         runCoins += it.value; save.coins += it.value; RS.coins += it.value; blip([988, 1319], 0.08, 'sine', 0.13);
