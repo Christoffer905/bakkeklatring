@@ -26,7 +26,10 @@ function resetItems() { items.forEach(it => itemsG.remove(it.obj)); items = []; 
 function addCoin(s, u, y) {
   const o = new THREE.Group(); mk(coinGeo, coinM, o); const gl = new THREE.Sprite(coinGlow); gl.scale.setScalar(1.25); gl.renderOrder = 3; o.add(gl);
   trackPos(s, u, y, o.position); itemsG.add(o);
-  items.push({ s, u, y, type: 'coin', value: 5, taken: false, t: 0, obj: o });
+  // Mynter lenger ut i løypa er verdt mer (5 → 10 → 25 → 50), og er litt større
+  const q = C.track === 'mountain' ? s / C.MT.S_END : s / 6000, value = q < 0.2 ? 5 : q < 0.5 ? 10 : q < 1 ? 25 : 50;
+  if (value > 5) o.scale.multiplyScalar(1 + 0.13 * Math.log2(value / 5));
+  items.push({ s, u, y, type: 'coin', value, taken: false, t: 0, obj: o });
 }
 function genItems() {
   const uL = s => C.track === 'mountain' ? Math.max(1.2, C.MT.RH(s) - 0.6) : 3.6;

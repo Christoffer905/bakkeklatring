@@ -41,7 +41,7 @@ function updateGoals() {
     const mt = save.track === 'mountain', last = GL.i === GL.list.length - 1;
     GL.i++;
     if (mt && last) return;
-    const bonus = Math.round(g / 20); runCoins += bonus; save.coins += bonus;
+    const bonus = Math.round(g / (mt ? 8 : 10) / 5) * 5; runCoins += bonus; runBonus += bonus; save.coins += bonus;
     const nxt = GL.list[GL.i];
     if (mt) toast(`${[t('quarter'), t('half'), t('threeQ')][GL.i - 1] || ''} +${bonus}`);
     else toast(`${t('reached')} ${g} m! +${bonus}` + (nxt ? ` · ${t('nextGoal')} ${nxt} m` : ''));

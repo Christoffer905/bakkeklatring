@@ -1,7 +1,7 @@
 
 // ================= Spilltilstand =================
 let vtype = save.sel, veh = C.newVehicle(vtype, C.STARTX), P = C.params(vtype, save.veh[vtype].lv);
-let state = 'loading', fuel = 0, runCoins = 0, crashT = 0, crashReason = '', emptyT = 0, playT = 0;
+let state = 'loading', fuel = 0, runCoins = 0, runBonus = 0, crashT = 0, crashReason = '', emptyT = 0, playT = 0;
 const STN = { air: 0, rot: 0, pend: null }, QG = { t: 0, n: 0, cool: 0 };
 let dayH = save.set.time, mist = 0, mistTarget = 0, mistTimer = 60 + Math.random() * 120, rain = 0, rainTarget = 0, rainTimer = 120 + Math.random() * 200, lastRainMsg = 0, flash = 0, saveT = 0;
 const inp = { gas: false, brake: false, left: false, right: false };
@@ -309,7 +309,7 @@ function vehSvg(k, p) {
 }
 function trackSvg(k) {
   if (k === 'meadow') return `<svg viewBox="0 0 140 72"><rect width="140" height="72" fill="#9bd4ff"/><path d="M0 34 Q30 18 62 30 T140 26 V72 H0Z" fill="#6cc04a"/><path d="M0 46 Q40 36 72 44 T140 40 V72 H0Z" fill="#4f9a35"/><path d="M52 72 Q66 50 80 46 Q94 50 104 72Z" fill="#a38c57"/><ellipse cx="88" cy="60" rx="8" ry="2.6" fill="#3b5560"/><path d="M70 52 l10 -4 0 4z" fill="#c38c45"/><path d="M14 36 l6-15 6 15z M112 30 l5-12 5 12z M30 38 l5-11 5 11z" fill="#2f6b2a"/></svg>`;
-  if (k === 'mountain') return `<svg viewBox="0 0 140 72"><rect width="140" height="72" fill="#9fd0f5"/><path d="M0 60 L22 44 L40 52 L60 40 L70 8 L80 40 L100 50 L118 42 L140 56 V72 H0Z" fill="#6f7f8f"/><path d="M70 8 L76 26 L72 23 L68 27 L64 24 Z" fill="#f4f8ff"/><path d="M0 72 V60 L22 44 L40 52 L60 40 L66 30 L80 40 L100 50 L118 42 L140 56 V72Z" fill="#5b8d3c" opacity=".55"/><path d="M38 62 Q70 70 100 58 Q110 52 92 50 Q70 48 52 50 Q44 46 60 40 Q72 36 82 40 Q88 38 78 32 Q70 30 66 26" stroke="#c9b994" stroke-width="2.2" fill="none"/><path d="M70 8 v-5 l5 1.6 -5 1.6" stroke="#333" stroke-width=".8" fill="#ba0c2f"/></svg>`;
+  if (k === 'mountain') return `<svg viewBox="0 0 140 72"><rect width="140" height="72" fill="#9fd0f5"/><path d="M0 50 L18 34 L34 42 L56 18 L66 26 L80 8 L96 28 L110 22 L140 44 V72 H0Z" fill="#6f7b86"/><path d="M80 8 L86 18 L81 16 L76 19 L73 15Z M56 18 L60 24 L55 23 L51 26Z" fill="#f4f8ff"/><path d="M0 58 Q40 46 70 52 T140 50 V72 H0Z" fill="#4f9a35"/><path d="M44 72 L58 62 L40 56 L62 48 L46 42 L66 36 L70 30" stroke="#d9c49a" stroke-width="3" fill="none" stroke-linejoin="round"/><circle cx="20" cy="60" r="4" fill="#2f6b2a"/><circle cx="112" cy="58" r="5" fill="#2f6b2a"/><rect x="100" y="60" width="9" height="7" fill="#b8342c"/></svg>`;
   return `<svg viewBox="0 0 140 72"><rect width="140" height="72" fill="#a9d6f5"/><path d="M0 40 L22 10 L40 34 L58 6 L84 36 L104 14 L140 38 V72 H0Z" fill="#6f86a1"/><path d="M22 10 L28 18 L16 18Z M58 6 L65 15 L51 15Z M104 14 L110 21 L98 21Z" fill="#f6f9ff"/><path d="M0 50 H140 V72 H0Z" fill="#1e4a5a"/><path d="M0 72 L0 40 Q40 44 70 38 T140 30 V36 Q100 44 70 46 T0 56Z" fill="#4a4e54"/><path d="M8 52 Q40 48 70 43 T136 33" stroke="#f2c230" stroke-width="1.2" stroke-dasharray="4 5" fill="none"/><rect x="104" y="48" width="8" height="5" fill="#a8322a"/><path d="M103 48 l5-3 5 3z" fill="#5d7a36"/></svg>`;
 }
 function patSvg(i, p) {
@@ -331,11 +331,13 @@ function renderVeh() {
     const p = C.params(k, save.veh[k].lv), S = C.SPECS[k];
     const pw = clamp(P_norm(p.torque / (S.M + 2 * S.MW), 0.5, 6.5), 0.08, 1), gr = clamp(P_norm(p.grip, 0.4, 2.2), 0.08, 1), ai = clamp(P_norm(p.air / S.I, 1.0, 9), 0.08, 1);
     const st = (n, v) => `<div class="stat"><span>${n}</span><i><b style="width:${Math.round(v * 100)}%"></b></i></div>`;
-    return `<button class="vcard${save.sel === k ? ' sel' : ''}" data-v="${k}" aria-pressed="${save.sel === k}"><div class="vart">${vehSvg(k, save.veh[k].paint)}</div><div class="vtx"><b>${t(k)}</b><small>${t(k + 'Sub')}</small>${st(t('stPower'), pw)}${st(t('stGrip'), gr)}${st(t('stAir'), ai)}</div>${save.sel === k ? `<span class="badge">${t('selected')}</span>` : ''}</button>`;
+    const lock = !save.own[k] ? `<span class="lockb"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>${t('buyFor')} <span class="coin"></span>${fmtN(PRICE[k])}</span>` : '';
+    return `<button class="vcard${save.sel === k ? ' sel' : ''}${lock ? ' locked' : ''}" data-v="${k}" aria-pressed="${save.sel === k}">${lock}<div class="vart">${vehSvg(k, save.veh[k].paint)}</div><div class="vtx"><b>${t(k)}</b><small>${t(k + 'Sub')}</small>${st(t('stPower'), pw)}${st(t('stGrip'), gr)}${st(t('stAir'), ai)}</div>${save.sel === k ? `<span class="badge">${t('selected')}</span>` : ''}</button>`;
   }).join('')}</div><p class="note">${t('vehNote')}</p>`;
 }
 function renderTrack() {
-  $('t-track').innerHTML = `<div class="vcards">${TRACKS.map(k => `<button class="vcard tcard${save.track === k ? ' sel' : ''}" data-tr="${k}" aria-pressed="${save.track === k}"><div class="vart">${trackSvg(k)}</div><div class="vtx"><b>${t(k)}</b><small>${t(k + 'Sub')}</small><span class="trec"><svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>${t('best')}: ${save.veh[vtype].best[k]} m</span></div>${save.track === k ? `<span class="badge">${t('selected')}</span>` : ''}</button>`).join('')}</div><p class="note">${t('trackNote')}</p>`;
+  const lockT = k => !save.own[k] ? `<span class="lockb"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>${t('buyFor')} <span class="coin"></span>${fmtN(PRICE[k])}</span>` : '';
+  $('t-track').innerHTML = `<div class="vcards">${TRACKS.map(k => `<button class="vcard tcard${save.track === k ? ' sel' : ''}${save.own[k] ? '' : ' locked'}" data-tr="${k}" aria-pressed="${save.track === k}">${lockT(k)}<div class="vart">${trackSvg(k)}</div><div class="vtx"><b>${t(k)}</b><small>${t(k + 'Sub')}</small><span class="trec"><svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>${t('best')}: ${save.veh[vtype].best[k]} m</span></div>${save.track === k ? `<span class="badge">${t('selected')}</span>` : ''}</button>`).join('')}</div><p class="note">${t('trackNote')}</p>`;
 }
 function renderPaint() {
   const p = save.veh[vtype].paint;
@@ -350,7 +352,7 @@ function renderPaint() {
 function renderUp() {
   const lv = save.veh[vtype].lv;
   $('t-up').innerHTML = `<div class="ucards">${UPG[vtype].map(k => {
-    const l = lv[k], c = cost(l), max = l >= 10, nm = upName(k);
+    const l = lv[k], c = cost(l, vtype), max = l >= 10, nm = upName(k);
     const pips = Array.from({ length: 10 }, (_, i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('');
     return `<div class="ucard" data-card="${k}"><div class="uh"><span class="uico">${ico(k)}</span><div><b>${nm[0]}</b><small>${t('level')} ${l}/10</small></div></div><p>${nm[1]}</p><div class="pips">${pips}</div><button class="buy" data-up="${k}" ${max || save.coins < c ? 'disabled' : ''}>${max ? t('max') : `<span class="coin"></span>${c}`}</button></div>`;
   }).join('')}</div>`;
@@ -374,8 +376,14 @@ function tick() { blip([700], 0.05, 'triangle', 0.08); }
 $('sheet').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.tab) { tab = b.dataset.tab; tick(); renderMenu(); $('tabbody').scrollTop = 0; return; }
-  if (b.dataset.v) { if (b.dataset.v !== vtype) { switchVehicle(b.dataset.v); store(); tick(); } renderMenu(); return; }
-  if (b.dataset.tr) { if (b.dataset.tr !== save.track) { switchTrack(b.dataset.tr); store(); tick(); } renderMenu(); return; }
+  if (b.dataset.v || b.dataset.tr) {
+    const k = b.dataset.v || b.dataset.tr;
+    // Låst: kjøp hvis du har nok mynter
+    if (!save.own[k]) { if (save.coins < PRICE[k]) { toast(`${t('needCoins')} (${fmtN(PRICE[k])})`); tick(); return; } save.coins -= PRICE[k]; save.own[k] = true; store(); toast(t('bought')); blip([523, 659, 784, 1047], 0.1, 'triangle', 0.18); }
+    if (b.dataset.v && k !== vtype) { switchVehicle(k); store(); tick(); }
+    if (b.dataset.tr && k !== save.track) { switchTrack(k); store(); tick(); }
+    renderMenu(); return;
+  }
   const p = save.veh[vtype].paint;
   if (b.dataset.sw) { p[b.dataset.sw] = b.dataset.c; applyPaint(); store(); renderPaint(); tick(); return; }
   if (b.dataset.pat) { p.pat = +b.dataset.pat; applyPaint(); store(); renderPaint(); tick(); return; }
@@ -389,7 +397,7 @@ $('sheet').addEventListener('click', e => {
   }
   if (b.id === 'bDefPaint') { save.veh[vtype].paint = { ...DEF_PAINT[vtype] }; applyPaint(); store(); renderPaint(); tick(); return; }
   if (b.dataset.up) {
-    const k = b.dataset.up, lv = save.veh[vtype].lv, c = cost(lv[k]);
+    const k = b.dataset.up, lv = save.veh[vtype].lv, c = cost(lv[k], vtype);
     if (lv[k] >= 10 || save.coins < c) return;
     save.coins -= c; lv[k]++; store(); P = C.params(vtype, lv);
     blip([523, 659, 784], 0.09, 'triangle', 0.16); renderMenu();
@@ -454,6 +462,9 @@ function startRun() {
   $('hCoins').textContent = '0';
   resetGoals(); show('title', false);
   blip([392, 523], 0.1, 'triangle', 0.14);
+  runBonus = 0;
+  { const d = new Date(), day = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`, y = new Date(d - 864e5), yday = `${y.getFullYear()}-${y.getMonth() + 1}-${y.getDate()}`;
+    if (save.daily.d !== day) { save.daily.n = save.daily.d === yday ? save.daily.n + 1 : 1; save.daily.d = day; const b = DAILY[(save.daily.n - 1) % DAILY.length]; save.coins += b; runCoins += b; runBonus += b; store(); $('hCoins').textContent = String(runCoins); setTimeout(() => toast(`${t('daily')} (${t('dayN')} ${save.daily.n}) +${b}`), 900); } }
 }
 const distNow = () => Math.max(0, Math.floor(veh.x - C.STARTX));
 function endRun(reason) {
@@ -468,9 +479,9 @@ function endRun(reason) {
   $('oAgain').focus();
 }
 function reachSummit() {
-  const bonus = 300; runCoins += bonus; save.coins += bonus;
+  const first = !save.sum1[vtype], bonus = first ? 1500 : 400; save.sum1[vtype] = true; runCoins += bonus; runBonus += bonus; save.coins += bonus;
   for (let k = 0; k < 40; k++) emit(VP.x, VP.y + 1, VP.z, (Math.random() - 0.5) * 8, 3 + Math.random() * 6, (Math.random() - 0.5) * 8, 0.08, 1.6, GOLD, 4);
-  blip([523, 659, 784, 1047, 1319], 0.13, 'triangle', 0.2); toast(`${t('summitBonus')} +${bonus}`);
+  blip([523, 659, 784, 1047, 1319], 0.13, 'triangle', 0.2); toast(`${first ? t('firstSummit') : t('summitBonus')} +${bonus}`);
   endRun('summit');
 }
 function goSelect(first) {
@@ -579,7 +590,7 @@ function update(dt, time) {
           let bonus = 0, txt = '';
           if (n > 0) { bonus += n === 1 ? 60 : n === 2 ? 160 : 300 * (n - 2); txt = n === 1 ? t('flip') : n === 2 ? t('flip2') : t('flipN') + ' ×' + n; }
           if (p.air > 1.1) { const b = Math.round((p.air - 0.8) * 22); bonus += b; txt = (txt ? txt + ' · ' : '') + t('airtime') + ' ' + p.air.toFixed(1).replace('.', save.set.lang === 'en' ? '.' : ',') + ' s'; }
-          if (bonus > 0) { runCoins += bonus; save.coins += bonus; toast(txt + '  +' + bonus); blip([784, 988, 1319], 0.07, 'triangle', 0.14); const pill = $('hCoinPill'); pill.classList.add('bump'); setTimeout(() => pill.classList.remove('bump'), 150); }
+          if (bonus > 0) { runCoins += bonus; runBonus += bonus; save.coins += bonus; toast(txt + '  +' + bonus); blip([784, 988, 1319], 0.07, 'triangle', 0.14); const pill = $('hCoinPill'); pill.classList.add('bump'); setTimeout(() => pill.classList.remove('bump'), 150); }
         }
       }
     }

@@ -25,7 +25,7 @@ const STR = {
     meadow: 'Grønne enger', meadowSub: 'Gressløype med gjørme, vannpytter, bekker, stokker, dumper og hoppkanter.',
     fjord: 'Fjordvegen', fjordSub: 'Svingete asfaltvei høyt over fjorden, med hårnålssvinger, rekkverk og fossefall.',
     whoPlays: 'Hvem kjører?', pickPlayer: 'Velg spiller', play: 'Spill!', tagChristoffer: 'Blå skjorte', tagFrancin: 'Briller og krøller', tagFinn: 'Dress og briller',
-    mountain: 'Fjelltoppen', mountainSub: 'Fra gressletta på 200 moh til toppen på 2300 moh. Smal grusvei, steintunnel og en hylle uten rekkverk – kjører du utfor, er det over.', summit: 'Du nådde toppen!', summitGate: 'TOPPEN', moh: 'moh', summitBonus: 'Toppbonus',
+    mountain: 'Fjelltoppen', mountainSub: 'Fra bygda på 200 moh til toppen på 1600 moh. Hårnålssvinger, steinbru, tunnel og en hylle uten rekkverk – tar du svingene for fort, sklir du utfor.', summit: 'Du nådde toppen!', summitGate: 'TOPPEN', moh: 'moh', summitBonus: 'Toppbonus',
     selected: 'Valgt', stPower: 'Kraft', stGrip: 'Grep', stAir: 'Luftkontroll', vehNote: 'Hvert kjøretøy har egne oppgraderinger, egen lakk og egen rekord på hver bane.',
     trackNote: 'Rekorden vises for kjøretøyet du har valgt.',
     mainColor: 'Hovedfarge', pattern: 'Mønster', patternColor: 'Mønsterfarge', rims: 'Felger', helmet: 'Hjelm', suit: 'Drakt', number: 'Startnummer',
@@ -37,6 +37,7 @@ const STR = {
     pause: 'Pause', resume: 'Fortsett', restart: 'Start på nytt', toGarage: 'Til garasjen', crash: 'Krasj!', fall: 'Du falt utfor stupet!', moose: 'Elgkollisjon!', empty: 'Tomt for drivstoff', quit: 'Avsluttet',
     distance: 'Distanse', coins: 'Mynter', newRecord: 'Ny rekord!', again: 'Kjør igjen',
     hintTouch: 'GASS til høyre, BREMS til venstre. Bilen styrer selv – men ta det rolig i krappe svinger. I lufta vipper gass og brems.',
+    locked: 'Låst', buyFor: 'Lås opp for', needCoins: 'Du trenger flere mynter', bought: 'Låst opp!', daily: 'Dagens bonus', dayN: 'dag', firstSummit: 'Første gang på toppen!', inclBonus: 'inkl. bonus',
     qAuto: 'Auto', qDown: 'Grafikken er satt ned for jevnere spill', airtime: 'Luftetid', flip: 'Salto!', flip2: 'Dobbel salto!', flipN: 'Salto', slide: 'For fort i svingen!',
     hintKeys: '→ / W gass · ← / S brems · C bytter kamera. Bilen styrer selv – senk farten før krappe svinger.',
     camera: 'Kamera', camNear: 'Bak', camFar: 'Høyt', camSide: 'Side', left: 'Sving til venstre', right: 'Sving til høyre', kmh: 'km/t',
@@ -57,7 +58,7 @@ const STR = {
     meadow: 'Green Meadows', meadowSub: 'Grass track with mud, puddles, streams, logs, bumps and jumps.',
     fjord: 'Fjord Road', fjordSub: 'Winding tarmac road high above the fjord, with hairpins, guard rails and waterfalls.',
     whoPlays: "Who's driving?", pickPlayer: 'Choose player', play: 'Play!', tagChristoffer: 'Blue shirt', tagFrancin: 'Glasses and curls', tagFinn: 'Suit and glasses',
-    mountain: 'The Summit', mountainSub: 'From the grassy plain at 200 m to the summit at 2300 m. A narrow gravel road, a stone tunnel and a ledge with no railing – drive off and it is over.', summit: 'You reached the summit!', summitGate: 'SUMMIT', moh: 'm a.s.l.', summitBonus: 'Summit bonus',
+    mountain: 'The Summit', mountainSub: 'From the village at 200 m to the summit at 1600 m. Hairpin bends, a stone bridge, a tunnel and a ledge with no railing – take the bends too fast and you slide off.', summit: 'You reached the summit!', summitGate: 'SUMMIT', moh: 'm a.s.l.', summitBonus: 'Summit bonus',
     selected: 'Selected', stPower: 'Power', stGrip: 'Grip', stAir: 'Air control', vehNote: 'Each vehicle has its own upgrades, paint and best distance on each track.',
     trackNote: 'Records are shown for the vehicle you have selected.',
     mainColor: 'Main colour', pattern: 'Pattern', patternColor: 'Pattern colour', rims: 'Rims', helmet: 'Helmet', suit: 'Suit', number: 'Race number',
@@ -69,6 +70,7 @@ const STR = {
     pause: 'Paused', resume: 'Resume', restart: 'Restart', toGarage: 'Back to garage', crash: 'Crash!', fall: 'You fell off the cliff!', moose: 'Hit a moose!', empty: 'Out of fuel', quit: 'Ended',
     distance: 'Distance', coins: 'Coins', newRecord: 'New record!', again: 'Drive again',
     hintTouch: 'GAS on the right, BRAKE on the left. The car steers itself – but slow down for tight bends. In the air, gas and brake tilt you.',
+    locked: 'Locked', buyFor: 'Unlock for', needCoins: 'You need more coins', bought: 'Unlocked!', daily: 'Daily bonus', dayN: 'day', firstSummit: 'First time at the summit!', inclBonus: 'incl. bonus',
     qAuto: 'Auto', qDown: 'Graphics lowered for smoother play', airtime: 'Air time', flip: 'Flip!', flip2: 'Double flip!', flipN: 'Flip', slide: 'Too fast for the bend!',
     hintKeys: '→ / W gas · ← / S brake · C switches camera. The car steers itself – slow down before tight bends.',
     camera: 'Camera', camNear: 'Chase', camFar: 'High', camSide: 'Side', left: 'Steer left', right: 'Steer right', kmh: 'km/h',
@@ -98,7 +100,7 @@ const zeroLv = t => Object.fromEntries(UPG[t].map(k => [k, 0]));
 function autoQ() { const mob = matchMedia('(pointer: coarse)').matches, mem = navigator.deviceMemory || 8, cores = navigator.hardwareConcurrency || 8; if (mem <= 3 || cores <= 4) return mob ? 'low' : 'mid'; return mob ? 'mid' : 'high'; }
 function freshSave() {
   const veh = {}; for (const k of VEHS) veh[k] = { lv: zeroLv(k), paint: { ...DEF_PAINT[k] }, best: { meadow: 0, fjord: 0, mountain: 0 } };
-  return { coins: 0, sel: 'car', track: 'meadow', veh,
+  return { coins: 0, sel: 'car', track: 'meadow', veh, own: { car: true, bike: false, racer: false, meadow: true, mountain: false }, daily: { d: '', n: 0 }, sum1: { car: false, bike: false, racer: false },
     set: { lang: 'no', sound: true, vol: 0.7, evol: 0.55, nvol: 0.7, q: autoQ(), qAuto: true, shake: true, fps: false, cam: 'near', day: true, weather: 'auto', time: 7.0 } };
 }
 function deepMerge(t, s) {
@@ -135,6 +137,12 @@ for (const k of VEHS) {
 }
 if (!['low', 'mid', 'high'].includes(save.set.q)) save.set.q = 'mid';
 if (save.set.qAuto) save.set.q = autoQ();
+// Tidligere fremgang beholdes: kjøretøy og baner du allerede har brukt, er låst opp
+for (const k of VEHS) { const v = save.veh[k]; if (Object.values(v.lv).some(l => l > 0) || Object.values(v.best).some(b => b > 0)) save.own[k] = true; }
+if (VEHS.some(k => save.veh[k].best.mountain > 0)) save.own.mountain = true;
+save.own.car = save.own.meadow = true;
+if (!save.own[save.sel]) save.sel = 'car';
+if (!save.own[save.track]) save.track = 'meadow';
 if (!['no', 'en'].includes(save.set.lang)) save.set.lang = 'no';
 if (!['near', 'far', 'side'].includes(save.set.cam)) save.set.cam = 'near';
 if (!['auto', 'sun', 'rain', 'fog'].includes(save.set.weather)) save.set.weather = 'auto';
@@ -148,7 +156,11 @@ try { const gs = JSON.parse(localStorage.getItem(KEY + '-settings')); if (gs) { 
 function store() { try { localStorage.setItem(pkey(PLAYER), JSON.stringify(save)); localStorage.setItem(KEY + '-settings', JSON.stringify(save.set)); localStorage.setItem('bakkeklatring-player', PLAYER); } catch (e) {} }
 const t = k => { const d = STR[save.set.lang] || STR.no; return d[k] ?? STR.no[k] ?? k; };
 const upName = k => (STR[save.set.lang] || STR.no).up[k];
-const cost = l => Math.round(100 * Math.pow(1.55, l) / 10) * 10;
+// Økonomi: oppgraderinger blir dyrere for hvert nivå, og dyrere på de råeste kjøretøyene
+const COSTMUL = { car: 1, bike: 1.25, racer: 1.6 }, PRICE = { bike: 2500, racer: 7500, mountain: 1500 };
+const cost = (l, k) => Math.round(120 * Math.pow(1.5, l) * (COSTMUL[k] || 1) / 10) * 10;
+const DAILY = [100, 150, 200, 300, 400, 500, 750];
+const fmtN = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 // Lav = det som før het Høy. Middels og Høy har teksturer, tettere gress og mer skog.
 const QUAL = {
   low: { pr: 2, sm: 2048, box: 20, tex: 0, deco: 1, grass: 1, bloom: false, hires: false, rain: 900, env: false, wind: false },

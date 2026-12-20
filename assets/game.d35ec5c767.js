@@ -25,7 +25,7 @@ const STR = {
     meadow: 'Grønne enger', meadowSub: 'Gressløype med gjørme, vannpytter, bekker, stokker, dumper og hoppkanter.',
     fjord: 'Fjordvegen', fjordSub: 'Svingete asfaltvei høyt over fjorden, med hårnålssvinger, rekkverk og fossefall.',
     whoPlays: 'Hvem kjører?', pickPlayer: 'Velg spiller', play: 'Spill!', tagChristoffer: 'Blå skjorte', tagFrancin: 'Briller og krøller', tagFinn: 'Dress og briller',
-    mountain: 'Fjelltoppen', mountainSub: 'Fra gressletta på 200 moh til toppen på 2300 moh. Smal grusvei, steintunnel og en hylle uten rekkverk – kjører du utfor, er det over.', summit: 'Du nådde toppen!', summitGate: 'TOPPEN', moh: 'moh', summitBonus: 'Toppbonus',
+    mountain: 'Fjelltoppen', mountainSub: 'Fra bygda på 200 moh til toppen på 1600 moh. Hårnålssvinger, steinbru, tunnel og en hylle uten rekkverk – tar du svingene for fort, sklir du utfor.', summit: 'Du nådde toppen!', summitGate: 'TOPPEN', moh: 'moh', summitBonus: 'Toppbonus',
     selected: 'Valgt', stPower: 'Kraft', stGrip: 'Grep', stAir: 'Luftkontroll', vehNote: 'Hvert kjøretøy har egne oppgraderinger, egen lakk og egen rekord på hver bane.',
     trackNote: 'Rekorden vises for kjøretøyet du har valgt.',
     mainColor: 'Hovedfarge', pattern: 'Mønster', patternColor: 'Mønsterfarge', rims: 'Felger', helmet: 'Hjelm', suit: 'Drakt', number: 'Startnummer',
@@ -37,6 +37,7 @@ const STR = {
     pause: 'Pause', resume: 'Fortsett', restart: 'Start på nytt', toGarage: 'Til garasjen', crash: 'Krasj!', fall: 'Du falt utfor stupet!', moose: 'Elgkollisjon!', empty: 'Tomt for drivstoff', quit: 'Avsluttet',
     distance: 'Distanse', coins: 'Mynter', newRecord: 'Ny rekord!', again: 'Kjør igjen',
     hintTouch: 'GASS til høyre, BREMS til venstre. Bilen styrer selv – men ta det rolig i krappe svinger. I lufta vipper gass og brems.',
+    locked: 'Låst', buyFor: 'Lås opp for', needCoins: 'Du trenger flere mynter', bought: 'Låst opp!', daily: 'Dagens bonus', dayN: 'dag', firstSummit: 'Første gang på toppen!', inclBonus: 'inkl. bonus',
     qAuto: 'Auto', qDown: 'Grafikken er satt ned for jevnere spill', airtime: 'Luftetid', flip: 'Salto!', flip2: 'Dobbel salto!', flipN: 'Salto', slide: 'For fort i svingen!',
     hintKeys: '→ / W gass · ← / S brems · C bytter kamera. Bilen styrer selv – senk farten før krappe svinger.',
     camera: 'Kamera', camNear: 'Bak', camFar: 'Høyt', camSide: 'Side', left: 'Sving til venstre', right: 'Sving til høyre', kmh: 'km/t',
@@ -57,7 +58,7 @@ const STR = {
     meadow: 'Green Meadows', meadowSub: 'Grass track with mud, puddles, streams, logs, bumps and jumps.',
     fjord: 'Fjord Road', fjordSub: 'Winding tarmac road high above the fjord, with hairpins, guard rails and waterfalls.',
     whoPlays: "Who's driving?", pickPlayer: 'Choose player', play: 'Play!', tagChristoffer: 'Blue shirt', tagFrancin: 'Glasses and curls', tagFinn: 'Suit and glasses',
-    mountain: 'The Summit', mountainSub: 'From the grassy plain at 200 m to the summit at 2300 m. A narrow gravel road, a stone tunnel and a ledge with no railing – drive off and it is over.', summit: 'You reached the summit!', summitGate: 'SUMMIT', moh: 'm a.s.l.', summitBonus: 'Summit bonus',
+    mountain: 'The Summit', mountainSub: 'From the village at 200 m to the summit at 1600 m. Hairpin bends, a stone bridge, a tunnel and a ledge with no railing – take the bends too fast and you slide off.', summit: 'You reached the summit!', summitGate: 'SUMMIT', moh: 'm a.s.l.', summitBonus: 'Summit bonus',
     selected: 'Selected', stPower: 'Power', stGrip: 'Grip', stAir: 'Air control', vehNote: 'Each vehicle has its own upgrades, paint and best distance on each track.',
     trackNote: 'Records are shown for the vehicle you have selected.',
     mainColor: 'Main colour', pattern: 'Pattern', patternColor: 'Pattern colour', rims: 'Rims', helmet: 'Helmet', suit: 'Suit', number: 'Race number',
@@ -69,6 +70,7 @@ const STR = {
     pause: 'Paused', resume: 'Resume', restart: 'Restart', toGarage: 'Back to garage', crash: 'Crash!', fall: 'You fell off the cliff!', moose: 'Hit a moose!', empty: 'Out of fuel', quit: 'Ended',
     distance: 'Distance', coins: 'Coins', newRecord: 'New record!', again: 'Drive again',
     hintTouch: 'GAS on the right, BRAKE on the left. The car steers itself – but slow down for tight bends. In the air, gas and brake tilt you.',
+    locked: 'Locked', buyFor: 'Unlock for', needCoins: 'You need more coins', bought: 'Unlocked!', daily: 'Daily bonus', dayN: 'day', firstSummit: 'First time at the summit!', inclBonus: 'incl. bonus',
     qAuto: 'Auto', qDown: 'Graphics lowered for smoother play', airtime: 'Air time', flip: 'Flip!', flip2: 'Double flip!', flipN: 'Flip', slide: 'Too fast for the bend!',
     hintKeys: '→ / W gas · ← / S brake · C switches camera. The car steers itself – slow down before tight bends.',
     camera: 'Camera', camNear: 'Chase', camFar: 'High', camSide: 'Side', left: 'Steer left', right: 'Steer right', kmh: 'km/h',
@@ -98,7 +100,7 @@ const zeroLv = t => Object.fromEntries(UPG[t].map(k => [k, 0]));
 function autoQ() { const mob = matchMedia('(pointer: coarse)').matches, mem = navigator.deviceMemory || 8, cores = navigator.hardwareConcurrency || 8; if (mem <= 3 || cores <= 4) return mob ? 'low' : 'mid'; return mob ? 'mid' : 'high'; }
 function freshSave() {
   const veh = {}; for (const k of VEHS) veh[k] = { lv: zeroLv(k), paint: { ...DEF_PAINT[k] }, best: { meadow: 0, fjord: 0, mountain: 0 } };
-  return { coins: 0, sel: 'car', track: 'meadow', veh,
+  return { coins: 0, sel: 'car', track: 'meadow', veh, own: { car: true, bike: false, racer: false, meadow: true, mountain: false }, daily: { d: '', n: 0 }, sum1: { car: false, bike: false, racer: false },
     set: { lang: 'no', sound: true, vol: 0.7, evol: 0.55, nvol: 0.7, q: autoQ(), qAuto: true, shake: true, fps: false, cam: 'near', day: true, weather: 'auto', time: 7.0 } };
 }
 function deepMerge(t, s) {
@@ -135,6 +137,12 @@ for (const k of VEHS) {
 }
 if (!['low', 'mid', 'high'].includes(save.set.q)) save.set.q = 'mid';
 if (save.set.qAuto) save.set.q = autoQ();
+// Tidligere fremgang beholdes: kjøretøy og baner du allerede har brukt, er låst opp
+for (const k of VEHS) { const v = save.veh[k]; if (Object.values(v.lv).some(l => l > 0) || Object.values(v.best).some(b => b > 0)) save.own[k] = true; }
+if (VEHS.some(k => save.veh[k].best.mountain > 0)) save.own.mountain = true;
+save.own.car = save.own.meadow = true;
+if (!save.own[save.sel]) save.sel = 'car';
+if (!save.own[save.track]) save.track = 'meadow';
 if (!['no', 'en'].includes(save.set.lang)) save.set.lang = 'no';
 if (!['near', 'far', 'side'].includes(save.set.cam)) save.set.cam = 'near';
 if (!['auto', 'sun', 'rain', 'fog'].includes(save.set.weather)) save.set.weather = 'auto';
@@ -148,7 +156,11 @@ try { const gs = JSON.parse(localStorage.getItem(KEY + '-settings')); if (gs) { 
 function store() { try { localStorage.setItem(pkey(PLAYER), JSON.stringify(save)); localStorage.setItem(KEY + '-settings', JSON.stringify(save.set)); localStorage.setItem('bakkeklatring-player', PLAYER); } catch (e) {} }
 const t = k => { const d = STR[save.set.lang] || STR.no; return d[k] ?? STR.no[k] ?? k; };
 const upName = k => (STR[save.set.lang] || STR.no).up[k];
-const cost = l => Math.round(100 * Math.pow(1.55, l) / 10) * 10;
+// Økonomi: oppgraderinger blir dyrere for hvert nivå, og dyrere på de råeste kjøretøyene
+const COSTMUL = { car: 1, bike: 1.25, racer: 1.6 }, PRICE = { bike: 2500, racer: 7500, mountain: 1500 };
+const cost = (l, k) => Math.round(120 * Math.pow(1.5, l) * (COSTMUL[k] || 1) / 10) * 10;
+const DAILY = [100, 150, 200, 300, 400, 500, 750];
+const fmtN = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 // Lav = det som før het Høy. Middels og Høy har teksturer, tettere gress og mer skog.
 const QUAL = {
   low: { pr: 2, sm: 2048, box: 20, tex: 0, deco: 1, grass: 1, bloom: false, hires: false, rain: 900, env: false, wind: false },
@@ -3422,7 +3434,7 @@ function updateGoals() {
     const mt = save.track === 'mountain', last = GL.i === GL.list.length - 1;
     GL.i++;
     if (mt && last) return;
-    const bonus = Math.round(g / 20); runCoins += bonus; save.coins += bonus;
+    const bonus = Math.round(g / (mt ? 8 : 10) / 5) * 5; runCoins += bonus; runBonus += bonus; save.coins += bonus;
     const nxt = GL.list[GL.i];
     if (mt) toast(`${[t('quarter'), t('half'), t('threeQ')][GL.i - 1] || ''} +${bonus}`);
     else toast(`${t('reached')} ${g} m! +${bonus}` + (nxt ? ` · ${t('nextGoal')} ${nxt} m` : ''));
@@ -3674,7 +3686,10 @@ function resetItems() { items.forEach(it => itemsG.remove(it.obj)); items = []; 
 function addCoin(s, u, y) {
   const o = new THREE.Group(); mk(coinGeo, coinM, o); const gl = new THREE.Sprite(coinGlow); gl.scale.setScalar(1.25); gl.renderOrder = 3; o.add(gl);
   trackPos(s, u, y, o.position); itemsG.add(o);
-  items.push({ s, u, y, type: 'coin', value: 5, taken: false, t: 0, obj: o });
+  // Mynter lenger ut i løypa er verdt mer (5 → 10 → 25 → 50), og er litt større
+  const q = C.track === 'mountain' ? s / C.MT.S_END : s / 6000, value = q < 0.2 ? 5 : q < 0.5 ? 10 : q < 1 ? 25 : 50;
+  if (value > 5) o.scale.multiplyScalar(1 + 0.13 * Math.log2(value / 5));
+  items.push({ s, u, y, type: 'coin', value, taken: false, t: 0, obj: o });
 }
 function genItems() {
   const uL = s => C.track === 'mountain' ? Math.max(1.2, C.MT.RH(s) - 0.6) : 3.6;
@@ -3860,7 +3875,7 @@ function updateAmbience(dt, dayF, night, rainAmt, speed, onG) {
 
 // ================= Spilltilstand =================
 let vtype = save.sel, veh = C.newVehicle(vtype, C.STARTX), P = C.params(vtype, save.veh[vtype].lv);
-let state = 'loading', fuel = 0, runCoins = 0, crashT = 0, crashReason = '', emptyT = 0, playT = 0;
+let state = 'loading', fuel = 0, runCoins = 0, runBonus = 0, crashT = 0, crashReason = '', emptyT = 0, playT = 0;
 const STN = { air: 0, rot: 0, pend: null }, QG = { t: 0, n: 0, cool: 0 };
 let dayH = save.set.time, mist = 0, mistTarget = 0, mistTimer = 60 + Math.random() * 120, rain = 0, rainTarget = 0, rainTimer = 120 + Math.random() * 200, lastRainMsg = 0, flash = 0, saveT = 0;
 const inp = { gas: false, brake: false, left: false, right: false };
@@ -4168,7 +4183,7 @@ function vehSvg(k, p) {
 }
 function trackSvg(k) {
   if (k === 'meadow') return `<svg viewBox="0 0 140 72"><rect width="140" height="72" fill="#9bd4ff"/><path d="M0 34 Q30 18 62 30 T140 26 V72 H0Z" fill="#6cc04a"/><path d="M0 46 Q40 36 72 44 T140 40 V72 H0Z" fill="#4f9a35"/><path d="M52 72 Q66 50 80 46 Q94 50 104 72Z" fill="#a38c57"/><ellipse cx="88" cy="60" rx="8" ry="2.6" fill="#3b5560"/><path d="M70 52 l10 -4 0 4z" fill="#c38c45"/><path d="M14 36 l6-15 6 15z M112 30 l5-12 5 12z M30 38 l5-11 5 11z" fill="#2f6b2a"/></svg>`;
-  if (k === 'mountain') return `<svg viewBox="0 0 140 72"><rect width="140" height="72" fill="#9fd0f5"/><path d="M0 60 L22 44 L40 52 L60 40 L70 8 L80 40 L100 50 L118 42 L140 56 V72 H0Z" fill="#6f7f8f"/><path d="M70 8 L76 26 L72 23 L68 27 L64 24 Z" fill="#f4f8ff"/><path d="M0 72 V60 L22 44 L40 52 L60 40 L66 30 L80 40 L100 50 L118 42 L140 56 V72Z" fill="#5b8d3c" opacity=".55"/><path d="M38 62 Q70 70 100 58 Q110 52 92 50 Q70 48 52 50 Q44 46 60 40 Q72 36 82 40 Q88 38 78 32 Q70 30 66 26" stroke="#c9b994" stroke-width="2.2" fill="none"/><path d="M70 8 v-5 l5 1.6 -5 1.6" stroke="#333" stroke-width=".8" fill="#ba0c2f"/></svg>`;
+  if (k === 'mountain') return `<svg viewBox="0 0 140 72"><rect width="140" height="72" fill="#9fd0f5"/><path d="M0 50 L18 34 L34 42 L56 18 L66 26 L80 8 L96 28 L110 22 L140 44 V72 H0Z" fill="#6f7b86"/><path d="M80 8 L86 18 L81 16 L76 19 L73 15Z M56 18 L60 24 L55 23 L51 26Z" fill="#f4f8ff"/><path d="M0 58 Q40 46 70 52 T140 50 V72 H0Z" fill="#4f9a35"/><path d="M44 72 L58 62 L40 56 L62 48 L46 42 L66 36 L70 30" stroke="#d9c49a" stroke-width="3" fill="none" stroke-linejoin="round"/><circle cx="20" cy="60" r="4" fill="#2f6b2a"/><circle cx="112" cy="58" r="5" fill="#2f6b2a"/><rect x="100" y="60" width="9" height="7" fill="#b8342c"/></svg>`;
   return `<svg viewBox="0 0 140 72"><rect width="140" height="72" fill="#a9d6f5"/><path d="M0 40 L22 10 L40 34 L58 6 L84 36 L104 14 L140 38 V72 H0Z" fill="#6f86a1"/><path d="M22 10 L28 18 L16 18Z M58 6 L65 15 L51 15Z M104 14 L110 21 L98 21Z" fill="#f6f9ff"/><path d="M0 50 H140 V72 H0Z" fill="#1e4a5a"/><path d="M0 72 L0 40 Q40 44 70 38 T140 30 V36 Q100 44 70 46 T0 56Z" fill="#4a4e54"/><path d="M8 52 Q40 48 70 43 T136 33" stroke="#f2c230" stroke-width="1.2" stroke-dasharray="4 5" fill="none"/><rect x="104" y="48" width="8" height="5" fill="#a8322a"/><path d="M103 48 l5-3 5 3z" fill="#5d7a36"/></svg>`;
 }
 function patSvg(i, p) {
@@ -4190,11 +4205,13 @@ function renderVeh() {
     const p = C.params(k, save.veh[k].lv), S = C.SPECS[k];
     const pw = clamp(P_norm(p.torque / (S.M + 2 * S.MW), 0.5, 6.5), 0.08, 1), gr = clamp(P_norm(p.grip, 0.4, 2.2), 0.08, 1), ai = clamp(P_norm(p.air / S.I, 1.0, 9), 0.08, 1);
     const st = (n, v) => `<div class="stat"><span>${n}</span><i><b style="width:${Math.round(v * 100)}%"></b></i></div>`;
-    return `<button class="vcard${save.sel === k ? ' sel' : ''}" data-v="${k}" aria-pressed="${save.sel === k}"><div class="vart">${vehSvg(k, save.veh[k].paint)}</div><div class="vtx"><b>${t(k)}</b><small>${t(k + 'Sub')}</small>${st(t('stPower'), pw)}${st(t('stGrip'), gr)}${st(t('stAir'), ai)}</div>${save.sel === k ? `<span class="badge">${t('selected')}</span>` : ''}</button>`;
+    const lock = !save.own[k] ? `<span class="lockb"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>${t('buyFor')} <span class="coin"></span>${fmtN(PRICE[k])}</span>` : '';
+    return `<button class="vcard${save.sel === k ? ' sel' : ''}${lock ? ' locked' : ''}" data-v="${k}" aria-pressed="${save.sel === k}">${lock}<div class="vart">${vehSvg(k, save.veh[k].paint)}</div><div class="vtx"><b>${t(k)}</b><small>${t(k + 'Sub')}</small>${st(t('stPower'), pw)}${st(t('stGrip'), gr)}${st(t('stAir'), ai)}</div>${save.sel === k ? `<span class="badge">${t('selected')}</span>` : ''}</button>`;
   }).join('')}</div><p class="note">${t('vehNote')}</p>`;
 }
 function renderTrack() {
-  $('t-track').innerHTML = `<div class="vcards">${TRACKS.map(k => `<button class="vcard tcard${save.track === k ? ' sel' : ''}" data-tr="${k}" aria-pressed="${save.track === k}"><div class="vart">${trackSvg(k)}</div><div class="vtx"><b>${t(k)}</b><small>${t(k + 'Sub')}</small><span class="trec"><svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>${t('best')}: ${save.veh[vtype].best[k]} m</span></div>${save.track === k ? `<span class="badge">${t('selected')}</span>` : ''}</button>`).join('')}</div><p class="note">${t('trackNote')}</p>`;
+  const lockT = k => !save.own[k] ? `<span class="lockb"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>${t('buyFor')} <span class="coin"></span>${fmtN(PRICE[k])}</span>` : '';
+  $('t-track').innerHTML = `<div class="vcards">${TRACKS.map(k => `<button class="vcard tcard${save.track === k ? ' sel' : ''}${save.own[k] ? '' : ' locked'}" data-tr="${k}" aria-pressed="${save.track === k}">${lockT(k)}<div class="vart">${trackSvg(k)}</div><div class="vtx"><b>${t(k)}</b><small>${t(k + 'Sub')}</small><span class="trec"><svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>${t('best')}: ${save.veh[vtype].best[k]} m</span></div>${save.track === k ? `<span class="badge">${t('selected')}</span>` : ''}</button>`).join('')}</div><p class="note">${t('trackNote')}</p>`;
 }
 function renderPaint() {
   const p = save.veh[vtype].paint;
@@ -4209,7 +4226,7 @@ function renderPaint() {
 function renderUp() {
   const lv = save.veh[vtype].lv;
   $('t-up').innerHTML = `<div class="ucards">${UPG[vtype].map(k => {
-    const l = lv[k], c = cost(l), max = l >= 10, nm = upName(k);
+    const l = lv[k], c = cost(l, vtype), max = l >= 10, nm = upName(k);
     const pips = Array.from({ length: 10 }, (_, i) => `<i class="${i < l ? 'on' : ''}"></i>`).join('');
     return `<div class="ucard" data-card="${k}"><div class="uh"><span class="uico">${ico(k)}</span><div><b>${nm[0]}</b><small>${t('level')} ${l}/10</small></div></div><p>${nm[1]}</p><div class="pips">${pips}</div><button class="buy" data-up="${k}" ${max || save.coins < c ? 'disabled' : ''}>${max ? t('max') : `<span class="coin"></span>${c}`}</button></div>`;
   }).join('')}</div>`;
@@ -4233,8 +4250,14 @@ function tick() { blip([700], 0.05, 'triangle', 0.08); }
 $('sheet').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.tab) { tab = b.dataset.tab; tick(); renderMenu(); $('tabbody').scrollTop = 0; return; }
-  if (b.dataset.v) { if (b.dataset.v !== vtype) { switchVehicle(b.dataset.v); store(); tick(); } renderMenu(); return; }
-  if (b.dataset.tr) { if (b.dataset.tr !== save.track) { switchTrack(b.dataset.tr); store(); tick(); } renderMenu(); return; }
+  if (b.dataset.v || b.dataset.tr) {
+    const k = b.dataset.v || b.dataset.tr;
+    // Låst: kjøp hvis du har nok mynter
+    if (!save.own[k]) { if (save.coins < PRICE[k]) { toast(`${t('needCoins')} (${fmtN(PRICE[k])})`); tick(); return; } save.coins -= PRICE[k]; save.own[k] = true; store(); toast(t('bought')); blip([523, 659, 784, 1047], 0.1, 'triangle', 0.18); }
+    if (b.dataset.v && k !== vtype) { switchVehicle(k); store(); tick(); }
+    if (b.dataset.tr && k !== save.track) { switchTrack(k); store(); tick(); }
+    renderMenu(); return;
+  }
   const p = save.veh[vtype].paint;
   if (b.dataset.sw) { p[b.dataset.sw] = b.dataset.c; applyPaint(); store(); renderPaint(); tick(); return; }
   if (b.dataset.pat) { p.pat = +b.dataset.pat; applyPaint(); store(); renderPaint(); tick(); return; }
@@ -4248,7 +4271,7 @@ $('sheet').addEventListener('click', e => {
   }
   if (b.id === 'bDefPaint') { save.veh[vtype].paint = { ...DEF_PAINT[vtype] }; applyPaint(); store(); renderPaint(); tick(); return; }
   if (b.dataset.up) {
-    const k = b.dataset.up, lv = save.veh[vtype].lv, c = cost(lv[k]);
+    const k = b.dataset.up, lv = save.veh[vtype].lv, c = cost(lv[k], vtype);
     if (lv[k] >= 10 || save.coins < c) return;
     save.coins -= c; lv[k]++; store(); P = C.params(vtype, lv);
     blip([523, 659, 784], 0.09, 'triangle', 0.16); renderMenu();
@@ -4313,6 +4336,9 @@ function startRun() {
   $('hCoins').textContent = '0';
   resetGoals(); show('title', false);
   blip([392, 523], 0.1, 'triangle', 0.14);
+  runBonus = 0;
+  { const d = new Date(), day = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`, y = new Date(d - 864e5), yday = `${y.getFullYear()}-${y.getMonth() + 1}-${y.getDate()}`;
+    if (save.daily.d !== day) { save.daily.n = save.daily.d === yday ? save.daily.n + 1 : 1; save.daily.d = day; const b = DAILY[(save.daily.n - 1) % DAILY.length]; save.coins += b; runCoins += b; runBonus += b; store(); $('hCoins').textContent = String(runCoins); setTimeout(() => toast(`${t('daily')} (${t('dayN')} ${save.daily.n}) +${b}`), 900); } }
 }
 const distNow = () => Math.max(0, Math.floor(veh.x - C.STARTX));
 function endRun(reason) {
@@ -4327,9 +4353,9 @@ function endRun(reason) {
   $('oAgain').focus();
 }
 function reachSummit() {
-  const bonus = 300; runCoins += bonus; save.coins += bonus;
+  const first = !save.sum1[vtype], bonus = first ? 1500 : 400; save.sum1[vtype] = true; runCoins += bonus; runBonus += bonus; save.coins += bonus;
   for (let k = 0; k < 40; k++) emit(VP.x, VP.y + 1, VP.z, (Math.random() - 0.5) * 8, 3 + Math.random() * 6, (Math.random() - 0.5) * 8, 0.08, 1.6, GOLD, 4);
-  blip([523, 659, 784, 1047, 1319], 0.13, 'triangle', 0.2); toast(`${t('summitBonus')} +${bonus}`);
+  blip([523, 659, 784, 1047, 1319], 0.13, 'triangle', 0.2); toast(`${first ? t('firstSummit') : t('summitBonus')} +${bonus}`);
   endRun('summit');
 }
 function goSelect(first) {
@@ -4438,7 +4464,7 @@ function update(dt, time) {
           let bonus = 0, txt = '';
           if (n > 0) { bonus += n === 1 ? 60 : n === 2 ? 160 : 300 * (n - 2); txt = n === 1 ? t('flip') : n === 2 ? t('flip2') : t('flipN') + ' ×' + n; }
           if (p.air > 1.1) { const b = Math.round((p.air - 0.8) * 22); bonus += b; txt = (txt ? txt + ' · ' : '') + t('airtime') + ' ' + p.air.toFixed(1).replace('.', save.set.lang === 'en' ? '.' : ',') + ' s'; }
-          if (bonus > 0) { runCoins += bonus; save.coins += bonus; toast(txt + '  +' + bonus); blip([784, 988, 1319], 0.07, 'triangle', 0.14); const pill = $('hCoinPill'); pill.classList.add('bump'); setTimeout(() => pill.classList.remove('bump'), 150); }
+          if (bonus > 0) { runCoins += bonus; runBonus += bonus; save.coins += bonus; toast(txt + '  +' + bonus); blip([784, 988, 1319], 0.07, 'triangle', 0.14); const pill = $('hCoinPill'); pill.classList.add('bump'); setTimeout(() => pill.classList.remove('bump'), 150); }
         }
       }
     }
