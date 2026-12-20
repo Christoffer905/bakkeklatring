@@ -4887,6 +4887,28 @@ function bird() {
   else { tone(2200, t0, 0.25, v * 0.8, 'triangle', 1.6, AU.nat, p); tone(3600, t0 + 0.28, 0.1, v * 0.8, 'triangle', 0.7, AU.nat, p); }
 }
 function cuckoo() { const c = AU.ctx, t0 = c.currentTime, p = Math.random() * 1.4 - 0.7; for (let i = 0; i < 2; i++) { tone(700, t0 + i * 0.9, 0.3, 0.07, 'sine', 0.99, AU.nat, p); tone(575, t0 + i * 0.9 + 0.34, 0.42, 0.07, 'sine', 0.98, AU.nat, p); } }
+// Kirkeklokker: uharmoniske deltoner som klinger lenge ut
+function bell(f, vol, p, delay = 0) {
+  const c = AU.ctx, t0 = c.currentTime + delay;
+  for (const [m, a, d] of [[0.5, 0.5, 4.5], [1, 1, 3.2], [1.19, 0.45, 2.4], [1.5, 0.35, 2.2], [2.0, 0.5, 1.8], [2.51, 0.22, 1.2], [2.99, 0.18, 1.0], [4.07, 0.1, 0.7]]) {
+    const o = c.createOscillator(), g = c.createGain(); o.frequency.value = f * m; g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol * a, t0 + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
+    o.connect(g); pan(g, p).connect(AU.nat); o.start(t0); o.stop(t0 + d + 0.05);
+  }
+}
+let bellT = 0, bellN = 0, crowdG = null;
+function winterAmbience(dt, tt, tag) {
+  // Julen ringes inn fra kirka i bygda
+  const dC = Math.abs(veh.x - 122), vC = 0.07 * smooth(260, 30, dC);
+  if (vC > 0.003) { bellT -= dt; if (bellT <= 0) { bellN++; bellT = 1.35; bell(bellN % 2 ? 392 : 311, vC, -0.5); } }
+  // Publikummet i hoppbakken surrer
+  if (!crowdG) { crowdG = AU.ctx.createGain(); crowdG.gain.value = 0; const s = AU.ctx.createBufferSource(), f = AU.ctx.createBiquadFilter(); s.buffer = AU.noise; s.loop = true; f.type = 'bandpass'; f.frequency.value = 600; f.Q.value = 0.8; s.connect(f); f.connect(crowdG); crowdG.connect(AU.nat); s.start(0, Math.random() * 2); }
+  const dJ = Math.abs(veh.x - (C.WT.LIP + 110)); crowdG.gain.setTargetAtTime(0.05 * smooth(180, 20, dJ) * (0.8 + 0.2 * Math.sin(tt * 1.3)), tt, 0.4);
+  // Knitring fra fakler og bål
+  const nearFire = Math.abs(veh.x - (C.WT.S_END - 40)) < 90 || Math.abs(veh.x - 1375) < 60;
+  if (nearFire && Math.random() < dt * 9) noiseHit(0.02 + Math.random() * 0.03, 0.02 + Math.random() * 0.03, 'highpass', 1800 + Math.random() * 2500, AU.nat);
+  if (night > 0.5 && (tag === 'forest' || tag === 'birch') && Math.random() < dt / 25) owl();
+  if (dayF > 0.2 && (tag === 'forest' || tag === 'jumpup') && Math.random() < dt / 30) raven();
+}
 // Ravn i høyfjellet og sauer på beite
 function raven() { const c = AU.ctx, t0 = c.currentTime, p = Math.random() * 1.6 - 0.8, n = 2 + ((Math.random() * 2) | 0); for (let i = 0; i < n; i++) { tone(520 + Math.random() * 60, t0 + i * 0.42, 0.22, 0.05, 'sawtooth', 0.82, AU.nat, p); noiseHit(0.18, 0.02, 'bandpass', 900, AU.nat, i * 0.42); } }
 function sheep() { const c = AU.ctx, t0 = c.currentTime, p = Math.random() * 1.6 - 0.8, f = 300 + Math.random() * 120, o = c.createOscillator(), lfo = c.createOscillator(), lg = c.createGain(), g = c.createGain(), fl = c.createBiquadFilter();
@@ -4901,7 +4923,8 @@ function updateAmbience(dt, dayF, night, rainAmt, speed, onG) {
   AU.rain.gain.setTargetAtTime(rainAmt * 0.16, tt, 0.5);
   AU.crick.gain.setTargetAtTime(night * (1 - rainAmt) * 0.012, tt, 1);
   const fj = save.track === 'fjord', mt = save.track === 'mountain', alt = mt ? smooth(300, 1400, C.prof(veh.x)) : 0;
-  AU.wind.gain.setTargetAtTime(0.025 + speed * 0.0018 + rainAmt * 0.05 + alt * 0.07, tt, 0.6);
+  const wi = save.track === 'winter', wtag = wi ? C.WT.tagAt(veh.x) : '', gust = wi && (wtag === 'vidde' || wtag === 'drift') ? 0.06 + 0.03 * Math.sin(tt * 0.7) * Math.sin(tt * 0.23) : wi && wtag === 'lake' ? 0.02 : 0;
+  AU.wind.gain.setTargetAtTime(0.025 + speed * 0.0018 + rainAmt * 0.05 + alt * 0.07 + gust, tt, 0.6);
   AU.roll.gain.setTargetAtTime(onG && state === 'play' ? Math.min(fj ? 0.05 : 0.09, speed * (fj ? 0.003 : 0.006)) : 0, tt, 0.1);
   let water = 0; if (fj) water = 0.012; for (const [, ch] of chunks) { const f = ch.grp.userData.fall; if (f) water = Math.max(water, 0.12 * smooth(80, 10, Math.abs(f.s - veh.x))); }
   if (!fj) for (let kk = Math.floor(veh.x / C.SEG) - 1; kk <= Math.floor(veh.x / C.SEG) + 1; kk++) { const f = C.featAt(kk); if (f && f.type === 'creek') water = Math.max(water, 0.08 * smooth(60, 5, Math.abs(f.s0 - veh.x))); }
@@ -4911,11 +4934,12 @@ function updateAmbience(dt, dayF, night, rainAmt, speed, onG) {
   if (!save.set.sound || save.set.nvol <= 0) return;
   natT += dt;
   const h = dayH, dawn = smooth(4.3, 5.5, h) * (1 - smooth(9, 11, h)), dusk = smooth(17, 18.5, h) * (1 - smooth(20.5, 21.5, h));
-  const birdRate = (0.25 * dayF + 1.1 * dawn + 0.5 * dusk) * (1 - rainAmt * 0.9) * (1 - alt * 0.85);
+  const birdRate = (0.25 * dayF + 1.1 * dawn + 0.5 * dusk) * (1 - rainAmt * 0.9) * (1 - alt * 0.85) * (wi ? 0.12 : 1);
+  if (wi) winterAmbience(dt, tt, wtag);
   if (mt && alt > 0.35 && dayF > 0.3 && Math.random() < dt / 40) raven();
   if (mt && alt > 0.08 && alt < 0.6 && dayF > 0.3 && Math.random() < dt / 35) sheep();
   if (Math.random() < birdRate * dt) bird();
-  if (h > 5 && h < 10.5 && Math.random() < dt / 55 * (1 - rainAmt)) cuckoo();
+  if (!wi && h > 5 && h < 10.5 && Math.random() < dt / 55 * (1 - rainAmt)) cuckoo();
   if (night > 0.6 && Math.random() < dt / 30) owl();
 }
 
@@ -5117,6 +5141,8 @@ function updateCamera(dt) {
       tA.y = Math.max(tA.y, terrainY(veh.x - dist * Math.cos(rel), veh.u - dist * Math.sin(rel)) + 1.4);
       if (save.track === 'mountain') { if (C.MT.inTunnel(veh.x) || C.MT.inTunnel(veh.x - dist)) tA.y = Math.min(tA.y, C.prof(veh.x) + 3.9); else tA.y = Math.max(tA.y, C.MT.TV(tA.x, tA.z) + 1.5); }
       tB.set(VP.x + fx * 6.5, VP.y + 1.3, VP.z + fz * 6.5);
+      // Ved fjellstua: kameraet løfter blikket mot fyrverkeriet
+      if (save.track === 'winter' && crashReason === 'lodge' && (state === 'crashed' || state === 'over')) { const S = C.WT.S_END; trackPos(veh.x - 10, veh.u + 2.5, VP.y + 3.4, tA); trackPos(S + 80, 0, C.prof(S) + 27, tB); }
     }
     camPos.lerp(tA, 1 - Math.exp(-dt * 6)); camLook.lerp(tB, 1 - Math.exp(-dt * 9));
   }
@@ -5409,7 +5435,7 @@ function reachLodge() {
   for (let k = 0; k < 40; k++) emit(VP.x, VP.y + 1, VP.z, (Math.random() - 0.5) * 8, 3 + Math.random() * 6, (Math.random() - 0.5) * 8, 0.08, 1.6, GOLD, 4);
   blip([523, 659, 784, 1047, 1319], 0.13, 'triangle', 0.2); toast(`${first ? t('firstLodge') : t('lodgeBonus')} +${bonus}`);
   if (WIN.fw) WIN.fw.t = 18; cheer(1);
-  state = 'crashed'; crashT = 3.2; crashReason = 'lodge'; resetInp();
+  state = 'crashed'; crashT = 5; crashReason = 'lodge'; resetInp();
 }
 function reachSummit() {
   const first = !save.sum1[vtype], bonus = first ? 1500 : 400; save.sum1[vtype] = true; runCoins += bonus; runBonus += bonus; save.coins += bonus;
