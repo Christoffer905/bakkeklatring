@@ -457,7 +457,7 @@ $('sYes').addEventListener('click', () => {
 // ================= Spillflyt =================
 function show(id, on) { $(id).classList.toggle('hidden', !on); }
 function startRun() {
-  audioInit(); engineStart(); if (save.track === 'winter') winterReset();
+  audioInit(); engineStart(); driverReset(); if (save.track === 'winter') winterReset();
   P = C.params(vtype, save.veh[vtype].lv);
   veh = C.newVehicle(vtype, C.STARTX);
   fuel = P.fuelMax; runCoins = 0; emptyT = 0; playT = 0; crashT = 0;
@@ -735,7 +735,7 @@ function frame(now) {
     for (let i = 0; i < sub; i++) C.step(veh, P, dt / sub, live && inp.gas, live && inp.brake, fuel > 0 || !live, st);
   }
   update(dt, time);
-  syncVehicle(time, dt); syncBlob();
+  syncVehicle(time, dt); updateDriver(dt); syncBlob();
   updateCamera(dt);
   if (composer) composer.render(); else renderer.render(scene, camera);
   if (save.set.fps) { fpsN++; fpsT += dt; if (fpsT > 0.5) { $('fps').textContent = Math.round(fpsN / fpsT) + ' FPS'; fpsN = 0; fpsT = 0; } }
@@ -760,7 +760,7 @@ $('loading').classList.add('hidden');
 window.__ready = true;
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { applyPaint(); clearChunks(); updateChunks(veh.x, true); });
 window.__game = { audio: () => (AU.ctx ? AU.ctx.state + ' ' + (AU.engNode ? 'worklet' : AU.engSrc ? 'buffer' : 'ingen') + ' ' + (AU.engNode ? AU.engNode.parameters.get('rpm').value.toFixed(2) : '') : 'ingen ctx'),
-  advance(sec) { const n = Math.round(sec * 60); for (let k = 0; k < n; k++) { const live = state === 'play'; if (state !== 'paused') for (let i = 0; i < 10; i++) C.step(veh, P, 1 / 600, live && inp.gas, live && inp.brake, fuel > 0 || !live, live ? 'auto' : 0); update(1 / 60, performance.now() / 1000 + k / 60); syncVehicle(k / 60); syncBlob(); updateCamera(1 / 60); } },
+  advance(sec) { const n = Math.round(sec * 60); for (let k = 0; k < n; k++) { const live = state === 'play'; if (state !== 'paused') for (let i = 0; i < 10; i++) C.step(veh, P, 1 / 600, live && inp.gas, live && inp.brake, fuel > 0 || !live, live ? 'auto' : 0); update(1 / 60, performance.now() / 1000 + k / 60); syncVehicle(k / 60); updateDriver(1 / 60); syncBlob(); updateCamera(1 / 60); } },
   get state() { return state; }, get veh() { return veh; }, inp, startRun, toMenu, renderer, scene,
   switchVehicle: v => { switchVehicle(v); renderMenu(); }, switchTrack: tr => { switchTrack(tr); renderMenu(); },
   setTime: h => { dayH = h; updateWorldLight(0); updateEnv(); }, setRain: r => { rain = rainTarget = r; C.ENV.wet = r; updateWorldLight(0); }, setMist: v => { mist = mistTarget = v; updateWorldLight(0); }, spawnMoose,

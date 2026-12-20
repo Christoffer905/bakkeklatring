@@ -232,7 +232,8 @@ function applyDriver() {
     const V = VIS[k]; if (!V) continue;
     const old = V.body.getObjectByName('driver'); if (old) old.visible = false;
     const prev = V.body.getObjectByName('pdriver'); if (prev) V.body.remove(prev);
-    const f = buildFigure(PLAYER, POSES[k]); f.g.name = 'pdriver'; V.body.add(f.g);
+    if (V.drv && V.drv.out) scene.remove(V.drv.g);
+    const f = buildFigure(PLAYER, POSES[k]); f.g.name = 'pdriver'; V.body.add(f.g); V.drv = f;
   }
 }
 // ---- Åpningsmeny: hvem kjører? ----
