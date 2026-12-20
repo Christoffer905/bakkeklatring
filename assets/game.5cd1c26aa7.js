@@ -3646,15 +3646,23 @@ function wTreeOK(s, u, y) {
   if (s > WT.J0 - 34 && s < WT.J1 + 26 && a < 24) return false;
   if (WT.riverK(s) > 0.05 && Math.abs(u - WT.riverU(s)) < 7) return false;
   if (s < 195 && a < 30) return false;
+  for (const b of WT.BRS) if (s > b.F && s < b.J && Math.abs(u - WT.off(b, s)) < 10.5) return false;
   if (s > WT.SLED - 10 && s < WT.SLED + 150 && u > 8 && u < 52) return false;
   if (s > WT.LODGE - 30 && a < 34 && Math.abs(u + 26) < 14 && s < WT.S_END + 40) return false;
   return true;
 }
 function buildChunkWin(ci) {
+  const pb = C.brId(); C.setBranchId(0);
+  try { return buildChunkWin0(ci); } finally { C.setBranchId(pb); }
+}
+function buildChunkWin0(ci) {
   initWinter();
   const s0 = ci * CH, Q = QUAL[save.set.q], hi = Q.hires, tex = !!Q.tex && !!TEX.size;
   const r = rng(ci * 7919 + 23), grp = new THREE.Group(), disp = [], pick = a => a[(r() * a.length) | 0];
-  const UL = hi ? UW_HI : UW_LO, nu = UL.length, ds = hi ? 0.5 : 1, ns = Math.round(CH / ds);
+  let UL = hi ? UW_HI : UW_LO; const ds = hi ? 0.5 : 1, ns = Math.round(CH / ds);
+  { const ex = []; for (const b of WT.BRS) { if (s0 + CH < b.F || s0 > b.J) continue; let mn = 1e9, mx = -1e9; for (let s = s0; s <= s0 + CH; s += 2) { const o = WT.off(b, s); mn = Math.min(mn, o); mx = Math.max(mx, o); } if (Math.max(Math.abs(mn), Math.abs(mx)) < 5.5) continue; for (let u = mn - 9.5; u <= mx + 9.5; u += hi ? 0.7 : 1.3) if (Math.abs(u) > 5.4) ex.push(+u.toFixed(2)); }
+    if (ex.length) UL = [...UL, ...ex].sort((a, b) => a - b).filter((v, i, A) => i === 0 || v - A[i - 1] > 0.24); }
+  const nu = UL.length;
   const BGc = new Map(), bgAt = s => { const k = Math.round(s); if (!BGc.has(k)) BGc.set(k, C.bgH(k)); return BGc.get(k); };
   const hy = (s, u) => Math.abs(u) <= 5.0 && !(s > WT.BR0 - 1.5 && s < WT.BR1 + 1.5) ? C.groundVis(s, u) : WT.side(s, u, bgAt(s));
   const col = new THREE.Color(), tmp = new THREE.Color();
@@ -3671,9 +3679,13 @@ function buildChunkWin(ci) {
         pos[k * 3] = _c.x - sn * u; pos[k * 3 + 1] = y; pos[k * 3 + 2] = _c.z + cs * u;
         uvs[k * 2] = u / 2.5; uvs[k * 2 + 1] = s / 2.5;
         const n1 = C.noise(s * 0.21 + u * 0.37) * 0.5 + 0.5, n2 = C.noise(s * 0.9 + u * 1.3 + 40) * 0.5 + 0.5, n3 = C.noise(s * 0.045 + u * 0.06 + 9) * 0.5 + 0.5;
-        let road = 0, ice = 0, rock = 0;
+        let road = 0, ice = 0, rock = 0, rb = null;
+        for (const b of WT.BRS) if (s > b.F && s < b.J) { const o = WT.off(b, s); if (Math.abs(o) > 5.5 && Math.abs(u - o) < 5.05) rb = u - o; }
         col.copy(WC.snow).lerp(WC.snowB, smooth(0.45, 0.9, n3) * 0.6).multiplyScalar(0.96 + n1 * 0.06);
-        if (a < 5.05 && !jmp) {
+        if (rb !== null) {
+          const du = Math.abs(rb), rut = Math.exp(-((du - 0.95) ** 2) / 0.07) * (0.6 + 0.4 * n2), mid = Math.exp(-(du * du) / 0.12);
+          col.copy(WC.road).lerp(WC.rut, rut * 0.7).lerp(WC.snow, mid * 0.35 + smooth(4.2, 5.05, du) * 0.55).multiplyScalar(0.95 + n1 * 0.08); road = 0.6 + rut * 0.4;
+        } else if (a < 5.05 && !jmp) {
           // Veien: hardpakket snø med hjulspor, mer slaps i bygda
           const du = Math.abs(u - rc), rut = Math.exp(-((du - 0.95) ** 2) / 0.07) * (0.6 + 0.4 * n2), mid = Math.exp(-(du * du) / 0.12);
           col.copy(WC.road).lerp(WC.rut, rut * (vil ? 0.95 : 0.7)).lerp(WC.snow, mid * 0.35 + smooth(4.2, 5.05, a) * 0.55).multiplyScalar(0.95 + n1 * 0.08);
@@ -3695,12 +3707,13 @@ function buildChunkWin(ci) {
       }
     }
     for (let i = 0; i < ns; i++) for (let j = 0; j < nu - 1; j++) { const a = i * nu + j, b = (i + 1) * nu + j; idx.push(a, a + 1, b, a + 1, b + 1, b); }
+    const nb = new Uint8Array(N); for (let i = 0; i <= ns; i++) { const s = s0 + i * ds; for (const b of WT.BRS) if (s > b.F && s < b.J) { const o = WT.off(b, s); if (Math.abs(o) > 0.5) for (let j = 0; j < nu; j++) if (Math.abs(UL[j] - o) < 9) nb[i * nu + j] = 1; } }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uvs, 2)); g.setIndex(idx); g.computeVertexNormals();
     // Bratte skrenter blir bart berg, snø ligger igjen på hyllene
     const nr = g.attributes.normal;
     for (let q = 0; q < N; q++) {
-      const aq = Math.abs(UL[q % nu]); if (aq < 8.4) continue;
+      const aq = Math.abs(UL[q % nu]); if (aq < 8.4 || nb[q]) continue;
       const ny = nr.getY(q), rk2 = smooth(0.78, 0.6, ny + 0.05 * Math.sin(pos[q * 3] * 0.3 + pos[q * 3 + 2] * 0.2)) * smooth(8.4, 10, aq);
       if (rk2 > 0.01) { tmp.copy(WC.rock).lerp(WC.rockD, 0.5 + 0.5 * Math.sin(pos[q * 3 + 1] * 1.3)); col.setRGB(cols[q * 3], cols[q * 3 + 1], cols[q * 3 + 2]).lerp(tmp, rk2); cols[q * 3] = col.r; cols[q * 3 + 1] = col.g; cols[q * 3 + 2] = col.b; mix[q * 3 + 2] = rk2; mix[q * 3 + 1] *= 1 - rk2; }
     }
@@ -3731,6 +3744,7 @@ function buildChunkWin(ci) {
     const u = sd * (6.85 + 0.2 * C.noise(s * 0.3)), tall = WT.tagAt(s) === 'vidde' || WT.tagAt(s) === 'drift' ? 1.35 : 1;
     poles.push({ ...place(s, u, hy(s, u) - 0.35), s: 1, sy: tall, ry: r() * 6, rx: (r() - 0.5) * 0.1, rz: (r() - 0.5) * 0.1 });
   }
+  for (const b of WT.BRS) for (let s = Math.ceil(s0 / 11) * 11; s < s0 + CH; s += 11) { if (s < b.F + 20 || s > b.J - 20) continue; const o = WT.off(b, s); if (Math.abs(o) < 9) continue; const sd = (Math.round(s / 11) & 1) ? 1 : -1, u = o + sd * 6.85; if (Math.abs(u) < 8) continue; poles.push({ ...place(s, u, hy(s, u) - 0.35), s: 1, ry: r() * 6, rx: (r() - 0.5) * 0.1, rz: (r() - 0.5) * 0.1 }); }
   // ---- Isveien: små graner som merker veien over vannet ----
   for (let s = Math.ceil(s0 / 13) * 13; s < s0 + CH; s += 13) if (inZ(s, WT.LK0 + 6, WT.LK1 - 6)) for (const sd of [-1, 1]) { const u = sd * 6.3; markers.push({ ...place(s + sd * 3, u, WT.LAKEY() - 0.05), s: 0.32 + r() * 0.08, ry: r() * 6, c: _white }); }
   // ---- Gården: gjerde med snø på stolpene, rundballer i plast ----
@@ -3853,7 +3867,7 @@ function buildWinWorld() {
   if (save.track !== 'winter') { WIN.grp.visible = false; WIN.built = false; W_AUR.value.set(0, 0, 0, 0); return; }
   initWinter(); WIN.grp.visible = true; WIN.built = true; WIN.hit = WIN.hit || new Set();
   WIN.jump.rec = (save.jump && save.jump[vtype]) || 0;
-  wVillage(); wSledHill(); wLake(); wSkiJump(); wGorge(); wVidde(); wLodge(); wSnowfall(); wFireworks();
+  wVillage(); wSledHill(); wLake(); wSkiJump(); wGorge(); wVidde(); wLodge(); wForkSigns(); wSnowfall(); wFireworks();
 }
 // ---------- Bygda: kirke, juletre og folk ----------
 function wVillage() {
@@ -3937,7 +3951,7 @@ function wLake() {
   const r = rng(29), LY = WT.LAKEY();
   // Isfiskere med telt, pulk og snøscooter
   {
-    const s0 = 1195, uc = Math.min(WT.lakeW(s0, 1) - 12, 34), fish = [];
+    const s0 = 1195, uc = -Math.min(Math.max(WT.lakeW(s0, -1) - 14, 14), 30), fish = [];
     for (let i = 0; i < 4; i++) { const s = s0 + i * 7 + r() * 3, u = uc + (r() - 0.5) * 8, p = trackPos(s, u, LY, new V3()); fish.push({ x: p.x, y: LY + 0.28, z: p.z, ry: r() * 6, s: 1, b: r() * 6 });
       const hole = new THREE.Mesh(new THREE.CircleGeometry(0.22, 14), WM.water); hole.rotation.x = -Math.PI / 2; hole.position.set(p.x + Math.cos(fish[i].ry) * 0.75, LY + 0.015, p.z - Math.sin(fish[i].ry) * 0.75); WIN.grp.add(hole);
       const box = new THREE.Mesh(WG.cube, std({ color: ['#2f6fb0', '#d43a2a', '#e8e2d0', '#3a8a4a'][i], roughness: 0.6 })); box.scale.set(0.45, 0.42, 0.35); box.position.set(p.x, LY + 0.21, p.z); box.castShadow = true; WIN.grp.add(box);
@@ -3972,7 +3986,7 @@ function wLake() {
     for (const [lx, lz] of [[-L / 2, -W / 2], [L / 2, -W / 2], [-L / 2, W / 2], [L / 2, W / 2]]) { const x = cx.x + lx * ca + lz * sa, z = cx.z - lx * sa + lz * ca, lp = new THREE.Mesh(WG.lamp, WM.vc); lp.position.set(x, LY, z); lp.scale.setScalar(1.2); WIN.grp.add(lp); WIN.grp.add(glowPoints([{ x, y: LY + 4.9, z, c: GL_WARM, s: 3, k: 1 }])); }
   }
   // Røde hytter langs strendene
-  for (const [s, sd] of [[1120, -1], [1290, 1], [1470, -1], [1510, 1]]) { const u = sd * (WT.lakeW(s, sd) + 13); const h = winterHouse(r() < 0.5 ? 'cottage' : 'cabin'); const y = Math.min(wY(s, u), wY(s + 3, u), wY(s - 3, u)) - 0.2; trackPos(s, u, y, h.position); h.rotation.y = -C.heading(s) + (sd > 0 ? Math.PI : 0) + (r() - 0.5) * 0.5; WIN.grp.add(h); }
+  for (const [s, sd] of [[1120, -1], [1290, 1], [1470, -1], [1510, 1]]) { const u = sd > 0 ? 74 : -(WT.lakeW(s, sd) + 13); const h = winterHouse(r() < 0.5 ? 'cottage' : 'cabin'); const y = Math.min(wY(s, u), wY(s + 3, u), wY(s - 3, u)) - 0.2; trackPos(s, u, y, h.position); h.rotation.y = -C.heading(s) + (sd > 0 ? Math.PI : 0) + (r() - 0.5) * 0.5; WIN.grp.add(h); }
 }
 const FIREP = new THREE.Color('#ffb24a');
 function snowmobile(pos, ry) {
@@ -4250,6 +4264,7 @@ function fwSound(k, p) {
 // ================= Oppdatering hver frame =================
 const SNOWP = new THREE.Color('#f2f6ff');
 function winterReset() {
+  forkReset();
   if (WIN.hit) WIN.hit.clear();
   for (const [, ch] of chunks) if (ch.snowmen) for (const sm of ch.snowmen) sm.m.visible = true;
   if (WIN.herd) { WIN.herd.t = -1; for (const d of WIN.herd.herd) d.push = 0; }
@@ -4259,7 +4274,8 @@ function winterReset() {
 function updateWinWorld(dt, t) {
   if (!WIN.built) return;
   GLOW_MAT.uniforms.uTime.value = t; GLOW_MAT.uniforms.uScale.value = renderer.domElement.height / (2 * Math.tan(camera.fov * Math.PI / 360));
-  for (const f of WIN.upd) f(dt, t);
+  const pb = C.brId(); C.setBranchId(0); for (const f of WIN.upd) f(dt, t); C.setBranchId(pb);
+  forkUpdate();
   if (state !== 'play') return;
   // Snømenn: kjør gjennom dem for mynter
   for (const [, ch] of chunks) if (ch.snowmen) for (const sm of ch.snowmen) if (sm.m.visible && Math.abs(veh.x - sm.s) < 1.9 && Math.abs(veh.u - sm.u) < 1.6) {
@@ -4270,7 +4286,7 @@ function updateWinWorld(dt, t) {
   }
   // Hopplengde i hoppbakken
   const J = WIN.jump, on = veh.wh[0].on || veh.wh[1].on; J.justT = Math.max(0, (J.justT || 0) - dt);
-  if (!J.fly && !on && veh.x > WT.LIP - 1.5 && veh.x < WT.LIP + 6 && veh.vx > 5) { J.fly = true; J.t = 0; }
+  if (!J.fly && !on && C.brId() === 0 && veh.x > WT.LIP - 1.5 && veh.x < WT.LIP + 6 && veh.vx > 5) { J.fly = true; J.t = 0; }
   if (J.fly) {
     J.t += dt;
     if (J.t > 7 || veh.headHit) J.fly = false;
@@ -4347,6 +4363,39 @@ function winterLightPost(dt) {
   GLOW_MAT.uniforms.uGain.value = 0.35 + 0.9 * night;
   const h = 13.5 + 3.2 * Math.pow(winQ(), 1.15); setText('hTime', fmtTime(h)); setText('mTime', fmtTime(h));
 }
+
+// ================= Veiskiller: skilt ved veien og valg på skjermen =================
+const FORK = { pick: {}, b: null };
+const FORKLAB = { shore: { no: ['Isveien', 'Rundt vannet'], en: ['Ice road', 'Around the lake'] }, bypass: { no: ['Hoppbakken!', 'Omkjøringen'], en: ['Ski jump!', 'Detour'] } };
+const forkLab = (b, alt) => (FORKLAB[b.key][save.set.lang] || FORKLAB[b.key].no)[alt ? 1 : 0];
+function wForkSigns() {
+  for (const b of WT.BRS) {
+    const s = b.F - 32, u = -b.side * 7.4, g = new THREE.Group(), p = wP(s, u, -0.1);
+    g.add(mk(at(new THREE.CylinderGeometry(0.07, 0.08, 3.4, 8), 0, 1.7), WM.steel));
+    const mkBoard = (txt, dir, y) => { const tx = textTex([{ t: (dir < 0 ? '◀ ' : '') + txt + (dir > 0 ? ' ▶' : '') + (dir === 0 ? ' ▲' : '') }], 512, 128, '#1e5aa8', '#ffffff', "60px 'Lilita One','Arial Black',sans-serif"); const m = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.62, 2.5), [new THREE.MeshBasicMaterial({ map: tx }), new THREE.MeshBasicMaterial({ map: tx }), WM.white, WM.white, WM.white, WM.white]); m.position.set(0, y, 0); g.add(m); g.add(mk(at(new THREE.BoxGeometry(0.1, 0.08, 2.55), 0, y + 0.36), WM.cap)); };
+    mkBoard(forkLab(b, false), 0, 2.9); mkBoard(forkLab(b, true), b.side < 0 ? -1 : 1, 2.15);
+    g.position.copy(p); g.rotation.y = Math.PI - C.heading(s); wShadow(g); WIN.grp.add(g);
+  }
+}
+function forkReset() { FORK.pick = {}; FORK.b = null; if (C.setBranchId) C.setBranchId(0); show('fork', false); }
+function forkUpdate() {
+  if (state !== 'play' || save.track !== 'winter') { if (FORK.b) { FORK.b = null; show('fork', false); } return; }
+  let cur = null; for (const b of WT.BRS) if (veh.x > b.F - 130 && veh.x < b.F - 3 && FORK.pick[b.id] === undefined) cur = b;
+  if (cur !== FORK.b) {
+    FORK.b = cur;
+    if (cur) { const leftAlt = cur.side < 0; $('forkL').innerHTML = `<span class="fk">Q</span>◀ ${forkLab(cur, leftAlt)}`; $('forkR').innerHTML = `${forkLab(cur, !leftAlt)} ▶<span class="fk">E</span>`; $('forkQ').textContent = save.set.lang === 'en' ? 'Choose your way' : 'Velg vei'; show('fork', true); }
+    else show('fork', false);
+  }
+  for (const b of WT.BRS) if (FORK.pick[b.id] === 'alt' && veh.x > b.F - 2 && veh.x < b.J && C.brId() !== b.id) C.setBranchId(b.id);
+  const bi = C.brId(); if (bi) { const b = WT.BRS.find(x => x.id === bi); if (veh.x >= b.J - 0.5 || veh.x < b.F - 5) C.setBranchId(0); }
+}
+function forkPick(sd) {
+  const b = FORK.b; if (!b) return; const alt = (sd === 'L') === (b.side < 0);
+  FORK.pick[b.id] = alt ? 'alt' : 'main'; FORK.b = null; show('fork', false); tick(); toast((save.set.lang === 'en' ? 'You chose: ' : 'Du valgte: ') + forkLab(b, alt));
+}
+$('forkL').addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); forkPick('L'); });
+$('forkR').addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); forkPick('R'); });
+window.addEventListener('keydown', e => { if (!FORK.b) return; const k = e.key.toLowerCase(); if (k === 'q' || k === '1') forkPick('L'); else if (k === 'e' || k === '2') forkPick('R'); });
 // ================= Hovedmeny (tittelskjerm) og mål underveis =================
 function goTitle(first) {
   state = 'title'; resetInp();
@@ -4715,13 +4764,13 @@ const canTpl = (() => {
 let items = [], nextCoinS = 0, nextFuelS = 0, fuelGap = 200;
 let jcDone = false;
 function resetItems() { jcDone = false; items.forEach(it => itemsG.remove(it.obj)); items = []; nextCoinS = 25; nextFuelS = 130; fuelGap = 200; }
-function addCoin(s, u, y) {
+function addCoin(s, u, y, br = 0) {
   const o = new THREE.Group(); mk(coinGeo, coinM, o); const gl = new THREE.Sprite(coinGlow); gl.scale.setScalar(1.25); gl.renderOrder = 3; o.add(gl);
   trackPos(s, u, y, o.position); itemsG.add(o);
   // Mynter lenger ut i løypa er verdt mer (5 → 10 → 25 → 50), og er litt større
   const q = C.track === 'mountain' ? s / C.MT.S_END : C.track === 'winter' ? s / C.WT.S_END : s / 6000, value = q < 0.2 ? 5 : q < 0.5 ? 10 : q < 1 ? 25 : 50;
   if (value > 5) o.scale.multiplyScalar(1 + 0.13 * Math.log2(value / 5));
-  items.push({ s, u, y, type: 'coin', value, taken: false, t: 0, obj: o });
+  items.push({ s, u, y, type: 'coin', value, taken: false, t: 0, obj: o, br });
 }
 // Mynter i en bue over hoppbakken: følger et typisk svev
 function jumpCoins() {
@@ -4729,13 +4778,21 @@ function jumpCoins() {
   for (let x = 4; x <= 46; x += 3.5) { const y = lipY - 0.18 * x - 4.9 * x * x / (vx * vx) + 1.4; addCoin(W.LIP + x, 0, y); }
   for (let x = 52; x <= 70; x += 6) { const y = lipY - 0.18 * x - 4.9 * x * x / (24.5 * 24.5) + 1.4; addCoin(W.LIP + x, 0, Math.max(y, C.prof(W.LIP + x) + 1.2)); }
 }
+// Veiskiller: legger også mynter og kanner på grenveien
+function brAt(s) { if (C.track !== 'winter') return null; for (const b of C.WT.BRS) if (s > b.F + 40 && s < b.J - 40 && Math.abs(C.WT.off(b, s)) > 9) return b; return null; }
+function brCoins(s, n, u0) { const b = brAt(s); if (!b) return; C.setBranchId(b.id); for (let q = 0; q < n; q++) { const ss = s + q * 1.4, u = clamp(u0 + Math.sin(q * 0.65) * 1.8, -3.2, 3.2); addCoin(ss, u, C.groundAt(ss, u) + 1.0, b.id); } C.setBranchId(0); }
 function genItems() {
+  const prevBr = C.brId ? C.brId() : 0; if (C.setBranchId) C.setBranchId(0);
+  genItems0();
+  if (C.setBranchId) C.setBranchId(prevBr);
+}
+function genItems0() {
   const uL = s => C.track === 'mountain' ? Math.max(1.2, C.MT.RH(s) - 0.6) : 3.6;
   const endS = C.track === 'mountain' ? C.MT.S_END - 15 : C.track === 'winter' ? C.WT.S_END - 15 : Infinity;
   const noCoin = s => C.track === 'winter' && ((s > C.WT.J0 - 4 && s < C.WT.J1 - 40) || (s > C.WT.BR0 - 3 && s < C.WT.BR1 + 3));
   while (nextCoinS < veh.x + 170 && nextCoinS < endS) {
     const s = nextCoinS; let f = null;
-    if (noCoin(s)) { const inJ = s > C.WT.J0 - 10 && s < C.WT.J1; if (inJ && !jcDone) { jumpCoins(); jcDone = true; } nextCoinS = inJ ? C.WT.J1 - 30 : s + 12; continue; }
+    if (noCoin(s)) { const inJ = s > C.WT.J0 - 10 && s < C.WT.J1; if (inJ && !jcDone) { jumpCoins(); jcDone = true; } if (inJ) for (let ss = C.WT.J0 + 10; ss < C.WT.J1 - 40; ss += 38) brCoins(ss, 7, 0); nextCoinS = inJ ? C.WT.J1 - 30 : s + 12; continue; }
     for (let kk = Math.floor(s / C.SEG); kk <= Math.floor(s / C.SEG) + 1 && !f; kk++) { const ff = C.featAt(kk); if (ff && ff.s0 >= s && ff.s0 < s + 40) f = ff; }
     if (f && f.type === 'ramp') {
       const lip = f.s0 + f.L, yl = C.prof(lip) + f.H;
@@ -4748,6 +4805,7 @@ function genItems() {
     } else {
       const n = 6 + Math.floor((C.hash(s * 0.37) + 1) * 1.6), u0 = C.hash(s * 0.71 + 3) * 3, wave = C.hash(s * 0.19 + 7) > -0.1;
       for (let q = 0; q < n; q++) { const ss = s + q * 1.4, u = clamp(wave ? u0 + Math.sin(q * 0.65) * 2.2 : u0, -uL(ss), uL(ss)); addCoin(ss, u, C.groundAt(ss, u) + 1.0); }
+      brCoins(s, n, -u0 * 0.5);
       nextCoinS += 30 + (C.hash(s * 0.11) + 1) * 15;
     }
   }
@@ -4755,7 +4813,8 @@ function genItems() {
     if (noCoin(nextFuelS)) { nextFuelS += 15; continue; }
     const u = clamp(C.hash(nextFuelS * 0.3 + 1) * 3, -uL(nextFuelS), uL(nextFuelS)), y = C.groundAt(nextFuelS, u) + 0.8, o = canTpl.clone();
     trackPos(nextFuelS, u, y, o.position); o.rotation.y = -C.heading(nextFuelS); itemsG.add(o);
-    items.push({ s: nextFuelS, u, y, type: 'fuel', taken: false, t: 0, obj: o });
+    items.push({ s: nextFuelS, u, y, type: 'fuel', taken: false, t: 0, obj: o, br: 0 });
+    { const b = brAt(nextFuelS); if (b) { C.setBranchId(b.id); const y2 = C.groundAt(nextFuelS, 0) + 0.8, o2 = canTpl.clone(); trackPos(nextFuelS, 0, y2, o2.position); o2.rotation.y = -C.heading(nextFuelS); itemsG.add(o2); items.push({ s: nextFuelS, u: 0, y: y2, type: 'fuel', taken: false, t: 0, obj: o2, br: b.id }); C.setBranchId(0); } }
     nextFuelS += fuelGap; fuelGap = C.track === 'mountain' ? Math.min(430, fuelGap + 14) : C.track === 'winter' ? Math.min(380, fuelGap + 18) : fuelGap + 30;
   }
   items = items.filter(it => { const keep = it.s > veh.x - 30 && !(it.taken && it.t > 0.5); if (!keep) itemsG.remove(it.obj); return keep; });
@@ -5893,6 +5952,7 @@ function update(dt, time) {
     const rs = vtype === 'bike' ? 1.5 : 2.0, ru = S.halfW + 0.45;
     for (const it of items) {
       if (it.taken) { it.t += dt; const k = Math.min(1, it.t / 0.45); it.obj.scale.setScalar(Math.max(0.01, 1.15 * (1 - k * k))); it.obj.position.y = it.y + k * 1.8; it.obj.rotation.y += dt * 18; continue; }
+      if ((it.br || 0) !== (C.brId ? C.brId() : 0)) continue;
       const ds = it.s - veh.x, du = it.u - veh.u, dy = it.y - (veh.y + 0.3);
       if (ds * ds / (rs * rs) + du * du / (ru * ru) + dy * dy / 2.9 >= 1) continue;
       it.taken = true; it.t = 0;

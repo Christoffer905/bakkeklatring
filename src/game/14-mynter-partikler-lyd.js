@@ -24,13 +24,13 @@ const canTpl = (() => {
 let items = [], nextCoinS = 0, nextFuelS = 0, fuelGap = 200;
 let jcDone = false;
 function resetItems() { jcDone = false; items.forEach(it => itemsG.remove(it.obj)); items = []; nextCoinS = 25; nextFuelS = 130; fuelGap = 200; }
-function addCoin(s, u, y) {
+function addCoin(s, u, y, br = 0) {
   const o = new THREE.Group(); mk(coinGeo, coinM, o); const gl = new THREE.Sprite(coinGlow); gl.scale.setScalar(1.25); gl.renderOrder = 3; o.add(gl);
   trackPos(s, u, y, o.position); itemsG.add(o);
   // Mynter lenger ut i løypa er verdt mer (5 → 10 → 25 → 50), og er litt større
   const q = C.track === 'mountain' ? s / C.MT.S_END : C.track === 'winter' ? s / C.WT.S_END : s / 6000, value = q < 0.2 ? 5 : q < 0.5 ? 10 : q < 1 ? 25 : 50;
   if (value > 5) o.scale.multiplyScalar(1 + 0.13 * Math.log2(value / 5));
-  items.push({ s, u, y, type: 'coin', value, taken: false, t: 0, obj: o });
+  items.push({ s, u, y, type: 'coin', value, taken: false, t: 0, obj: o, br });
 }
 // Mynter i en bue over hoppbakken: følger et typisk svev
 function jumpCoins() {
@@ -38,13 +38,21 @@ function jumpCoins() {
   for (let x = 4; x <= 46; x += 3.5) { const y = lipY - 0.18 * x - 4.9 * x * x / (vx * vx) + 1.4; addCoin(W.LIP + x, 0, y); }
   for (let x = 52; x <= 70; x += 6) { const y = lipY - 0.18 * x - 4.9 * x * x / (24.5 * 24.5) + 1.4; addCoin(W.LIP + x, 0, Math.max(y, C.prof(W.LIP + x) + 1.2)); }
 }
+// Veiskiller: legger også mynter og kanner på grenveien
+function brAt(s) { if (C.track !== 'winter') return null; for (const b of C.WT.BRS) if (s > b.F + 40 && s < b.J - 40 && Math.abs(C.WT.off(b, s)) > 9) return b; return null; }
+function brCoins(s, n, u0) { const b = brAt(s); if (!b) return; C.setBranchId(b.id); for (let q = 0; q < n; q++) { const ss = s + q * 1.4, u = clamp(u0 + Math.sin(q * 0.65) * 1.8, -3.2, 3.2); addCoin(ss, u, C.groundAt(ss, u) + 1.0, b.id); } C.setBranchId(0); }
 function genItems() {
+  const prevBr = C.brId ? C.brId() : 0; if (C.setBranchId) C.setBranchId(0);
+  genItems0();
+  if (C.setBranchId) C.setBranchId(prevBr);
+}
+function genItems0() {
   const uL = s => C.track === 'mountain' ? Math.max(1.2, C.MT.RH(s) - 0.6) : 3.6;
   const endS = C.track === 'mountain' ? C.MT.S_END - 15 : C.track === 'winter' ? C.WT.S_END - 15 : Infinity;
   const noCoin = s => C.track === 'winter' && ((s > C.WT.J0 - 4 && s < C.WT.J1 - 40) || (s > C.WT.BR0 - 3 && s < C.WT.BR1 + 3));
   while (nextCoinS < veh.x + 170 && nextCoinS < endS) {
     const s = nextCoinS; let f = null;
-    if (noCoin(s)) { const inJ = s > C.WT.J0 - 10 && s < C.WT.J1; if (inJ && !jcDone) { jumpCoins(); jcDone = true; } nextCoinS = inJ ? C.WT.J1 - 30 : s + 12; continue; }
+    if (noCoin(s)) { const inJ = s > C.WT.J0 - 10 && s < C.WT.J1; if (inJ && !jcDone) { jumpCoins(); jcDone = true; } if (inJ) for (let ss = C.WT.J0 + 10; ss < C.WT.J1 - 40; ss += 38) brCoins(ss, 7, 0); nextCoinS = inJ ? C.WT.J1 - 30 : s + 12; continue; }
     for (let kk = Math.floor(s / C.SEG); kk <= Math.floor(s / C.SEG) + 1 && !f; kk++) { const ff = C.featAt(kk); if (ff && ff.s0 >= s && ff.s0 < s + 40) f = ff; }
     if (f && f.type === 'ramp') {
       const lip = f.s0 + f.L, yl = C.prof(lip) + f.H;
@@ -57,6 +65,7 @@ function genItems() {
     } else {
       const n = 6 + Math.floor((C.hash(s * 0.37) + 1) * 1.6), u0 = C.hash(s * 0.71 + 3) * 3, wave = C.hash(s * 0.19 + 7) > -0.1;
       for (let q = 0; q < n; q++) { const ss = s + q * 1.4, u = clamp(wave ? u0 + Math.sin(q * 0.65) * 2.2 : u0, -uL(ss), uL(ss)); addCoin(ss, u, C.groundAt(ss, u) + 1.0); }
+      brCoins(s, n, -u0 * 0.5);
       nextCoinS += 30 + (C.hash(s * 0.11) + 1) * 15;
     }
   }
@@ -64,7 +73,8 @@ function genItems() {
     if (noCoin(nextFuelS)) { nextFuelS += 15; continue; }
     const u = clamp(C.hash(nextFuelS * 0.3 + 1) * 3, -uL(nextFuelS), uL(nextFuelS)), y = C.groundAt(nextFuelS, u) + 0.8, o = canTpl.clone();
     trackPos(nextFuelS, u, y, o.position); o.rotation.y = -C.heading(nextFuelS); itemsG.add(o);
-    items.push({ s: nextFuelS, u, y, type: 'fuel', taken: false, t: 0, obj: o });
+    items.push({ s: nextFuelS, u, y, type: 'fuel', taken: false, t: 0, obj: o, br: 0 });
+    { const b = brAt(nextFuelS); if (b) { C.setBranchId(b.id); const y2 = C.groundAt(nextFuelS, 0) + 0.8, o2 = canTpl.clone(); trackPos(nextFuelS, 0, y2, o2.position); o2.rotation.y = -C.heading(nextFuelS); itemsG.add(o2); items.push({ s: nextFuelS, u: 0, y: y2, type: 'fuel', taken: false, t: 0, obj: o2, br: b.id }); C.setBranchId(0); } }
     nextFuelS += fuelGap; fuelGap = C.track === 'mountain' ? Math.min(430, fuelGap + 14) : C.track === 'winter' ? Math.min(380, fuelGap + 18) : fuelGap + 30;
   }
   items = items.filter(it => { const keep = it.s > veh.x - 30 && !(it.taken && it.t > 0.5); if (!keep) itemsG.remove(it.obj); return keep; });
