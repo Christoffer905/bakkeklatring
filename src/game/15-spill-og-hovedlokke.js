@@ -449,7 +449,7 @@ $('sYes').addEventListener('click', () => {
 // ================= Spillflyt =================
 function show(id, on) { $(id).classList.toggle('hidden', !on); }
 function startRun() {
-  audioInit();
+  audioInit(); engineStart();
   P = C.params(vtype, save.veh[vtype].lv);
   veh = C.newVehicle(vtype, C.STARTX);
   fuel = P.fuelMax; runCoins = 0; emptyT = 0; playT = 0; crashT = 0;
@@ -644,7 +644,8 @@ function update(dt, time) {
     gu.value = grime; }
   veh.impact = 0; veh.scrape = 0; veh.wall = 0; veh.mud = 0; veh.water = 0;
   const drive = veh.wh[0], rpm = clamp(Math.abs(drive.om) / (P.maxSpeed / S.R), 0, 1);
-  engineSound(rpm, state === 'play' && (inp.gas || inp.brake) && fuel > 0 ? 1 : 0, state === 'play');
+  const onG2 = veh.wh[0].on || veh.wh[1].on, gravK = save.track === 'fjord' ? 0.3 : veh.snow > 0.3 ? 0.4 : 1;
+  engineSound(rpm, state === 'play' && (inp.gas || inp.brake) && fuel > 0 ? 1 : 0, state === 'play', onG2 && state === 'play' ? Math.min(1, Math.abs(veh.vx) / 18) * gravK : 0, state === 'play' ? Math.min(1, (veh.skid || 0) / 3 + Math.max(0, Math.abs(veh.wh[0].slip) - 2) * 0.08) : 0);
   updateAmbience(dt, dayF, night, rain, spd, onG);
   updateWorldLight(dt);
   updateRain(dt, rain);
@@ -740,7 +741,7 @@ requestAnimationFrame(frame);
 $('loading').classList.add('hidden');
 window.__ready = true;
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { applyPaint(); clearChunks(); updateChunks(veh.x, true); });
-window.__game = {
+window.__game = { audio: () => (AU.ctx ? AU.ctx.state + ' ' + (AU.engNode ? 'worklet' : AU.engSrc ? 'buffer' : 'ingen') + ' ' + (AU.engNode ? AU.engNode.parameters.get('rpm').value.toFixed(2) : '') : 'ingen ctx'),
   advance(sec) { const n = Math.round(sec * 60); for (let k = 0; k < n; k++) { const live = state === 'play'; if (state !== 'paused') for (let i = 0; i < 10; i++) C.step(veh, P, 1 / 600, live && inp.gas, live && inp.brake, fuel > 0 || !live, live ? 'auto' : 0); update(1 / 60, performance.now() / 1000 + k / 60); syncVehicle(k / 60); syncBlob(); updateCamera(1 / 60); } },
   get state() { return state; }, get veh() { return veh; }, inp, startRun, toMenu, renderer, scene,
   switchVehicle: v => { switchVehicle(v); renderMenu(); }, switchTrack: tr => { switchTrack(tr); renderMenu(); },

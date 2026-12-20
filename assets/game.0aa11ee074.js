@@ -3828,7 +3828,60 @@ function engineBuffer(kind) {
   for (let i = 0; i < n; i++) d[i] *= 0.9 / peak;
   return b;
 }
+// ---- Motorsyntese i sanntid (AudioWorklet): tenningsstøt i riktig turtall, gjennom eksos- og innsugsresonanser ----
+const ENGINE_WORKLET = `
+const KINDS = {
+  car:   { cyl: 4, idle: 750,  max: 4300,  dec: 0.0065, knock: 0.34, f1: 140, q1: 2.4, f2: 620,  q2: 1.6, g1: 1.0, g2: 0.45, lp0: 700,  lp1: 2000, jit: 0.08, vol: 1.0 },
+  bike:  { cyl: 1, idle: 1500, max: 11000, dec: 0.0042, knock: 0.22, f1: 360, q1: 3.2, f2: 1350, q2: 2.2, g1: 1.0, g2: 0.7,  lp0: 1200, lp1: 3800, jit: 0.14, vol: 3.0 },
+  racer: { cyl: 4, idle: 620,  max: 3500,  dec: 0.009,  knock: 0.18, f1: 105, q1: 2.0, f2: 430,  q2: 1.3, g1: 1.0, g2: 0.35, lp0: 650,  lp1: 1700, jit: 0.2,  vol: 1.1 }
+};
+function bq(f, q, sr) { const w = 2 * Math.PI * f / sr, al = Math.sin(w) / (2 * q), a0 = 1 + al; return [al / a0, 0, -al / a0, -2 * Math.cos(w) / a0, (1 - al) / a0]; }
+class EngineProc extends AudioWorkletProcessor {
+  static get parameterDescriptors() { return [{ name: 'rpm', defaultValue: 0 }, { name: 'thr', defaultValue: 0 }, { name: 'grav', defaultValue: 0 }, { name: 'skid', defaultValue: 0 }]; }
+  constructor(o) { super(); this.K = KINDS[o.processorOptions.kind] || KINDS.car; this.ph = 0; this.env = 0; this.amp = 0; this.ci = 0; this.s = 12345; this.z1 = [0, 0]; this.z2 = [0, 0]; this.lp = 0; this.lp2 = 0; this.ge = 0; this.ga = 0; this.gz = [0, 0]; this.sk = 0; this.imb = []; for (let i = 0; i < this.K.cyl; i++) this.imb.push(0.85 + 0.3 * this.r()); this.c1 = bq(this.K.f1, this.K.q1, sampleRate); this.c2 = bq(this.K.f2, this.K.q2, sampleRate); this.cg = bq(2600, 1.1, sampleRate); }
+  r() { this.s = (this.s * 16807) % 2147483647; return this.s / 2147483647; }
+  run(c, z, x) { const y = c[0] * x + z[0]; z[0] = c[1] * x - c[3] * y + z[1]; z[1] = c[2] * x - c[4] * y; return y; }
+  process(_, outs, P) {
+    const out = outs[0][0], K = this.K, n = out.length, rpmN = P.rpm[0], thr = P.thr[0], grav = P.grav[0], skid = P.skid[0];
+    const rpm = K.idle + (K.max - K.idle) * Math.min(1.15, rpmN), fire = rpm / 60 * K.cyl / 2, dec = Math.exp(-1 / (K.dec * sampleRate * (1.2 - 0.4 * rpmN)));
+    const lpA = 1 - Math.exp(-2 * Math.PI * (K.lp0 + (K.lp1 - K.lp0) * (0.35 * rpmN + 0.65 * thr)) / sampleRate), load = 0.55 + 0.45 * thr;
+    for (let i = 0; i < n; i++) {
+      this.ph += fire * (1 + (this.r() - 0.5) * K.jit * 0.2) / sampleRate;
+      if (this.ph >= 1) { this.ph -= 1; this.ci = (this.ci + 1) % K.cyl; this.amp = this.imb[this.ci] * (0.8 + 0.4 * this.r()) * load; this.env = 1; }
+      const e = this.env; this.env *= dec;
+      const x = e * this.amp * (1 - 2 * e) + (this.r() * 2 - 1) * e * this.amp * K.knock * (0.35 + 0.5 * thr);
+      let y = this.run(this.c1, this.z1, x) * K.g1 + this.run(this.c2, this.z2, x) * K.g2 + x * 0.25;
+      this.lp += (y - this.lp) * lpA; this.lp2 += (this.lp - this.lp2) * lpA;
+      // Grus under hjulene: tilfeldige små knas, flere jo fortere det går
+      if (this.r() < grav * 900 / sampleRate) { this.ge = 1; this.ga = 0.3 + 0.7 * this.r(); }
+      const g = this.run(this.cg, this.gz, (this.r() * 2 - 1) * this.ge * this.ga); this.ge *= 0.993;
+      // Skrens: susing når dekkene sklir sideveis
+      this.sk += ((this.r() * 2 - 1) - this.sk) * 0.35;
+      out[i] = Math.tanh(this.lp2 * 1.6 * K.vol) * 0.62 + g * 0.5 * Math.min(1, grav * 1.5) + this.sk * skid * 0.18;
+    }
+    return true;
+  }
+}
+registerProcessor('engine-proc', EngineProc);
+`;
 function setEngine(kind) {
+  if (!AU.ctx || AU.engKind === kind) return;
+  const c = AU.ctx;
+  if (c.audioWorklet && !AU.wlFail) {
+    AU.engKind = kind;
+    if (!AU.wlReady) AU.wlReady = c.audioWorklet.addModule(URL.createObjectURL(new Blob([ENGINE_WORKLET], { type: 'application/javascript' })));
+    AU.wlReady.then(() => {
+      if (AU.engKind !== kind) return;
+      if (AU.engNode) { AU.engNode.disconnect(); AU.engNode = null; }
+      if (AU.engSrc) { try { AU.engSrc.stop(); } catch (e) {} AU.engSrc.disconnect(); AU.engSrc = null; }
+      if (!AU.engG) { AU.engG = c.createGain(); AU.engG.gain.value = 0; AU.engG.connect(AU.eng); }
+      AU.engNode = new AudioWorkletNode(c, 'engine-proc', { processorOptions: { kind }, outputChannelCount: [1] }); AU.engNode.connect(AU.engG);
+    }).catch(() => { AU.wlFail = true; AU.engKind = null; setEngine(kind); });
+    return;
+  }
+  setEngineOld(kind);
+}
+function setEngineOld(kind) {
   if (!AU.ctx || AU.engKind === kind) return;
   const c = AU.ctx;
   if (AU.engSrc) { try { AU.engSrc.stop(); } catch (e) {} AU.engSrc.disconnect(); }
@@ -3837,7 +3890,26 @@ function setEngine(kind) {
   if (!AU.engF) { AU.engF = c.createBiquadFilter(); AU.engF.type = 'lowpass'; AU.engF.Q.value = 0.8; AU.engG = c.createGain(); AU.engG.gain.value = 0; AU.engF.connect(AU.engG); AU.engG.connect(AU.eng); }
   s.connect(AU.engF); s.start(); AU.engSrc = s; AU.engKind = kind;
 }
-function engineSound(rpm, thr, on) {
+// Startmotor: noen tunge omdreininger før motoren tar
+function engineStart() {
+  if (!AU.ctx || !save.set.sound) return; const k = vtype, n = k === 'bike' ? 2 : 3, gap = k === 'bike' ? 0.1 : 0.16;
+  for (let i = 0; i < n; i++) { noiseHit(0.13, 0.22, 'lowpass', k === 'bike' ? 520 : 260, AU.eng, i * gap); noiseHit(0.06, 0.05, 'bandpass', 1800, AU.eng, i * gap + 0.02); }
+  AU.startT = AU.ctx.currentTime + n * gap + 0.05; AU.lastThr = 0;
+}
+// Smell i eksosen når man slipper gassen på høyt turtall
+function backfire() {
+  const k = vtype, n = 1 + ((Math.random() * (k === 'racer' ? 3 : 2)) | 0);
+  for (let i = 0; i < n; i++) { const d = 0.05 + i * (0.07 + Math.random() * 0.06); noiseHit(0.05, k === 'bike' ? 0.1 : 0.16, 'bandpass', k === 'racer' ? 380 : k === 'bike' ? 900 : 520, AU.eng, d); }
+}
+function engineSound(rpm, thr, on, grav = 0, skid = 0) {
+  if (AU.engNode) {
+    const tt = AU.ctx.currentTime, pr = AU.engNode.parameters;
+    if (AU.startT && tt < AU.startT) on = false;
+    if (on && AU.lastThr > 0.5 && thr < 0.5 && rpm > 0.55 && Math.random() < (vtype === 'car' ? 0.35 : 0.7)) backfire();
+    AU.lastThr = thr;
+    pr.get('rpm').setTargetAtTime(rpm, tt, 0.05); pr.get('thr').setTargetAtTime(thr, tt, 0.04); pr.get('grav').setTargetAtTime(grav, tt, 0.08); pr.get('skid').setTargetAtTime(skid, tt, 0.06);
+    AU.engG.gain.setTargetAtTime(on ? 0.34 : 0, tt, 0.12); return;
+  }
   if (!AU.engSrc) return; const tt = AU.ctx.currentTime, k = vtype;
   const base = k === 'bike' ? 0.85 : k === 'racer' ? 0.75 : 0.7, range = k === 'bike' ? 2.6 : k === 'racer' ? 2.5 : 2.1;
   AU.engSrc.playbackRate.setTargetAtTime(base + rpm * range + thr * 0.12, tt, 0.06);
@@ -3865,24 +3937,33 @@ function bird() {
   else { tone(2200, t0, 0.25, v * 0.8, 'triangle', 1.6, AU.nat, p); tone(3600, t0 + 0.28, 0.1, v * 0.8, 'triangle', 0.7, AU.nat, p); }
 }
 function cuckoo() { const c = AU.ctx, t0 = c.currentTime, p = Math.random() * 1.4 - 0.7; for (let i = 0; i < 2; i++) { tone(700, t0 + i * 0.9, 0.3, 0.07, 'sine', 0.99, AU.nat, p); tone(575, t0 + i * 0.9 + 0.34, 0.42, 0.07, 'sine', 0.98, AU.nat, p); } }
+// Ravn i høyfjellet og sauer på beite
+function raven() { const c = AU.ctx, t0 = c.currentTime, p = Math.random() * 1.6 - 0.8, n = 2 + ((Math.random() * 2) | 0); for (let i = 0; i < n; i++) { tone(520 + Math.random() * 60, t0 + i * 0.42, 0.22, 0.05, 'sawtooth', 0.82, AU.nat, p); noiseHit(0.18, 0.02, 'bandpass', 900, AU.nat, i * 0.42); } }
+function sheep() { const c = AU.ctx, t0 = c.currentTime, p = Math.random() * 1.6 - 0.8, f = 300 + Math.random() * 120, o = c.createOscillator(), lfo = c.createOscillator(), lg = c.createGain(), g = c.createGain(), fl = c.createBiquadFilter();
+  o.type = 'sawtooth'; o.frequency.value = f; lfo.frequency.value = 7 + Math.random() * 3; lg.gain.value = f * 0.05; lfo.connect(lg); lg.connect(o.frequency); fl.type = 'bandpass'; fl.frequency.value = 1100; fl.Q.value = 1.4;
+  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.03, t0 + 0.08); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.75); o.connect(fl); fl.connect(g); pan(g, p).connect(AU.nat); o.start(t0); lfo.start(t0); o.stop(t0 + 0.8); lfo.stop(t0 + 0.8); }
 function owl() { const c = AU.ctx, t0 = c.currentTime, p = Math.random() * 1.4 - 0.7; tone(390, t0, 0.5, 0.08, 'sine', 0.92, AU.nat, p); tone(380, t0 + 0.75, 0.25, 0.06, 'sine', 0.95, AU.nat, p); tone(390, t0 + 1.05, 0.7, 0.08, 'sine', 0.9, AU.nat, p); }
 function mooseCall() { if (!AU.ctx) return; const t0 = AU.ctx.currentTime; tone(115, t0, 0.9, 0.18, 'sawtooth', 0.7, AU.sfx); noiseHit(0.6, 0.06, 'bandpass', 300); }
 function thunder() { if (!AU.ctx) return; const d = 0.4 + Math.random() * 1.5; noiseHit(2.8, 0.5, 'lowpass', 160, AU.nat, d); noiseHit(1.2, 0.25, 'lowpass', 420, AU.nat, d); }
-let natT = 0;
+let natT = 0; const _au = new THREE.Vector3();
 function updateAmbience(dt, dayF, night, rainAmt, speed, onG) {
   if (!AU.ctx) return; const tt = AU.ctx.currentTime;
-  AU.wind.gain.setTargetAtTime(0.025 + speed * 0.0018 + rainAmt * 0.05, tt, 0.3);
   AU.rain.gain.setTargetAtTime(rainAmt * 0.16, tt, 0.5);
   AU.crick.gain.setTargetAtTime(night * (1 - rainAmt) * 0.012, tt, 1);
-  const fj = save.track === 'fjord';
+  const fj = save.track === 'fjord', mt = save.track === 'mountain', alt = mt ? smooth(300, 1400, C.prof(veh.x)) : 0;
+  AU.wind.gain.setTargetAtTime(0.025 + speed * 0.0018 + rainAmt * 0.05 + alt * 0.07, tt, 0.6);
   AU.roll.gain.setTargetAtTime(onG && state === 'play' ? Math.min(fj ? 0.05 : 0.09, speed * (fj ? 0.003 : 0.006)) : 0, tt, 0.1);
   let water = 0; if (fj) water = 0.012; for (const [, ch] of chunks) { const f = ch.grp.userData.fall; if (f) water = Math.max(water, 0.12 * smooth(80, 10, Math.abs(f.s - veh.x))); }
   if (!fj) for (let kk = Math.floor(veh.x / C.SEG) - 1; kk <= Math.floor(veh.x / C.SEG) + 1; kk++) { const f = C.featAt(kk); if (f && f.type === 'creek') water = Math.max(water, 0.08 * smooth(60, 5, Math.abs(f.s0 - veh.x))); }
+  // Bekken og vannet på fjellet: høres når man er i nærheten
+  if (mt && C.MT.G.SP) { trackPos(veh.x, veh.u, 0, _au); let dm = 1e9; const SPs = C.MT.G.SP; for (let q = 0; q < SPs.length; q += 2) { const dx = SPs[q].x - _au.x, dz = SPs[q].z - _au.z, d = dx * dx + dz * dz; if (d < dm) dm = d; } water = Math.max(water, 0.11 * smooth(90, 8, Math.sqrt(dm))); const L = C.MT.G.LAKE[0]; if (L) water = Math.max(water, 0.03 * smooth(L.r + 120, L.r, Math.hypot(L.x - _au.x, L.z - _au.z))); }
   AU.water.gain.setTargetAtTime(water, tt, 0.5);
   if (!save.set.sound || save.set.nvol <= 0) return;
   natT += dt;
   const h = dayH, dawn = smooth(4.3, 5.5, h) * (1 - smooth(9, 11, h)), dusk = smooth(17, 18.5, h) * (1 - smooth(20.5, 21.5, h));
-  const birdRate = (0.25 * dayF + 1.1 * dawn + 0.5 * dusk) * (1 - rainAmt * 0.9);
+  const birdRate = (0.25 * dayF + 1.1 * dawn + 0.5 * dusk) * (1 - rainAmt * 0.9) * (1 - alt * 0.85);
+  if (mt && alt > 0.35 && dayF > 0.3 && Math.random() < dt / 40) raven();
+  if (mt && alt > 0.08 && alt < 0.6 && dayF > 0.3 && Math.random() < dt / 35) sheep();
   if (Math.random() < birdRate * dt) bird();
   if (h > 5 && h < 10.5 && Math.random() < dt / 55 * (1 - rainAmt)) cuckoo();
   if (night > 0.6 && Math.random() < dt / 30) owl();
@@ -4338,7 +4419,7 @@ $('sYes').addEventListener('click', () => {
 // ================= Spillflyt =================
 function show(id, on) { $(id).classList.toggle('hidden', !on); }
 function startRun() {
-  audioInit();
+  audioInit(); engineStart();
   P = C.params(vtype, save.veh[vtype].lv);
   veh = C.newVehicle(vtype, C.STARTX);
   fuel = P.fuelMax; runCoins = 0; emptyT = 0; playT = 0; crashT = 0;
@@ -4533,7 +4614,8 @@ function update(dt, time) {
     gu.value = grime; }
   veh.impact = 0; veh.scrape = 0; veh.wall = 0; veh.mud = 0; veh.water = 0;
   const drive = veh.wh[0], rpm = clamp(Math.abs(drive.om) / (P.maxSpeed / S.R), 0, 1);
-  engineSound(rpm, state === 'play' && (inp.gas || inp.brake) && fuel > 0 ? 1 : 0, state === 'play');
+  const onG2 = veh.wh[0].on || veh.wh[1].on, gravK = save.track === 'fjord' ? 0.3 : veh.snow > 0.3 ? 0.4 : 1;
+  engineSound(rpm, state === 'play' && (inp.gas || inp.brake) && fuel > 0 ? 1 : 0, state === 'play', onG2 && state === 'play' ? Math.min(1, Math.abs(veh.vx) / 18) * gravK : 0, state === 'play' ? Math.min(1, (veh.skid || 0) / 3 + Math.max(0, Math.abs(veh.wh[0].slip) - 2) * 0.08) : 0);
   updateAmbience(dt, dayF, night, rain, spd, onG);
   updateWorldLight(dt);
   updateRain(dt, rain);
@@ -4629,7 +4711,7 @@ requestAnimationFrame(frame);
 $('loading').classList.add('hidden');
 window.__ready = true;
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { applyPaint(); clearChunks(); updateChunks(veh.x, true); });
-window.__game = {
+window.__game = { audio: () => (AU.ctx ? AU.ctx.state + ' ' + (AU.engNode ? 'worklet' : AU.engSrc ? 'buffer' : 'ingen') + ' ' + (AU.engNode ? AU.engNode.parameters.get('rpm').value.toFixed(2) : '') : 'ingen ctx'),
   advance(sec) { const n = Math.round(sec * 60); for (let k = 0; k < n; k++) { const live = state === 'play'; if (state !== 'paused') for (let i = 0; i < 10; i++) C.step(veh, P, 1 / 600, live && inp.gas, live && inp.brake, fuel > 0 || !live, live ? 'auto' : 0); update(1 / 60, performance.now() / 1000 + k / 60); syncVehicle(k / 60); syncBlob(); updateCamera(1 / 60); } },
   get state() { return state; }, get veh() { return veh; }, inp, startRun, toMenu, renderer, scene,
   switchVehicle: v => { switchVehicle(v); renderMenu(); }, switchTrack: tr => { switchTrack(tr); renderMenu(); },
