@@ -25,7 +25,10 @@ for (const f of fs.readdirSync(assets)) if (/^(core|game)\.[0-9a-f]+\.js$/.test(
 const importmap = `<script type="importmap">
 { "imports": {
   "three": "./vendor/three/three.module.min.js",
-  "three/addons/": "./vendor/three/addons/"
+  "three/addons/": "./vendor/three/addons/",
+  "three/examples/jsm/": "./vendor/three/addons/",
+  "n8ao": "./vendor/n8ao/N8AO.js",
+  "postprocessing": "./vendor/n8ao/postprocessing-stub.js"
 } }
 </script>`;
 let html = rd('src/shell.html')

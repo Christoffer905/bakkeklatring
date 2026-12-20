@@ -6,6 +6,8 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
+import { N8AOPass } from 'n8ao';
 
 const C = window.Core;
 const $ = id => document.getElementById(id);
@@ -165,7 +167,7 @@ const fmtN = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 const QUAL = {
   low: { pr: 2, sm: 2048, box: 20, tex: 0, deco: 1, grass: 1, bloom: false, hires: false, rain: 900, env: false, wind: false },
   mid: { pr: 2, sm: 2048, box: 26, tex: 512, deco: 1.6, grass: 2.2, bloom: false, hires: true, rain: 1600, env: true, wind: true, veg: true, forest: 0.6, grassN: 1500, blades: 8, flowerN: 150, lupineN: 110, fadeA: 34, fadeB: 52, lodD: 85, gA: 38, gB: 52, gC: 150, gK: 0.35, flA: 80, flB: 110 },
-  high: { pr: 2, sm: 4096, box: 38, tex: 1024, deco: 2.3, grass: 3.6, bloom: true, hires: true, rain: 2600, env: true, wind: true, veg: true, forest: 1, grassN: 2600, blades: 10, flowerN: 300, lupineN: 260, fadeA: 50, fadeB: 76, lodD: 125, gA: 58, gB: 76, gC: 190, gK: 0.4, flA: 115, flB: 150 }
+  high: { pr: 2, sm: 4096, box: 38, tex: 1024, deco: 2.3, grass: 3.6, bloom: true, ao: true, hires: true, rain: 2600, env: true, wind: true, veg: true, forest: 1, grassN: 2600, blades: 10, flowerN: 300, lupineN: 260, fadeA: 50, fadeB: 76, lodD: 125, gA: 58, gB: 76, gC: 190, gK: 0.4, flA: 115, flB: 150 }
 };
 C.setTrack(save.track);
 
@@ -242,14 +244,18 @@ function setShadows(q) {
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.035; sun.shadow.intensity = 0.82;
 }
 let composer = null, bloomPass = null;
+// Fargejustering (i lineært lys, før tonekurven): kontrast rundt mellomgrått, varme høylys og litt kjøligere skygger
 const GradeShader = {
-  uniforms: { tDiffuse: { value: null }, uSat: { value: 1.14 }, uWarm: { value: 0.035 }, uVig: { value: 0.3 }, uLift: { value: 0.012 } },
+  uniforms: { tDiffuse: { value: null }, uSat: { value: 1.1 }, uWarm: { value: 0.03 }, uVig: { value: 0.28 }, uLift: { value: 0.01 }, uCon: { value: 1.07 }, uSplit: { value: 0.035 } },
   vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float uSat, uWarm, uVig, uLift; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uSat, uWarm, uVig, uLift, uCon, uSplit; varying vec2 vUv;
 void main() {
   vec4 c = texture2D(tDiffuse, vUv);
+  c.rgb = 0.18 * pow(max(c.rgb, 0.0) / 0.18, vec3(uCon));
   float l = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
   c.rgb = max(mix(vec3(l), c.rgb, uSat), 0.0);
+  float t = smoothstep(0.03, 0.5, l);
+  c.rgb *= mix(vec3(1.0 - uSplit * 0.6, 1.0, 1.0 + uSplit), vec3(1.0 + uSplit, 1.0 + uSplit * 0.2, 1.0 - uSplit), t);
   c.rgb *= vec3(1.0 + uWarm, 1.0 + uWarm * 0.3, 1.0 - uWarm);
   c.rgb += uLift * vec3(0.9, 0.95, 1.1);
   float d = distance(vUv, vec2(0.5));
@@ -257,14 +263,23 @@ void main() {
   gl_FragColor = c;
 }`
 };
+let aoPass = null;
 function setupComposer() {
   if (composer) { composer.dispose(); composer = null; }
   const Q = QUAL[save.set.q];
   if (!Q.bloom && !Q.veg) return;
-  const rt = new THREE.WebGLRenderTarget(innerWidth * renderer.getPixelRatio(), innerHeight * renderer.getPixelRatio(), { type: THREE.HalfFloatType, samples: 4 });
-  composer = new EffectComposer(renderer, rt);
-  composer.addPass(new RenderPass(scene, camera));
+  const W = innerWidth * renderer.getPixelRatio(), H = innerHeight * renderer.getPixelRatio();
+  // Skygge i kroker og under ting (ambient occlusion) på Høy; da brukes SMAA i stedet for maskinvare-kantutjevning
+  const rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: Q.ao ? 0 : 4 });
+  composer = new EffectComposer(renderer, rt); aoPass = null;
+  if (Q.ao) {
+    aoPass = new N8AOPass(scene, camera, W, H);
+    Object.assign(aoPass.configuration, { aoRadius: 3.0, distanceFalloff: 1.5, intensity: 3.3, color: new THREE.Color('#1a1408'), gammaCorrection: false, halfRes: true });
+    aoPass.setQualityMode('Medium');
+    composer.addPass(aoPass);
+  } else composer.addPass(new RenderPass(scene, camera));
   if (Q.bloom) { bloomPass = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.3, 0.55, 0.9); composer.addPass(bloomPass); }
   composer.addPass(new ShaderPass(GradeShader));
+  if (Q.ao) composer.addPass(new SMAAPass(W, H));
   composer.addPass(new OutputPass());
 }
