@@ -388,95 +388,214 @@ window.Core = (function () {
   }
   function headingM(s) { if (s < 45) return 0; const d = s - 45, r = Math.min(1, d / 90); return r * (1.05 * noise(d / 150 + 3) + 0.42 * noise(d / 55 + 11) + 0.14 * noise(d / 22 + 7)); }
   function headingF(s) { if (s < 40) return 0; const d = s - 40, r = Math.min(1, d / 70); return r * (1.55 * noise(d / 130 + 21) + 0.58 * noise(d / 46 + 4) + 0.1 * noise(d / 19 + 2)); }
-  // ---------- Fjelltoppen: grusvei i spiral rundt fjellet ----------
-  const TAU = Math.PI * 2, MR0 = 850, MK = 40, MOFF = 70, MBASE = 200, MTOTAL = 2100, MS_TARGET = 7600;
-  const msig = th => MR0 * th - MK * th * th / 2;
-  const MTH_END = (MR0 - Math.sqrt(MR0 * MR0 - 2 * MK * (MS_TARGET + MOFF))) / MK;
-  const MSIG_END = msig(MTH_END), MS_END = MSIG_END - MOFF, MS_MIN = -150;
-  const mth = s => (MR0 - Math.sqrt(Math.max(0, MR0 * MR0 - 2 * MK * (s + MOFF)))) / MK;
-  const mR = th => MR0 - MK * th;
-  const MTH_MIN = mth(MS_MIN), MTH_S = mth(STARTX);
-  const MROT = -(MTH_S + Math.PI / 2 + Math.atan2(MK, mR(MTH_S)));
-  const MAX = STARTX - mR(MTH_S) * Math.cos(MTH_S + MROT), MAZ = -mR(MTH_S) * Math.sin(MTH_S + MROT);
-  // Stigning langs veien: slette, åser, fjellside, tunnel, smal hylle, ur og snø, flatt på toppen
-  function mGrade(q) {
-    if (q < 0.075) return 0.012;
-    if (q < 0.2) return 0.012 + (q - 0.075) / 0.125 * 0.2;
-    if (q < 0.4) return 0.29;
-    if (q < 0.44) return 0.2;
-    if (q < 0.62) return 0.36;
-    if (q < 0.85) return 0.33;
-    if (q < 0.96) return 0.28;
-    return 0.02;
+  // ---------- Fjellet: fjellvei fra bygda (200 moh) til toppen (1600 moh) ----------
+  // Veien er tegnet som en rekke strekk: [lengde, type, verdi, stigning, halv veibredde, merke]
+  // type 'to' = sving til retning (grader), 'hp' = hårnålssving (+1/-1), 'st' = rett fram
+  const MBASE = 200, MTOTAL = 1400, MHP = 168, MSMIN = -260;
+  const MDEF = [
+    [160, 'to', 0, 0.0, 3.4, 'village'], [150, 'to', 25, 0.04, 3.2, ''], [300, 'st', 0, 0.1, 3.1, 'farm'], [170, 'to', 70, 0.16, 3.0, 'forest'],
+    [150, 'to', 45, 0.24, 3.0, ''], [60, 'st', 0, 0.03, 1.75, 'bridge'], [130, 'to', 80, 0.3, 3.0, ''], [110, 'to', 0, 0.3, 3.0, ''],
+    [62, 'hp', 1, 0.16, 3.2, 'hp'], [160, 'st', 0, 0.38, 2.9, ''], [62, 'hp', -1, 0.16, 3.2, 'hp'], [160, 'st', 0, 0.38, 2.9, ''],
+    [62, 'hp', 1, 0.16, 3.2, 'hp'], [160, 'st', 0, 0.38, 2.9, ''], [62, 'hp', -1, 0.16, 3.2, 'hp'], [110, 'to', -10, 0.32, 2.9, ''],
+    [70, 'st', 0, 0.2, 2.9, ''], [140, 'to', 40, 0.38, 2.8, ''], [120, 'to', -20, 0.3, 2.9, ''], [62, 'hp', 1, 0.16, 3.1, 'hp'],
+    [150, 'st', 0, 0.38, 2.8, ''], [62, 'hp', -1, 0.16, 3.1, 'hp'], [150, 'st', 0, 0.38, 2.8, ''], [62, 'hp', 1, 0.16, 3.1, 'hp'],
+    [140, 'to', 120, 0.34, 2.9, ''], [170, 'to', 80, 0.12, 2.9, 'gentle'], [220, 'to', 60, 0.4, 2.9, 'steep'], [130, 'st', 0, 0.14, 2.6, 'tunnel'],
+    [170, 'to', 25, 0.2, 2.15, 'ledge'], [100, 'to', 5, -0.06, 2.15, 'ledge'], [160, 'to', 0, 0.26, 2.15, 'ledge'], [62, 'hp', 1, 0.15, 3.1, 'hp'],
+    [150, 'st', 0, 0.4, 2.8, ''], [62, 'hp', -1, 0.15, 3.1, 'hp'], [150, 'st', 0, 0.4, 2.8, ''], [62, 'hp', 1, 0.15, 3.1, 'hp'],
+    [140, 'to', 150, 0.32, 2.8, ''], [150, 'to', 125, -0.08, 2.9, 'saddle'], [120, 'to', 150, 0.04, 2.9, ''], [160, 'st', 0, 0.4, 2.8, ''],
+    [62, 'hp', -1, 0.16, 3.1, 'hp'], [150, 'st', 0, 0.4, 2.8, ''], [62, 'hp', 1, 0.16, 3.1, 'hp'], [120, 'to', 100, 0.36, 2.9, ''],
+    [160, 'to', 90, 0.03, 3.4, 'summit']
+  ];
+  const MSEG = []; { let s = S0, hc = 0; for (const [L, k, v, g, rh, tag] of MDEF) { const turn = k === 'to' ? v * Math.PI / 180 - hc : k === 'hp' ? v * MHP * Math.PI / 180 : 0; MSEG.push({ s0: s, L, turn, h0: hc, g, rh, tag }); hc += turn; s += L; } }
+  const MLAST = MSEG[MSEG.length - 1], MROUTE_END = MLAST.s0 + MLAST.L;
+  const mTag = (tag, last) => { const a = MSEG.filter(g => g.tag === tag); return last ? a[a.length - 1] : a[0]; };
+  const MS_END = mTag('summit').s0 + 70, MS_MIN = MSMIN;
+  const MT0 = mTag('tunnel').s0, MT1 = MT0 + mTag('tunnel').L;
+  const MBc = mTag('bridge').s0 + mTag('bridge').L / 2, MB0 = MBc - 15, MB1 = MBc + 15;
+  const ML0 = mTag('ledge').s0, ML1 = mTag('ledge', true).s0 + mTag('ledge', true).L;
+  const MFOREST = mTag('forest').s0, MSUM = mTag('summit').s0;
+  const MA = 0.22, MC = 1 / (1 - MA);
+  const mF = t => t < MA ? MC * t * t / (2 * MA) : t > 1 - MA ? 1 - MC * (1 - t) * (1 - t) / (2 * MA) : MC * (MA / 2 + t - MA);
+  function mSegAt(s) { let lo = 0, hi = MSEG.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (MSEG[m].s0 <= s) lo = m; else hi = m - 1; } return MSEG[lo]; }
+  function headingMt(s) { if (s <= S0) return 0; const g = mSegAt(s), t = Math.min(1, (s - g.s0) / g.L); return g.h0 + g.turn * mF(t); }
+  // Høyde og veibredde langs veien (tabell per meter, jevnet ut)
+  const MN = Math.ceil(MROUTE_END - S0) + 2;
+  const MGT = new Float32Array(MN), MRT = new Float32Array(MN);
+  {
+    const gr = new Float32Array(MN), rw = new Float32Array(MN);
+    for (let i = 0; i < MN; i++) { const s = S0 + i, g = mSegAt(Math.min(s, MROUTE_END - 0.01)), act = g.tag === 'village' || g.tag === 'bridge' || g.tag === 'summit' ? 0 : 1; gr[i] = g.g + act * (0.035 * noise(s / 38 + 3) + 0.02 * noise(s / 12 + 7)); rw[i] = g.rh; }
+    const avg = (src, W) => { const o = new Float32Array(MN), P = new Float64Array(MN + 1); for (let i = 0; i < MN; i++) P[i + 1] = P[i] + src[i]; for (let i = 0; i < MN; i++) { const a = Math.max(0, i - W), b = Math.min(MN, i + W + 1); o[i] = (P[b] - P[a]) / (b - a); } return o; };
+    const gs = avg(gr, 13), rs = avg(rw, 9);
+    let h = 0; for (let i = 0; i < MN; i++) { MGT[i] = h; h += gs[i]; MRT[i] = rs[i]; }
+    const k = MTOTAL / MGT[Math.min(MN - 1, Math.round(MS_END - S0))]; for (let i = 0; i < MN; i++) MGT[i] *= k;
   }
-  const MGT = (() => {
-    const n = Math.ceil(MSIG_END) + 2, H = new Float32Array(n); let h = 0;
-    for (let i = 0; i < n; i++) { H[i] = h; const q = i / MSIG_END, base = mGrade(q), act = q > 0.12 && q < 0.95 ? 1 : 0.2; h += Math.max(0.006, base + act * (0.07 * noise(i / 85 + 5) + 0.035 * noise(i / 26 + 1))); }
-    const k = MTOTAL / H[Math.floor(MSIG_END)]; for (let i = 0; i < n; i++) H[i] *= k; return H;
-  })();
-  function mhSig(sg) {
-    if (sg < 0) return 0.01 * sg;
-    const x = Math.min(sg, MSIG_END), i = Math.floor(x), f = x - i, base = MGT[i] + (MGT[i + 1] - MGT[i]) * f, ramp = Math.min(1, sg / 60);
-    return base + ramp * (0.35 * noise(sg / 9 + 9) + 0.25 * noise(sg / 31 + 3));
-  }
-  // Veibredde (halv) og om yttersiden er sikret (slette, tunnel, toppen)
-  const MQ = s => s / MS_END;
-  function mtRH(s) {
-    const q = MQ(s); let rh = 3.3;
-    rh += (2.8 - rh) * smooth(0.08, 0.12, q); rh += (2.05 - rh) * smooth(0.435, 0.45, q); rh += (2.6 - rh) * smooth(0.62, 0.635, q); rh += (3.4 - rh) * smooth(0.962, 0.975, q);
-    return rh;
-  }
-  const MT0 = 0.405 * MS_END, MT1 = 0.43 * MS_END;
-  const mtProt = s => s < 0.09 * MS_END || (s > MT0 - 4 && s < MT1 + 4) || s > 0.97 * MS_END;
-  const mEdge = th => (th >= MTH_MIN && th <= MTH_END) ? mtRH(msig(th) - MOFF) + 0.6 : 5.6;
-  const MH_END = mhSig(MSIG_END);
-  const profMt = x => mhSig(msig(mth(x)));
-  function headingMt(s) { const th = mth(s); return th + MROT + Math.PI / 2 + Math.atan2(MK, Math.max(1, mR(th))); }
-  // Høyde på (eventuelt tenkt) vei ved vinkel th, og om veien finnes der
-  function mRoadH(th) {
-    if (th > MTH_END) return MH_END;
-    if (th >= MTH_MIN) return mhSig(msig(th));
-    return mhSig(msig(MTH_MIN)) - 2.5 * (1 - Math.exp((th - MTH_MIN) / 1.2));
-  }
+  const mTab = (T, s) => { const x = Math.max(0, Math.min(MN - 1.001, s - S0)), i = Math.floor(x), f = x - i; return T[i] + (T[i + 1] - T[i]) * f; };
+  const profMt = s => s <= S0 ? 0 : mTab(MGT, s);
+  const MH_END = profMt(MS_END);
+  const mtRH = s => s <= S0 ? MRT[0] : mTab(MRT, s);
+  // Sikret ytterkant: bygda, skogen, brua, tunnelen og toppen. Ellers kan man kjøre utfor.
+  const mtProt = s => s < 1750 || (s > MT0 - 8 && s < MT1 + 8) || s > MSUM - 12;
   function n2(x, z) {
     const ix = Math.floor(x), iz = Math.floor(z), fx = x - ix, fz = z - iz, ux = fx * fx * (3 - 2 * fx), uz = fz * fz * (3 - 2 * fz);
     const h = (a, b) => hash(a * 157.31 + b * 311.7);
     return (h(ix, iz) * (1 - ux) + h(ix + 1, iz) * ux) * (1 - uz) + (h(ix, iz + 1) * (1 - ux) + h(ix + 1, iz + 1) * ux) * uz;
   }
-  // Fjellets høyde i et hvilket som helst punkt (x, z)
-  function mountainH(x, z) {
-    const dx = x - MAX, dz = z - MAZ, r = Math.hypot(dx, dz);
-    let phi = Math.atan2(dz, dx) - MROT; phi = ((phi % TAU) + TAU) % TAU;
-    const thR = (MR0 - r) / MK, n = Math.floor((thR - phi) / TAU), ta = phi + TAU * n, tb = ta + TAU;
-    const Ra = mR(ta), Rb = mR(tb), ha = mRoadH(ta), realA = ta >= MTH_MIN && ta <= MTH_END, realB = tb >= MTH_MIN && tb <= MTH_END;
-    let hb = mRoadH(tb), eb = Rb + (realB ? mEdge(tb) : 0);
-    if (Rb <= 0) { hb = MH_END + 7; eb = 0; }
-    const ea = Ra - (realA ? mEdge(ta) : 0);
-    let h;
-    if (r >= ea) h = ha;
-    else if (r <= eb) h = hb;
-    else {
-      const t = (ea - r) / Math.max(0.01, ea - eb), ss = t * t * (3 - 2 * t);
-      let sh = ss * 0.5 + Math.pow(t, 0.75) * 0.5;
-      // Skogkledd fot nederst ved gresssletta
-      const wf = 1 - smooth(40, 260, ha);
-      if (wf > 0) { const tf = 0.3, f = t < tf ? 0.014 * Math.pow(t / tf, 1.6) : 0.014 + 0.986 * Math.pow((t - tf) / (1 - tf), 0.8); sh += (f - sh) * wf; }
-      // Loddrett stup rett under veikanten der veien ikke er sikret
-      if (realB) { const sb = msig(tb) - MOFF, qb = sb / MS_END, wl = mtProt(sb) ? 0 : (0.55 + 0.45 * smooth(0.43, 0.45, qb) * (1 - smooth(0.615, 0.635, qb))) * smooth(0.09, 0.13, qb); if (wl > 0) sh += (0.5 * ss + 0.5 * (1 - Math.pow(1 - t, 0.45)) - sh) * wl; }
-      const rock = (n2(x * 0.06, z * 0.06) * 0.6 + n2(x * 0.17 + 9, z * 0.17) * 0.3 + n2(x * 0.45, z * 0.45 + 4) * 0.1);
-      h = ha + (hb - ha) * sh + Math.sin(Math.PI * t) * rock * Math.min(55, Math.abs(hb - ha) * 0.05 + 2) * (1 - wf * (1 - smooth(0.3, 0.5, t)));
+  function ridged(x, z, oct) { let s = 0, a = 0.5, f = 1, w = 1, t = 0; for (let o = 0; o < oct; o++) { let n = 1 - Math.abs(n2(x * f + o * 17.3, z * f - o * 9.1)); n = n * n * w; w = Math.min(1, n * 1.8); s += n * a; t += a; a *= 0.5; f *= 2.07; } return s / t; }
+  // ---------- Terrenget rundt fjellveien (bygges én gang) ----------
+  const MTG = { built: false };
+  function mtBuild() {
+    if (MTG.built) return;
+    const t0 = Date.now(), o = { x: 0, z: 0 };
+    // Punkter langs veien hver 2. meter
+    const RS0 = MSMIN, RN = Math.floor((MROUTE_END + 90 - RS0) / 2) + 1;
+    const RX = new Float32Array(RN), RZ = new Float32Array(RN), RHh = new Float32Array(RN), RW = new Float32Array(RN), RD = new Float32Array(RN);
+    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+    for (let i = 0; i < RN; i++) { const s = RS0 + i * 2; center(s, o); RX[i] = o.x; RZ[i] = o.z; RHh[i] = profMt(Math.min(s, MROUTE_END)); RW[i] = mtRH(s); RD[i] = headingMt(s); x0 = Math.min(x0, o.x); x1 = Math.max(x1, o.x); z0 = Math.min(z0, o.z); z1 = Math.max(z1, o.z); }
+    const iS = s => Math.max(0, Math.min(RN - 1, Math.round((s - RS0) / 2)));
+    const iEnd = iS(MS_END), PSX = RX[iEnd], PSZ = RZ[iEnd];
+    // Rutenett, 8 m
+    const GC = 8, MG = 1000, GX0 = Math.floor((x0 - MG) / GC) * GC, GZ0 = Math.floor((z0 - MG) / GC) * GC;
+    const NX = Math.ceil((x1 + MG - GX0) / GC) + 1, NZ = Math.ceil((z1 + MG - GZ0) / GC) + 1;
+    // 1) Grov form på massivet: veihøyder smurt utover + noen ekstra topper rundt
+    const KP = []; for (let i = 0; i < RN; i += 5) KP.push([RX[i], RZ[i], RHh[i], 130 + 0.24 * RHh[i]]);
+    const dirX = PSX - RX[iS(MFOREST)], dirZ = PSZ - RZ[iS(MFOREST)], dl = Math.hypot(dirX, dirZ), fx = dirX / dl, fz = dirZ / dl, px = -fz, pz = fx;
+    for (const [a, b, h, sg] of [[0.25, 0.45, 0.74, 380], [0.3, -0.42, 0.7, 360], [0.05, 0.7, 0.66, 420], [-0.35, 0.55, 0.55, 360], [0.55, 0.1, 0.62, 400], [-0.45, -0.5, 0.38, 300], [0.15, -0.85, 0.45, 340], [-0.7, 0.9, 0.42, 380]]) {
+      const kx = PSX + (fx * a + px * b) * 900, kz = PSZ + (fz * a + pz * b) * 900; let dm = 1e9; for (let i = 0; i < RN; i += 10) dm = Math.min(dm, Math.hypot(RX[i] - kx, RZ[i] - kz));
+      if (dm > 170) KP.push([kx, kz, MTOTAL * h, sg]);
     }
-    if (r < 40) h += 7 * (1 - smooth(0, 40, r)) * smooth(MR0 - MK * MTH_END + 8, 0, r) * 0;
-    if (r > MR0 + 40) { const w = smooth(MR0 + 40, MR0 + 260, r); h += w * (n2(x * 0.006, z * 0.006) * 5 + n2(x * 0.021, z * 0.021) * 1.8 + 2.5 - 17 * smooth(0.25, 0.55, n2(x * 0.0021 + 5.3, z * 0.0021 - 2.1))) + smooth(MR0 + 700, MR0 + 1150, r) * (55 + n2(x * 0.003, z * 0.003) * 45); }
+    const CG = 32, CNX = Math.ceil((NX - 1) * GC / CG) + 2, CNZ = Math.ceil((NZ - 1) * GC / CG) + 2, CM = new Float32Array(CNX * CNZ);
+    for (let j = 0; j < CNZ; j++) for (let i = 0; i < CNX; i++) {
+      const x = GX0 + i * CG, z = GZ0 + j * CG; let num = 0, den = 0.003, num2 = 0, den2 = 0.002;
+      for (const [kx, kz, kh, sg] of KP) { const q = (x - kx) ** 2 + (z - kz) ** 2, d2 = q / (sg * sg), e2 = d2 / 6.25; if (d2 < 14) { const w = Math.exp(-d2); num += w * kh; den += w; } if (e2 < 14) { const w = Math.exp(-e2); num2 += w * kh; den2 += w; } }
+      CM[j * CNX + i] = Math.max(num / den, 0.62 * num2 / den2);
+    }
+    const cmAt = (x, z) => { const gx = Math.max(0, Math.min(CNX - 1.001, (x - GX0) / CG)), gz = Math.max(0, Math.min(CNZ - 1.001, (z - GZ0) / CG)), i = Math.floor(gx), j = Math.floor(gz), u = gx - i, v = gz - j, k = j * CNX + i; return (CM[k] * (1 - u) + CM[k + 1] * u) * (1 - v) + (CM[k + CNX] * (1 - u) + CM[k + CNX + 1] * u) * v; };
+    // Rygger og søkk i stor skala, mer jo høyere oppe
+    const mbAt = (x, z) => { const m = cmAt(x, z), wx = x + 150 * n2(x / 390 + 7.3, z / 390), wz = z + 150 * n2(x / 390, z / 390 + 3.9), r = ridged(wx / 540 + 3.1, wz / 540 - 1.7, 5), a = 0.44 * m * smooth(40, 600, m) * (1 - 0.45 * smooth(900, 1400, m)); return m + (r - 0.38) * a + n2(x / 170, z / 170) * 0.04 * m; };
+    // 2) Avvik som tvinger terrenget til å møte veien, stup ved hylla og en rygg over tunnelen (relaksasjon på tre nivåer)
+    const rast = (cs, nx, nz) => {
+      const fix = new Uint8Array(nx * nz), val = new Float32Array(nx * nz);
+      const put = (x, z, rad, tgt, pred) => { const ia = Math.max(0, Math.floor((x - rad - GX0) / cs)), ib = Math.min(nx - 1, Math.ceil((x + rad - GX0) / cs)), ja = Math.max(0, Math.floor((z - rad - GZ0) / cs)), jb = Math.min(nz - 1, Math.ceil((z + rad - GZ0) / cs)); for (let j = ja; j <= jb; j++) for (let i = ia; i <= ib; i++) { const cx = GX0 + i * cs, cz = GZ0 + j * cs, d = Math.hypot(cx - x, cz - z); if (d <= rad && (!pred || pred(cx, cz, d))) { const k = j * nx + i; fix[k] = 1; val[k] = tgt(cx, cz) - mbAt(cx, cz); } } };
+      // Fjellrygg over tunnelen
+      for (let i = iS(MT0 + 4); i <= iS(MT1 - 4); i++) put(RX[i], RZ[i], 26 + cs * 0.5, () => RHh[i] + 26);
+      // Stup og bergvegg langs hylla: lavt på den ene siden, høyt på den andre
+      for (let i = iS(ML0); i <= iS(ML1); i += 2) {
+        const h = RD[i], nx_ = -Math.sin(h), nz_ = Math.cos(h), up = mbAt(RX[i] + nx_ * 40, RZ[i] + nz_ * 40) > mbAt(RX[i] - nx_ * 40, RZ[i] - nz_ * 40) ? 1 : -1, w = RW[i];
+        put(RX[i] - up * nx_ * (w + 11), RZ[i] - up * nz_ * (w + 11), 3 + cs * 0.5, () => RHh[i] - 42);
+        put(RX[i] + up * nx_ * (w + 9), RZ[i] + up * nz_ * (w + 9), 3 + cs * 0.5, () => RHh[i] + 24);
+      }
+      // Selve veien (unntatt tunnelen)
+      // Toppplatået
+      { const k0 = iS(MS_END); put(RX[k0], RZ[k0], 48, () => MH_END - 0.5); }
+      // Selve veien (unntatt tunnelen): nærmeste veipunkt bestemmer høyden
+      const dmin = new Float32Array(nx * nz).fill(1e9);
+      for (let i = 0; i < RN; i++) { const s = RS0 + i * 2; if (s > MT0 + 4 && s < MT1 - 4) continue; put(RX[i], RZ[i], RW[i] + 3 + cs * 0.35, () => RHh[i], (cx, cz, d) => { const k = Math.round((cz - GZ0) / cs) * nx + Math.round((cx - GX0) / cs); if (d < dmin[k]) { dmin[k] = d; return true; } return false; }); }
+      for (let i = 0; i < nx; i++) { fix[i] = fix[(nz - 1) * nx + i] = 1; val[i] = val[(nz - 1) * nx + i] = 0; }
+      for (let j = 0; j < nz; j++) { fix[j * nx] = fix[j * nx + nx - 1] = 1; val[j * nx] = val[j * nx + nx - 1] = 0; }
+      return { fix, val };
+    };
+    const relax = (cs, nx, nz, init, iters) => {
+      const { fix, val } = rast(cs, nx, nz), O = init || new Float32Array(nx * nz);
+      for (let k = 0; k < nx * nz; k++) if (fix[k]) O[k] = val[k];
+      const w = 1.86;
+      for (let it = 0; it < iters; it++) for (let j = 1; j < nz - 1; j++) for (let i = 1; i < nx - 1; i++) { const k = j * nx + i; if (fix[k]) continue; O[k] += w * ((O[k - 1] + O[k + 1] + O[k - nx] + O[k + nx]) * 0.25 - O[k]); }
+      return O;
+    };
+    const up2 = (O, nx, nz, nx2, nz2, f) => { const o = new Float32Array(nx2 * nz2); for (let j = 0; j < nz2; j++) for (let i = 0; i < nx2; i++) { const gx = Math.min(nx - 1.001, i / f), gz = Math.min(nz - 1.001, j / f), a = Math.floor(gx), b = Math.floor(gz), u = gx - a, v = gz - b, k = b * nx + a; o[j * nx2 + i] = (O[k] * (1 - u) + O[k + 1] * u) * (1 - v) + (O[k + nx] * (1 - u) + O[k + nx + 1] * u) * v; } return o; };
+    const n32x = Math.ceil((NX - 1) / 4) + 1, n32z = Math.ceil((NZ - 1) / 4) + 1, n16x = Math.ceil((NX - 1) / 2) + 1, n16z = Math.ceil((NZ - 1) / 2) + 1;
+    let O = relax(32, n32x, n32z, null, 700);
+    O = relax(16, n16x, n16z, up2(O, n32x, n32z, n16x, n16z, 2), 220);
+    O = relax(8, NX, NZ, up2(O, n16x, n16z, NX, NZ, 2), 110);
+    const TB = new Float32Array(NX * NZ);
+    for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const k = j * NX + i; TB[k] = mbAt(GX0 + i * GC, GZ0 + j * GC) + O[k]; }
+    // 3) Avstand til nærmeste vei (og hvilket punkt) i hver rute
+    const GD = new Float32Array(NX * NZ).fill(999), GI = new Int32Array(NX * NZ).fill(-1);
+    for (let p = 0; p < RN; p++) { const R = 64, ia = Math.max(0, Math.floor((RX[p] - R - GX0) / GC)), ib = Math.min(NX - 1, Math.ceil((RX[p] + R - GX0) / GC)), ja = Math.max(0, Math.floor((RZ[p] - R - GZ0) / GC)), jb = Math.min(NZ - 1, Math.ceil((RZ[p] + R - GZ0) / GC)); for (let j = ja; j <= jb; j++) for (let i = ia; i <= ib; i++) { const d = Math.hypot(GX0 + i * GC - RX[p], GZ0 + j * GC - RZ[p]), k = j * NX + i; if (d < GD[k]) { GD[k] = d; GI[k] = p; } } }
+    // 4) Bekken under steinbrua: renner alltid nedover, graver ut et gjel
+    const ib = iS(MBc), bh = RD[ib], bnx = -Math.sin(bh), bnz = Math.cos(bh);
+    const upS = (() => { let a = 0, b = 0; for (let d = 30; d <= 120; d += 30) { a += cmAt(RX[ib] + bnx * d, RZ[ib] + bnz * d); b += cmAt(RX[ib] - bnx * d, RZ[ib] - bnz * d); } return a > b ? 1 : -1; })();
+    const tAt = (x, z) => { const gx = Math.max(0, Math.min(NX - 1.001, (x - GX0) / GC)), gz = Math.max(0, Math.min(NZ - 1.001, (z - GZ0) / GC)), i = Math.floor(gx), j = Math.floor(gz), u = gx - i, v = gz - j, k = j * NX + i; return (TB[k] * (1 - u) + TB[k + 1] * u) * (1 - v) + (TB[k + NX] * (1 - u) + TB[k + NX + 1] * u) * v; };
+    const gdAt = (x, z) => { const i = Math.round((x - GX0) / GC), j = Math.round((z - GZ0) / GC); return i < 0 || j < 0 || i >= NX || j >= NZ ? 999 : GD[j * NX + i]; };
+    const SP = [], LAKE = [];
+    { const st = 6, roadOK = (x, z) => { const gi = Math.round((x - GX0) / GC), gj = Math.round((z - GZ0) / GC); if (gi < 1 || gj < 1 || gi >= NX - 1 || gj >= NZ - 1) return false; const p = GI[gj * NX + gi], sp = p >= 0 ? RS0 + p * 2 : 1e9; return !(GD[gj * NX + gi] < 30 && Math.abs(sp - MBc) > 120); };
+      const grad = (x, z) => { const e = 22; return [tAt(x + e, z) - tAt(x - e, z), tAt(x, z + e) - tAt(x, z - e)]; };
+      // Følger terrenget: oppover til kilden, nedover til et søkk
+      const trace = (dir0, sgn, maxL) => { const out = []; let x = RX[ib], z = RZ[ib], dx = dir0[0], dz = dir0[1]; for (let t = st; t <= maxL; t += st) { const [gx, gz] = grad(x, z), gl = Math.hypot(gx, gz) || 1, k = t < 50 ? 0.05 : 0.35, rg = t > 50 ? 0.9 * smooth(70, 25, gdAt(x, z)) : 0, ex = gdAt(x + 10, z) - gdAt(x - 10, z), ez = gdAt(x, z + 10) - gdAt(x, z - 10), el = Math.hypot(ex, ez) || 1; dx = dx * (1 - k) + sgn * gx / gl * k + rg * ex / el; dz = dz * (1 - k) + sgn * gz / gl * k + rg * ez / el; const dl = Math.hypot(dx, dz); dx /= dl; dz /= dl; const w = 0.5 * noise(t / 37 + (sgn > 0 ? 3 : 9)); const cx = dx * Math.cos(w) - dz * Math.sin(w), cz = dx * Math.sin(w) + dz * Math.cos(w); x += cx * st; z += cz * st; if (!roadOK(x, z)) break; out.push([x, z, t]); if (sgn < 0 && t > 120 && gl < 0.35) break; } return out; };
+      const upP = trace([upS * bnx, upS * bnz], 1, 640), dnP = trace([-upS * bnx, -upS * bnz], -1, 1300);
+      const pts = [...upP.reverse().map(([x, z, t]) => [x, z, -t]), [RX[ib], RZ[ib], 0], ...dnP];
+      let bed = 1e9;
+      for (const [x, z, t] of pts) { const near = Math.abs(t) < 40, tg = near ? RHh[ib] - 8.5 : tAt(x, z) - 2.2 - 3 * smooth(80, 0, Math.abs(t)); bed = Math.min(bed - 0.04, tg); SP.push({ x, z, y: bed, t }); }
+      // Tjern der bekken ender
+      const E = SP[SP.length - 1], LR = Math.min(70, Math.max(18, (gdAt(E.x, E.z) - 20) * 0.8)), lev = E.y + 0.2;
+      LAKE.push({ x: E.x, z: E.z, r: LR, y: lev });
+      { const R = LR * 3, ia = Math.max(0, Math.floor((E.x - R - GX0) / GC)), ib2 = Math.min(NX - 1, Math.ceil((E.x + R - GX0) / GC)), ja = Math.max(0, Math.floor((E.z - R - GZ0) / GC)), jb = Math.min(NZ - 1, Math.ceil((E.z + R - GZ0) / GC));
+        for (let j = ja; j <= jb; j++) for (let i = ia; i <= ib2; i++) { const cx = GX0 + i * GC, cz = GZ0 + j * GC, d = Math.hypot(cx - E.x, cz - E.z) * (1 + 0.18 * noise(Math.atan2(cz - E.z, cx - E.x) * 2.2 + 5)), k = j * NX + i, y = d < LR ? lev - 0.6 - 3.2 * (1 - (d / LR) ** 2) : lev - 0.6 + 0.12 * (d - LR) + 0.012 * (d - LR) ** 2; if (y < TB[k] && GD[k] > 14) TB[k] = y; } }
+      // Gjelet: V-form rundt bekken
+      for (let q = 0; q < SP.length - 1; q++) { const A = SP[q], B = SP[q + 1], R = 46, ia = Math.max(0, Math.floor((Math.min(A.x, B.x) - R - GX0) / GC)), ib2 = Math.min(NX - 1, Math.ceil((Math.max(A.x, B.x) + R - GX0) / GC)), ja = Math.max(0, Math.floor((Math.min(A.z, B.z) - R - GZ0) / GC)), jb = Math.min(NZ - 1, Math.ceil((Math.max(A.z, B.z) + R - GZ0) / GC));
+        const ex = B.x - A.x, ez = B.z - A.z, L2 = ex * ex + ez * ez, deep = smooth(60, 0, Math.abs(A.t));
+        for (let j = ja; j <= jb; j++) for (let i = ia; i <= ib2; i++) { const cx = GX0 + i * GC, cz = GZ0 + j * GC, tt = Math.max(0, Math.min(1, ((cx - A.x) * ex + (cz - A.z) * ez) / L2)), d = Math.hypot(cx - A.x - ex * tt, cz - A.z - ez * tt), y = A.y + (B.y - A.y) * tt + 0.6 + (0.95 + 0.4 * deep) * Math.max(0, d - 2.2) + 0.012 * d * d, k = j * NX + i; if (y < TB[k]) TB[k] = y; } }
+    }
+    // Toppen skal være høyest: alt annet holdes litt under
+    { const k0 = iS(MS_END); for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const k = j * NX + i, dd = Math.hypot(GX0 + i * GC - RX[k0], GZ0 + j * GC - RZ[k0]), cap = MH_END - 12 - 0.05 * Math.max(0, dd - 60); if (dd > 50 && GD[k] > 14 && TB[k] > cap) TB[k] = cap + (TB[k] - cap) * 0.35; } }
+    // 5) Grov fjelldetalj (rygger, renner, bergbånd) bakt inn i rutenettet; finere detalj legges på senere
+    const TD = new Float32Array(NX * NZ), AMP = new Float32Array(NX * NZ);
+    for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
+      const k = j * NX + i, x = GX0 + i * GC, z = GZ0 + j * GC, b = TB[k], d = GD[k];
+      const sl = Math.hypot(TB[k + (i < NX - 1 ? 1 : 0)] - TB[k - (i > 0 ? 1 : 0)], TB[k + (j < NZ - 1 ? NX : 0)] - TB[k - (j > 0 ? NX : 0)]) / (2 * GC);
+      const a = smooth(4, 14, d), rug = 0.35 + 1.25 * smooth(0.3, 1.3, sl), amp = a * rug * (3.5 + 0.006 * Math.max(0, b));
+      const wx = x + 30 * n2(x / 90 + 2, z / 90), wz = z + 30 * n2(x / 90, z / 90 - 5), r1 = (ridged(wx / 70 + 1.3, wz / 70 - 7.7, 3) - 0.45) * 0.55, st = sl > 0.5 ? Math.sin((b + n2(x / 40, z / 40) * 18) / 7.5) * 1.6 * smooth(0.5, 1.3, sl) * a : 0;
+      TD[k] = b + amp * r1 * 2.4 + st; AMP[k] = amp;
+    }
+    Object.assign(MTG, { built: true, RX, RZ, RHh, RW, RD, RN, RS0, GC, GX0, GZ0, NX, NZ, TB, TD, AMP, GD, GI, SP, LAKE, cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, size: Math.max(NX, NZ) * GC, ms: Date.now() - t0 });
+    // 5) Hvilken side av veien som er oppoverbakke (for vegger og stup)
+    const UPS = new Int8Array(RN); for (let i = 0; i < RN; i++) { const h = RD[i], nx_ = -Math.sin(h), nz_ = Math.cos(h), w = RW[i] + 7; UPS[i] = tAt(RX[i] + nx_ * w, RZ[i] + nz_ * w) >= tAt(RX[i] - nx_ * w, RZ[i] - nz_ * w) ? 1 : -1; }
+    MTG.UPS = UPS;
+  }
+  const mtBil = (A, x, z) => { const G = MTG, gx = Math.max(0, Math.min(G.NX - 1.001, (x - G.GX0) / G.GC)), gz = Math.max(0, Math.min(G.NZ - 1.001, (z - G.GZ0) / G.GC)), i = Math.floor(gx), j = Math.floor(gz), u = gx - i, v = gz - j, k = j * G.NX + i; return (A[k] * (1 - u) + A[k + 1] * u) * (1 - v) + (A[k + G.NX] * (1 - u) + A[k + G.NX + 1] * u) * v; };
+  // Terrenghøyde i et hvilket som helst punkt: grunnform + ujevn fjelldetalj (mindre nær veien)
+  function mtT(x, z) {
+    const G = MTG; if (!G.built) return 0;
+    const b = mtBil(G.TD, x, z), amp = mtBil(G.AMP, x, z);
+    if (amp < 0.01) return b;
+    let h = b + amp * (n2(x / 17 + 4.1, z / 17) * 0.42 + n2(x / 6.3, z / 6.3 + 2.2) * 0.2 + (ridged(x / 9 + 3.3, z / 9 - 1.1, 2) - 0.45) * 0.6);
+    // Bergbånd: bratte vegger brytes opp i hyller og skrenter med ujevne kanter
+    const e = 5, sl = Math.hypot(mtBil(G.TD, x + e, z) - mtBil(G.TD, x - e, z), mtBil(G.TD, x, z + e) - mtBil(G.TD, x, z - e)) / (2 * e);
+    if (sl > 0.55) {
+      const st = 6.5 + 3 * n2(x / 55 + 7, z / 55), f = (h + n2(x / 14, z / 14 + 5) * 2.2) / st, i = Math.floor(f), t = f - i, tt = smooth(0.25, 0.75, t);
+      const w = smooth(0.55, 1.2, sl) * Math.min(1, amp / 4) * 0.75;
+      h += ((i + tt) * st - n2(x / 14, z / 14 + 5) * 2.2 - h) * w;
+    }
     return h;
   }
+  // Nærmeste punkt på veien: avstand, s og u
+  const _mq = { d: 999, s: 0, u: 0, i: -1 };
+  function mtNear(x, z) {
+    const G = MTG; _mq.d = 999; _mq.i = -1; if (!G.built) return _mq;
+    const i0 = Math.floor((x - G.GX0) / G.GC), j0 = Math.floor((z - G.GZ0) / G.GC);
+    for (let dj = 0; dj <= 1; dj++) for (let di = 0; di <= 1; di++) {
+      const ii = Math.min(G.NX - 1, Math.max(0, i0 + di)), jj = Math.min(G.NZ - 1, Math.max(0, j0 + dj)), p0 = G.GI[jj * G.NX + ii];
+      if (p0 < 0) continue;
+      for (let p = Math.max(0, p0 - 7); p <= Math.min(G.RN - 1, p0 + 7); p++) { const d = Math.hypot(x - G.RX[p], z - G.RZ[p]); if (d < _mq.d) { _mq.d = d; _mq.i = p; } }
+    }
+    if (_mq.i >= 0) { const p = _mq.i, h = G.RD[p], c = Math.cos(h), sn = Math.sin(h), dx = x - G.RX[p], dz = z - G.RZ[p]; _mq.s = G.RS0 + p * 2 + dx * c + dz * sn; _mq.u = -dx * sn + dz * c; _mq.d = Math.abs(_mq.u) + Math.max(0, Math.abs(dx * c + dz * sn) - 1.2); }
+    return _mq;
+  }
+  const mtInBridge = s => s > MB0 - 3 && s < MB1 + 3, mtInTunnel = s => s > MT0 - 1 && s < MT1 + 1;
+  // Synlig terreng: senket litt under veibanen og skråningen ved siden av, så veien alltid ligger oppå
+  function mtTVis(x, z) {
+    const t = mtT(x, z); if (!MTG.built) return t;
+    const q = mtNear(x, z); if (q.i < 0 || q.d > 7.5 || mtInBridge(q.s) || mtInTunnel(q.s) || q.s > MROUTE_END + 60 || q.s < MSMIN + 4) return t;
+    const rh = mtRH(q.s), a = Math.abs(q.u); if (a > rh + 3.3) return t;
+    const e = profMt(q.s), bank = a <= rh ? e : e + (t - e) * smooth(rh, rh + 3, a);
+    return bank - 0.5 * (1 - smooth(rh + 2.5, rh + 3.3, a));
+  }
+  function mtUp(s) { if (!MTG.built) return 1; const i = Math.max(0, Math.min(MTG.RN - 1, Math.round((s - MTG.RS0) / 2))); return MTG.UPS[i]; }
   const prof = x => TRACK === 'fjord' ? profF(x) : TRACK === 'mountain' ? profMt(x) : profM(x);
   const heading = s => TRACK === 'fjord' ? headingF(s) : TRACK === 'mountain' ? headingMt(s) : headingM(s);
   function kappa(s) { return heading(s + 0.5) - heading(s - 0.5); }
   let CX = [S0], CZ = [0];
   function ensure(s) { const need = Math.ceil((s - S0) / DS) + 2; while (CX.length < need) { const i = CX.length - 1, h = heading(S0 + (i + 0.5) * DS); CX.push(CX[i] + Math.cos(h) * DS); CZ.push(CZ[i] + Math.sin(h) * DS); } }
   function center(s, o) {
-    if (TRACK === 'mountain') { const th = mth(s), R = mR(th); o.x = MAX + R * Math.cos(th + MROT); o.z = MAZ + R * Math.sin(th + MROT); return o; }
     if (s <= S0) { o.x = s; o.z = 0; return o; }
     ensure(s + 1); const f = (s - S0) / DS, i = Math.floor(f), t = f - i;
     o.x = CX[i] + (CX[i + 1] - CX[i]) * t; o.z = CZ[i] + (CZ[i + 1] - CZ[i]) * t; return o;
@@ -499,12 +618,13 @@ window.Core = (function () {
       else if (r1 < 0.94) f = { k, type: 'log', s0, u: (r3 < 0 ? -1 : 1) * (1.9 + Math.abs(r3) * 1.2), W: 2.4 + (r2 + 1) * 0.5, H: 0.2, branch: true };
     }
     if (TRACK === 'mountain' && k >= 2) {
-      const r1 = (hash(k * 1.73 + 0.3) + 1) / 2, r2 = hash(k * 2.91 + 1.7), r3 = hash(k * 5.3 + 2.9), s0 = k * SEG + 18 + r2 * 10, high = s0 > MS_END * 0.62;
-      if (s0 > MS_END - 50 || (s0 > MT0 - 20 && s0 < MT1 + 10)) f = null;
-      else if (high && r1 < 0.25) f = { k, type: 'snow', s0, L: 9 + (r2 + 1) * 5, u: r3 * 2.2, W: 4.5 + (r3 + 1) * 1.4 };
-      else if (r1 < 0.3) f = null;
-      else if (r1 < 0.4 && s0 > MS_END * 0.09) f = { k, type: 'stone', s0, u: r3 * Math.max(0.3, mtRH(s0) - 1.0), W: 1.0 + (r2 + 1) * 0.4, H: 0.26 };
-      else if (r1 < 0.62) f = { k, type: 'whoops', s0, L: 14, u: 0, W: 6.5, H: 0.26, n: 4 };
+      const r1 = (hash(k * 1.73 + 0.3) + 1) / 2, r2 = hash(k * 2.91 + 1.7), r3 = hash(k * 5.3 + 2.9), s0 = k * SEG + 18 + r2 * 10, high = profMt(s0) > 950;
+      let curvy = false; for (let d = -12; d <= 30; d += 6) if (Math.abs(headingMt(s0 + d + 0.5) - headingMt(s0 + d - 0.5)) > 0.02) curvy = true;
+      if (s0 > MS_END - 50 || s0 < MFOREST || curvy || (s0 > MT0 - 20 && s0 < MT1 + 10) || (s0 > MB0 - 25 && s0 < MB1 + 10)) f = null;
+      else if (high && r1 < 0.25) f = { k, type: 'snow', s0, L: 9 + (r2 + 1) * 5, u: r3 * 2.0, W: 4.5 + (r3 + 1) * 1.4 };
+      else if (r1 < 0.32) f = null;
+      else if (r1 < 0.42) f = { k, type: 'stone', s0, u: r3 * Math.max(0.3, mtRH(s0) - 1.0), W: 1.0 + (r2 + 1) * 0.4, H: 0.26 };
+      else if (r1 < 0.62) f = { k, type: 'whoops', s0, L: 14, u: 0, W: 6.5, H: 0.24, n: 4 };
       else if (r1 < 0.74 && !high) f = { k, type: 'puddle', s0, L: 4.5 + (r2 + 1) * 1.4, u: r3 * Math.max(0.2, mtRH(s0) - 1.4), W: 2.4 + (r2 + 1) * 0.5 };
     }
     FC.set(k, f); return f;
@@ -544,8 +664,8 @@ window.Core = (function () {
     return 0;
   }
   function featSum(s, u, solid) { let h = 0; for (const f of featsNear(s)) { if (!solid && (f.type === 'ramp' || f.type === 'log' || f.type === 'stone')) continue; h += featH(f, s, u); } return h; }
-  function groundAt(s, u) { if (TRACK === 'mountain' && Math.abs(u) > mtRH(s) + 0.6) return sideH(s, u, 0); return prof(s) + (TRACK !== 'fjord' ? featSum(s, u, true) : 0); }
-  function groundVis(s, u) { if (TRACK === 'mountain' && Math.abs(u) > mtRH(s) + 0.6) return sideH(s, u, 0); return prof(s) + (TRACK !== 'fjord' ? featSum(s, u, false) : 0); }
+  function groundAt(s, u) { if (TRACK === 'mountain' && Math.abs(u) > mtRH(s)) return sideH(s, u, 0); return prof(s) + (TRACK !== 'fjord' ? featSum(s, u, true) : 0); }
+  function groundVis(s, u) { if (TRACK === 'mountain' && Math.abs(u) > mtRH(s)) return sideH(s, u, 0); return prof(s) + (TRACK !== 'fjord' ? featSum(s, u, false) : 0); }
   function dip(s) { if (TRACK !== 'meadow') return 0; let h = 0; for (const f of featsNear(s)) if (f.type === 'creek') h += featH(f, s, 0); return h; }
   function snowW(f, s, u) { const d = s - f.s0; if (d < -2 || d > f.L + 2) return 0; const n = noise(s * 0.5 + u * 0.8) * 0.5; return (1 - smooth(f.W / 2 - 1 + n, f.W / 2 + 0.5 + n, Math.abs(u - f.u))) * (1 - smooth(f.L / 2 - 1.5, f.L / 2 + 1.5, Math.abs(d - f.L / 2))); }
   function surfAt(s, u) {
@@ -577,21 +697,27 @@ window.Core = (function () {
   const _mc = { x: 0, z: 0 };
   function sideH(s, u, bg) {
     const a = Math.abs(u), p = prof(s);
-    if (a <= (TRACK === 'mountain' ? mtRH(s) + 0.6 : 5.6)) return p + dip(s);
-    if (TRACK === 'mountain') { center(s, _mc); const h = heading(s); return mountainH(_mc.x - Math.sin(h) * u, _mc.z + Math.cos(h) * u); }
+    if (a <= (TRACK === 'mountain' ? mtRH(s) : 5.6)) return p + dip(s);
+    if (TRACK === 'mountain') {
+      center(s, _mc); const h = heading(s), t = mtT(_mc.x - Math.sin(h) * u, _mc.z + Math.cos(h) * u), rh = mtRH(s);
+      if (mtInBridge(s) || mtInTunnel(s)) return a <= rh + 0.6 ? p : t;
+      return p + (t - p) * smooth(rh, rh + 3, a);
+    }
     if (TRACK === 'fjord') {
       if (u < 0) { const e = a - 5.6; return p + 0.25 + Math.pow(e, 1.2) * 0.95 + noise(s / 14 + u * 0.2) * 1.5 * smooth(0, 6, e); }
       const w = smooth(5.8, 30, a);
       return p * (1 - w) + (SEA - 3.5) * w + noise(s / 18 + u * 0.15 + 7) * 3 * w * (1 - w);
     }
     const w = smooth(5.6, 26, a);
-    return p * (1 - w) + (bg + 0.5 + (a - 5.6) * 0.33 + noise(s / 22 + u * 0.11 + (u > 0 ? 40 : 0)) * 2.4) * w + dip(s) * (1 + 0.5 * w);
+    // Ujevnt terreng: små hauger, søkk og skrenter i stedet for jevne skråplan
+    const sd = u > 0 ? 40 : 0, e = a - 5.6, rise = e * (0.24 + 0.16 * n2(s * 0.008 + sd, 3.1)), bump = n2(s * 0.045 + sd, u * 0.07) * 2.6 + n2(s * 0.13, u * 0.16 + sd) * 0.9 * smooth(0, 6, e) + n2(s * 0.35 + sd, u * 0.4) * 0.25 * smooth(2, 8, e);
+    return p * (1 - w) + (bg + 0.5 + rise + bump * (0.6 + 0.4 * smooth(6, 20, e))) * w + dip(s) * (1 + 0.5 * w);
   }
   function contact(px, py, u) {
     const h = groundAt(px, u), s = (groundAt(px + 0.05, u) - groundAt(px - 0.05, u)) / 0.1, k = 1 / Math.sqrt(1 + s * s);
     return { d: (py - h) * k, nx: -s * k, ny: k, tx: k, ty: s * k };
   }
-  function setTrack(t) { TRACK = t === 'fjord' || t === 'mountain' ? t : 'meadow'; CX = [S0]; CZ = [0]; FC.clear(); }
+  function setTrack(t) { TRACK = t === 'fjord' || t === 'mountain' ? t : 'meadow'; CX = [S0]; CZ = [0]; FC.clear(); if (TRACK === 'mountain') mtBuild(); }
   // ---------- Kjøretøy ----------
   const SPECS = {
     car: {
@@ -717,7 +843,7 @@ window.Core = (function () {
     if (v.psi > 1) v.psi = 1; else if (v.psi < -1) v.psi = -1;
     v.u += v.vx * Math.tan(v.psi) * dt;
     let umP = HALF - S.halfW, umN = umP;
-    if (TRACK === 'mountain') { const rh = mtRH(v.x); umP = rh - S.halfW * 0.85; umN = mtProt(v.x) ? umP : 99; }
+    if (TRACK === 'mountain') { const m = mtRH(v.x) - S.halfW * 0.85, op = mtProt(v.x) ? m : 99; if (mtUp(v.x) > 0) { umP = m; umN = op; } else { umN = m; umP = op; } }
     if (v.u > umP || v.u < -umN) {
       const sg = v.u > 0 ? 1 : -1; v.u = sg > 0 ? umP : -umN;
       const into = v.vx * Math.sin(v.psi) * sg;
@@ -727,7 +853,7 @@ window.Core = (function () {
     const hx = v.x + S.head[0] * ca - S.head[1] * sa, hy = v.y + S.head[0] * sa + S.head[1] * ca;
     if (contact(hx, hy, U).d < S.headR) v.headHit = true;
   }
-  return { G, STARTX, HALF, SEA, SEG, ENV, hash, noise, smooth, prof, ground: prof, heading, kappa, center, featAt, featsNear, featStart, featEnd, featH, groundAt, groundVis, dip, surfAt, mudW, bgH, sideH, contact, setTrack, get track() { return TRACK; }, mountainH, n2, snowAt, MT: { RH: mtRH, PROT: mtProt, T0: MT0, T1: MT1, R0: MR0, K: MK, AX: MAX, AZ: MAZ, ROT: MROT, TH_END: MTH_END, TH_MIN: MTH_MIN, S_END: MS_END, S_MIN: MS_MIN, H_END: MH_END, BASE: MBASE, th: mth, R: mR, roadH: mRoadH }, MOH0: () => TRACK === 'fjord' ? -SEA : TRACK === 'mountain' ? MBASE : 180, SPECS, params, newVehicle, step, roadHalf: s => TRACK === 'mountain' ? mtRH(s) : 5.0 };
+  return { G, STARTX, HALF, SEA, SEG, ENV, hash, noise, smooth, prof, ground: prof, heading, kappa, center, featAt, featsNear, featStart, featEnd, featH, groundAt, groundVis, dip, surfAt, mudW, bgH, sideH, contact, setTrack, get track() { return TRACK; }, n2, ridged, snowAt, MT: { RH: mtRH, PROT: mtProt, T0: MT0, T1: MT1, B0: MB0, B1: MB1, Bc: MBc, L0: ML0, L1: ML1, SUM: MSUM, FOREST: MFOREST, S_END: MS_END, S_MIN: MS_MIN, END: MROUTE_END, H_END: MH_END, BASE: MBASE, G: MTG, T: mtT, TV: mtTVis, near: mtNear, up: mtUp, inTunnel: mtInTunnel, inBridge: mtInBridge, get AX() { return MTG.cx || 0; }, get AZ() { return MTG.cz || 0; } }, MOH0: () => TRACK === 'fjord' ? -SEA : TRACK === 'mountain' ? MBASE : 180, SPECS, params, newVehicle, step, roadHalf: s => TRACK === 'mountain' ? mtRH(s) : 5.0 };
 })();
 setTimeout(function () {
   if (!window.__ready) { var m = document.getElementById('loadMsg'); if (m) m.textContent = 'Klarte ikke å laste spillet. Sjekk nettforbindelsen og last inn siden på nytt.'; }
@@ -890,8 +1016,8 @@ const cost = l => Math.round(100 * Math.pow(1.55, l) / 10) * 10;
 // Lav = det som før het Høy. Middels og Høy har teksturer, tettere gress og mer skog.
 const QUAL = {
   low: { pr: 2, sm: 2048, box: 20, tex: 0, deco: 1, grass: 1, bloom: false, hires: false, rain: 900, env: false, wind: false },
-  mid: { pr: 2, sm: 2048, box: 26, tex: 512, deco: 1.6, grass: 2.2, bloom: false, hires: true, rain: 1600, env: true, wind: true, veg: true, forest: 0.6, grassN: 1700, blades: 9, flowerN: 140, lupineN: 110, fadeA: 34, fadeB: 52, lodD: 85 },
-  high: { pr: 2, sm: 4096, box: 38, tex: 1024, deco: 2.3, grass: 3.6, bloom: true, hires: true, rain: 2600, env: true, wind: true, veg: true, forest: 1, grassN: 4000, blades: 12, flowerN: 320, lupineN: 260, fadeA: 50, fadeB: 76, lodD: 125 }
+  mid: { pr: 2, sm: 2048, box: 26, tex: 512, deco: 1.6, grass: 2.2, bloom: false, hires: true, rain: 1600, env: true, wind: true, veg: true, forest: 0.6, grassN: 1500, blades: 8, flowerN: 150, lupineN: 110, fadeA: 34, fadeB: 52, lodD: 85, gA: 38, gB: 52, gC: 150, gK: 0.35, flA: 80, flB: 110 },
+  high: { pr: 2, sm: 4096, box: 38, tex: 1024, deco: 2.3, grass: 3.6, bloom: true, hires: true, rain: 2600, env: true, wind: true, veg: true, forest: 1, grassN: 2600, blades: 10, flowerN: 300, lupineN: 260, fadeA: 50, fadeB: 76, lodD: 125, gA: 58, gB: 76, gC: 190, gK: 0.4, flA: 115, flB: 150 }
 };
 C.setTrack(save.track);
 
@@ -1291,9 +1417,10 @@ vec4 texNT(sampler2D s, vec2 uv, float k) {
 `;
 function landTexMat(kind = 'std') {
   if (LTM[kind]) return LTM[kind];
-  const mt = kind === 'mtn'; if (mt && !TEX.grav) for (const k of ['grav', 'rock', 'snow']) TEX[k] = makeSurface(k, TEX.size);
+  const mt = kind === 'mtn' || kind === 'mtnR'; if (mt && !TEX.grav) for (const k of ['grav', 'rock', 'snow']) TEX[k] = makeSurface(k, TEX.size);
   const hiQ = TEX.size >= 1024;
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, map: TEX.grass.map, normalMap: TEX.grass.normal, normalScale: new THREE.Vector2(0.9, 0.9) });
+  if (kind === 'mtnR') { m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -6; }
   const A = mt ? TEX.grav : TEX.dirt, B = mt ? TEX.rock : TEX.mud, Cc = mt ? TEX.snow : TEX.asph;
   const u = { dirtMap: { value: A.map }, mudMap: { value: B.map }, asphMap: { value: Cc.map }, dirtN: { value: A.normal }, mudN: { value: B.normal }, asphN: { value: Cc.normal }, uWet: WET, uMudGloss: { value: mt ? 0 : 1 } };
   m.onBeforeCompile = sh => {
@@ -1689,7 +1816,7 @@ const CH = 30, _c = { x: 0, z: 0 }, SEA = C.SEA;
 function trackPos(s, u, y, o) { C.center(s, _c); const h = C.heading(s); return o.set(_c.x - Math.sin(h) * u, y, _c.z + Math.cos(h) * u); }
 // Skyver terrenget på innsiden av krappe svinger sammen så det aldri bretter seg
 function compU(s, u) {
-  if (C.track === 'mountain') return u > 5.6 ? Math.min(u, C.MT.R(C.MT.th(s)) - 1.5) : u;
+  if (C.track === 'mountain') return u;
   const a = Math.abs(u); if (a <= 5.6) return u;
   const k = C.kappa(s); if (k * u <= 0) return u;
   const lim = clamp(0.75 / Math.max(1e-4, Math.abs(k)), 9, 60); if (lim >= 36) return u;
@@ -2081,9 +2208,9 @@ function buildFar() {
   const paint = (g, cl) => { const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = cl.r; a[i * 3 + 1] = cl.g; a[i * 3 + 2] = cl.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
   const N = fj ? 46 : mt ? 60 : 40;
   // Fjellkjede rundt hele horisonten
-  const rg = mt ? buildRange(2150, 3600, 520, 63, true) : buildRange(440, 1250, 235, fj ? 91 : 77);
+  const rg = mt ? buildRange(2500, 4400, 560, 63, true) : buildRange(440, 1250, 235, fj ? 91 : 77);
   const rm = new THREE.Mesh(rg, M_RANGE); rm.position.y = mt ? 10 : -8; far.add(rm);
-  M_RANGE.userData.hz.uHazeR.value.set(mt ? 1800 : 380, mt ? 5200 : 1300); M_RANGE.userData.hz.uHazeK.value = mt ? 0.42 : 0.62;
+  M_RANGE.userData.hz.uHazeR.value.set(mt ? 2000 : 380, mt ? 5600 : 1300); M_RANGE.userData.hz.uHazeK.value = mt ? 0.42 : 0.62;
   const cg = new THREE.IcosahedronGeometry(1, 1);
   for (let k = 0; k < 26; k++) {
     const n = 4 + ((r() * 4) | 0), parts = [];
@@ -2091,14 +2218,14 @@ function buildFar() {
     const g = new THREE.Mesh(merge(parts), M_CLOUD), ang = r() * Math.PI * 2, R = 170 + r() * 220;
     g.position.set(Math.cos(ang) * R, 60 + r() * 40, Math.sin(ang) * R); g.rotation.y = r() * 6; clouds.add(g);
   }
-  sea.visible = fj || mt;
+  sea.visible = fj;
 }
 
 
 // ================= Vegetasjon for Middels/Høy: trær med greiner og blader, tett gress, blomster =================
 const VEG = { ready: false };
 const SUNV = { value: new V3(0, 1, 0) }, DAYU = { value: 1 };
-const GRASSU = { uFadeA: { value: 55 }, uFadeB: { value: 82 } };
+const GRASSU = { uFadeA: { value: 55 }, uFadeB: { value: 82 }, near: { value: new THREE.Vector4(60, 76, 190, 0.4) }, far: { value: new THREE.Vector4(60, 76, 190, 0.4) }, flower: { value: new THREE.Vector4(110, 145, 0, 0) }, lupine: { value: new THREE.Vector4(190, 245, 0, 0) } };
 function vtex(w, h, seed, draw, repeat) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); draw(x, w, h, rng(seed));
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
@@ -2398,6 +2525,43 @@ function genGrassClump(seed, blades, tall) {
   }
   return gbGeo(b, true, true);
 }
+// Gresstue med stil: bredde, spredning, tørre topper, frøaks og fargetone
+function genGrassClump2(seed, blades, tall, st) {
+  const r = rng(seed), b = GB(), base = new THREE.Color(), tip = new THREE.Color(), col = new THREE.Color(), straw = new THREE.Color();
+  for (let k = 0; k < blades; k++) {
+    const a = r() * 6.28, rr = st.spread * Math.sqrt(r()), x0 = Math.cos(a) * rr, z0 = Math.sin(a) * rr;
+    const hb = tall * (0.42 + r() * 0.78), w = (0.011 + r() * 0.012) * st.w, lean = r() * 6.28, bend = (0.12 + r() * 0.38) * (st.bend || 1), face = r() * 6.28;
+    const lx = Math.cos(lean), lz = Math.sin(lean), fx = Math.cos(face), fz = Math.sin(face);
+    const dry = r() < st.dry, SR = THREE.SRGBColorSpace;
+    base.setHSL(0.23 + r() * 0.04 + st.hue, 0.6, 0.14 + r() * 0.06, SR);
+    tip.setHSL(dry ? 0.12 + r() * 0.04 : 0.19 + r() * 0.06 + st.hue, dry ? 0.45 + r() * 0.15 : 0.58 + r() * 0.17, dry ? 0.56 + r() * 0.1 : 0.36 + r() * 0.14 + (st.light || 0), SR);
+    const i0 = b.p.length / 3, LV = [0, 0.4, 0.75];
+    for (const t of LV) {
+      const cx = x0 + lx * bend * hb * t * t, cy = hb * t, cz = z0 + lz * bend * hb * t * t, ww = w * (1 - t * 0.75);
+      col.lerpColors(base, tip, Math.pow(t, 0.8));
+      for (const sd of [-1, 1]) { b.p.push(cx + fx * ww * sd, cy, cz + fz * ww * sd); b.n.push(0, 1, 0); b.uv.push(0, t); b.c.push(col.r, col.g, col.b); b.h.push(t); }
+    }
+    const tx = x0 + lx * bend * hb, tz = z0 + lz * bend * hb;
+    b.p.push(tx, hb, tz); b.n.push(0, 1, 0); b.uv.push(0, 1); b.c.push(tip.r, tip.g, tip.b); b.h.push(1);
+    for (let q = 0; q < 2; q++) { const a0 = i0 + q * 2; b.idx.push(a0, a0 + 1, a0 + 3, a0, a0 + 3, a0 + 2); }
+    b.idx.push(i0 + 4, i0 + 5, i0 + 6);
+    if (st.seed && r() < st.seed) {
+      // Frøaks på toppen av strået
+      straw.setHSL(0.11 + r() * 0.03, 0.42, 0.55 + r() * 0.12, SR); const L = 0.07 + r() * 0.05, sw = 0.014, j0 = b.p.length / 3, ty = hb + L * 0.15;
+      for (const [px, py, pz] of [[tx, hb - 0.01, tz], [tx + fx * sw, hb + L * 0.45, tz + fz * sw], [tx + lx * 0.02, hb + L, tz + lz * 0.02], [tx - fx * sw, hb + L * 0.45, tz - fz * sw]]) { b.p.push(px, py, pz); b.n.push(0, 1, 0); b.uv.push(0, 1); b.c.push(straw.r, straw.g, straw.b); b.h.push(1); }
+      b.idx.push(j0, j0 + 1, j0 + 2, j0, j0 + 2, j0 + 3);
+    }
+  }
+  return gbGeo(b, true, true);
+}
+const GSTY = [
+  { n: 1.0, tall: 0.62, w: 1.0, spread: 0.2, dry: 0.06, hue: 0, seed: 0, far: 0 },
+  { n: 1.0, tall: 0.54, w: 1.1, spread: 0.25, dry: 0.03, hue: 0.012, light: 0.03, seed: 0, far: 0 },
+  { n: 0.8, tall: 0.95, w: 0.85, spread: 0.16, dry: 0.2, hue: -0.005, seed: 0.35, far: 1 },
+  { n: 1.1, tall: 0.34, w: 1.15, spread: 0.23, dry: 0.02, hue: 0.016, light: 0.05, seed: 0, far: 2 },
+  { n: 1.0, tall: 0.72, w: 1.0, spread: 0.22, dry: 0.34, hue: -0.012, seed: 0.15, far: 1 },
+  { n: 0.9, tall: 0.5, w: 1.05, spread: 0.32, dry: 0.08, hue: 0.006, bend: 1.6, seed: 0, far: 0 }
+];
 function genFlowers(seed, n) {
   const r = rng(seed), b = GB();
   for (let k = 0; k < n; k++) {
@@ -2444,26 +2608,35 @@ transformed.x += wsw; transformed.z += wsw * 0.6; transformed.y += sin(uTime * 4
   m.customProgramCacheKey = () => 'vleaf2-' + key;
   return m;
 }
-function grassMaterial(map, key) {
+function grassMaterial(map, key, mode) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: !map, map: map || null, alphaTest: map ? 0.4 : 0, side: THREE.DoubleSide, roughness: 0.92, metalness: 0 });
+  const GM = mode === 'far' ? 1 : mode === 'near' ? 0 : 2, U = GRASSU[mode || 'flower'];
   m.onBeforeCompile = sh => {
-    sh.uniforms.uTime = WIND; sh.uniforms.uWindStr = WSTR; sh.uniforms.uFadeA = GRASSU.uFadeA; sh.uniforms.uFadeB = GRASSU.uFadeB;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime; uniform float uWindStr; uniform float uFadeA; uniform float uFadeB;\nattribute float aH;')
+    sh.uniforms.uTime = WIND; sh.uniforms.uWindStr = WSTR; sh.uniforms.uGL = U;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime; uniform float uWindStr; uniform vec4 uGL;\nattribute float aH;' + (GM === 1 ? '\nattribute float aHf;' : '') + '\nfloat gHash(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 #ifdef USE_INSTANCING
 vec3 iRoot = (modelMatrix * vec4(instanceMatrix[3].xyz, 1.0)).xyz;
-float fadeK = 1.0 - smoothstep(uFadeA, uFadeB, distance(cameraPosition, iRoot));
+float gd = distance(cameraPosition.xz, iRoot.xz), fadeK;
+#if ${GM} == 0
+fadeK = 1.0 - smoothstep(uGL.x, uGL.y, gd);
+#elif ${GM} == 1
+float gh = aHf, keep = mix(1.0, uGL.w, smoothstep(uGL.y, uGL.z, gd));
+fadeK = smoothstep(uGL.x, uGL.y, gd) * (1.0 - smoothstep(keep - 0.12, keep, gh)) * (1.0 - smoothstep(uGL.z + 45.0, uGL.z + 90.0, gd));
+#else
+fadeK = 1.0 - smoothstep(uGL.x, uGL.y, gd);
+#endif
 transformed *= fadeK;
 float gph = iRoot.x * 0.19 + iRoot.z * 0.13;
 float gsw = (sin(uTime * 1.9 + gph) + 0.55 * sin(uTime * 3.4 + gph * 1.7) + 0.7 * sin(uTime * 0.65 + gph * 0.27)) * uWindStr;
 vec3 gw = vec3(0.12, 0.0, 0.055) * gsw * aH * aH;
 mat3 im3 = mat3(instanceMatrix);
-transformed += transpose(im3) * gw / max(dot(im3[0], im3[0]), 1e-4);
-transformed.y -= 0.03 * abs(gsw) * aH * aH;
+transformed += transpose(im3) * gw / max(dot(im3[0], im3[0]), 1e-4) * fadeK;
+transformed.y -= 0.03 * abs(gsw) * aH * aH * fadeK;
 #endif`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', NOFLIP).replace('#include <lights_fragment_end>', BACKLIT('0.35'));
   };
-  m.customProgramCacheKey = () => 'vgrass-' + key;
+  m.customProgramCacheKey = () => 'vgrass3-' + key + GM;
   return m;
 }
 function mossRock() {
@@ -2518,7 +2691,7 @@ function initVeg(Q) {
   if (!VEG.mat) VEG.mat = {
     bark: std({ map: T.bark, roughness: 0.95 }), birchBark: std({ map: T.birchBark, roughness: 0.8 }), pineBark: std({ map: T.pineBark, roughness: 0.9 }),
     leaf: leafMaterial(T.leaf, 'leaf', 0.012), birch: leafMaterial(T.birch, 'birch', 0.018), spruce: leafMaterial(T.spruce, 'spruce', 0.007), pine: leafMaterial(T.pine, 'pine', 0.008),
-    grass: grassMaterial(null, 'g'), flower: grassMaterial(T.flower, 'f'), lupine: grassMaterial(T.lupine, 'l'), rock: mossRock()
+    grass: grassMaterial(null, 'g', 'near'), grassFar: grassMaterial(null, 'gf', 'far'), flower: grassMaterial(T.flower, 'f', 'flower'), lupine: grassMaterial(T.lupine, 'l', 'lupine'), rock: mossRock()
   };
   if (!VEG.trees) {
     VEG.trees = { broad: [], birch: [], spruce: [], pine: [] };
@@ -2531,7 +2704,8 @@ function initVeg(Q) {
     VEG.bush = [0, 1, 2].map(v => ({ hi: genBush(500 + v, false), lo: genBush(500 + v, true) }));
     VEG.juniper = [0, 1].map(v => ({ hi: genJuniper(600 + v, false), lo: genJuniper(600 + v, true) }));
   }
-  VEG.grass = [0, 1, 2, 3].map(v => genGrassClump(700 + v, Q.blades, 0.62));
+  VEG.grass = GSTY.map((st, v) => genGrassClump2(700 + v, Math.round(Q.blades * st.n), st.tall, st));
+  VEG.grassFar = [0, 2, 3].map((v, i) => genGrassClump2(760 + i, 4, GSTY[v].tall, { ...GSTY[v], w: GSTY[v].w * 2.6, seed: 0 }));
   VEG.flowers = [0, 1].map(v => genFlowers(800 + v, 5));
   if (!VEG.lupine) VEG.lupine = [0, 1, 2].map(v => genLupine(900 + v, 4 + v)); if (!VEG.boulder) VEG.boulder = [0, 1, 2].map(v => genBoulder(950 + v));
   VEG.blades = Q.blades; VEG.ready = true;
@@ -2550,7 +2724,7 @@ function rutAt(s, u) { const rc = 1.6 * C.noise(s * 0.018 + 5), du = Math.abs(u 
 
 // Legger trær, busker, gress og blomster i en bit av løypa. kind: 'meadow' | 'fjord' | 'mountain'
 function vegChunk(o) {
-  const { s0, r, hy, place, grp, disp, Q, kind, wet, skip } = o, lists = {}, lod = { near: [], far: [], grass: [] };
+  const { s0, r, hy, place, grp, disp, Q, kind, wet, skip } = o, lists = {}, lod = { near: [], far: [], gNear: [], gFar: [], flw: [] };
   const occ = new Set(), cellK = (x, z) => Math.round(x / 2.2) + ',' + Math.round(z / 2.2);
   const add = (sp, v, item) => { const k = sp + v; (lists[k] || (lists[k] = { sp, v, items: [] })).items.push(item); };
   // Trær: skogsområder styrt av støy, åpnere nær løypa
@@ -2597,16 +2771,24 @@ function vegChunk(o) {
       for (const m of [w, l]) if (m) { grp.add(m); arr.push(m); disp.push({ dispose: () => m.dispose() }); }
     }
   }
-  // Gress: tett nær løypa, glissent lenger ut
-  const gl = [[], [], [], []], fl = [[], []], nG = Math.round(Q.grassN * (o.grassK ?? 1));
+  // Gress: flekkvis og i små klynger, varierte tuer, tettest langs veikanten
+  const gl = GSTY.map(() => []), fl = [[], []], nG = Math.round(Q.grassN * (o.grassK ?? 1));
   for (let k = 0; k < nG; k++) {
-    const s = s0 + r() * CH, side = r() < 0.5 ? -1 : 1, uA = r() < 0.72 ? r() * 19 : 19 + r() * (o.uMax ? o.uMax - 19 : 15);
-    let u = side * uA, sc = 0.75 + r() * 0.6;
-    if (o.grassOK) { const g = o.grassOK(s, u); if (!g) continue; sc *= g; }
-    if (Math.abs(u) > 5.6 && o.compU) u = o.compU(s, u);
-    const y = hy(s, u);
-    if (skip && skip(s, u, y)) continue;
-    gl[(r() * 4) | 0].push({ ...place(s, u, y - 0.02), s: sc, sy: sc * (0.8 + r() * 0.5), ry: r() * 6.28, c: GRASS_TINT[(r() * GRASS_TINT.length) | 0] });
+    const s = s0 + r() * CH, side = r() < 0.5 ? -1 : 1, um = o.uMin ? o.uMin(s) : 5.7, uA = r() < 0.7 ? um + Math.pow(r(), 1.15) * 15 : um + 14.3 + r() * (o.uMax ? o.uMax - 20 : 14), ue = uA - um + 5.7;
+    const pz = C.noise(s * 0.061 + side * 17.3 + uA * 0.093), pz2 = C.noise(s * 0.17 + side * 5.1 + uA * 0.31 + 40);
+    const dens = Math.max(0.12 + 0.88 * smooth(-0.3, 0.3, pz) * (0.55 + 0.45 * smooth(-0.4, 0.4, pz2)), ue < 8.5 ? 0.75 : 0);
+    if (r() > dens) continue;
+    const tallZ = smooth(0.05, 0.55, C.noise(s * 0.027 + side * 9.7 + uA * 0.041 + 11)), nc = 1 + ((r() * (dens > 0.6 ? 4 : 2)) | 0);
+    for (let c = 0; c < nc; c++) {
+      const ss = s + (r() - 0.5) * 0.9, uu = side * Math.max(um - 0.05, uA + (r() - 0.5) * 0.9);
+      let u = uu, sc = 0.72 + r() * 0.55;
+      if (o.grassOK) { const g = o.grassOK(ss, u); if (!g) continue; sc *= g; }
+      if (Math.abs(u) > um - 0.1 && o.compU) u = o.compU(ss, u);
+      const y = hy(ss, u);
+      if (skip && skip(ss, u, y)) continue;
+      const q = r(), v = ue < 7.2 ? (q < 0.55 ? 3 : q < 0.85 ? 1 : 0) : tallZ > 0.5 ? (q < 0.45 ? 2 : q < 0.8 ? 4 : 0) : (q < 0.34 ? 0 : q < 0.62 ? 1 : q < 0.8 ? 5 : q < 0.92 ? 3 : 4);
+      gl[v].push({ ...place(ss, u, y - 0.02), s: sc, sy: sc * (0.78 + r() * 0.5) * (1 + 0.25 * tallZ), ry: r() * 6.28, c: GRASS_TINT[(r() * GRASS_TINT.length) | 0] });
+    }
   }
   const nF = Math.round(Q.flowerN * (o.flowerK ?? 1));
   for (let k = 0; k < nF; k++) {
@@ -2624,7 +2806,7 @@ function vegChunk(o) {
     const y = hy(s, u); if ((skip && skip(s, u, y)) || (wet && wet(s))) continue;
     lu[(r() * 3) | 0].push({ ...place(s, u, y - 0.03), s: 0.8 + r() * 0.5, sy: 0.8 + r() * 0.5, ry: r() * 6.28 });
   }
-  lu.forEach((L, i) => { const m = vinst(VEG.lupine[i], VEG.mat.lupine, L, false); if (m) { grp.add(m); lod.grass.push(m); disp.push({ dispose: () => m.dispose() }); } });
+  lu.forEach((L, i) => { const m = vinst(VEG.lupine[i], VEG.mat.lupine, L, false); if (m) { grp.add(m); disp.push({ dispose: () => m.dispose() }); } });
   const bo = [[], [], []], nBo = Math.round((kind === 'mountain' ? 10 : 9) * Q.forest);
   for (let k = 0; k < nBo; k++) {
     const s = s0 + r() * CH, side = r() < 0.5 ? -1 : 1, uA = 6.8 + Math.pow(r(), 1.2) * 26; let u = side * uA; if (o.compU) u = o.compU(s, u);
@@ -2632,73 +2814,218 @@ function vegChunk(o) {
     const sc = 0.35 + Math.pow(r(), 2) * 1.3; bo[(r() * 3) | 0].push({ ...place(s, u, y - 0.08 * sc), s: sc, sy: sc * (0.8 + r() * 0.4), ry: r() * 6.28, c: BOULDER_C[(r() * BOULDER_C.length) | 0] });
   }
   bo.forEach((L, i) => { const m = vinst(VEG.boulder[i], VEG.mat.rock, L, true); if (m) { grp.add(m); lod.near.push(m); disp.push({ dispose: () => m.dispose() }); const m2 = vinst(VEG.boulder[i], VEG.mat.rock, L, false); grp.add(m2); lod.far.push(m2); disp.push({ dispose: () => m2.dispose() }); } });
-  gl.forEach((L, i) => { const m = vinst(VEG.grass[i], VEG.mat.grass, L, false); if (m) { m.receiveShadow = true; grp.add(m); lod.grass.push(m); disp.push({ dispose: () => m.dispose() }); } });
-  fl.forEach((L, i) => { const m = vinst(VEG.flowers[i], VEG.mat.flower, L, false); if (m) { grp.add(m); lod.grass.push(m); disp.push({ dispose: () => m.dispose() }); } });
+  gl.forEach((L, i) => { const m = vinst(VEG.grass[i], VEG.mat.grass, L, false); if (m) { m.receiveShadow = true; grp.add(m); lod.gNear.push(m); disp.push({ dispose: () => m.dispose() }); } });
+  // Fjerne tuer: sortert etter et tilfeldig tall, så de første i lista er de som står igjen lengst unna (færre hjørner å regne på)
+  [0, 1, 2].forEach(f => {
+    const L = []; GSTY.forEach((st, i) => { if (st.far === f) L.push(...gl[i]); }); if (!L.length) return;
+    const hs = L.map(() => r()).sort((a, b) => a - b), geo = VEG.grassFar[f].clone(), hf = new Float32Array(hs);
+    geo.setAttribute('aHf', new THREE.InstancedBufferAttribute(hf, 1));
+    const m = vinst(geo, VEG.mat.grassFar, L, false); if (!m) { geo.dispose(); return; }
+    m.userData.hs = hf; m.receiveShadow = true; grp.add(m); lod.gFar.push(m); disp.push({ dispose: () => { m.dispose(); geo.dispose(); } });
+  });
+  fl.forEach((L, i) => { const m = vinst(VEG.flowers[i], VEG.mat.flower, L, false); if (m) { grp.add(m); lod.flw.push(m); disp.push({ dispose: () => m.dispose() }); } });
   lod.far.forEach(m => m.visible = false);
   return lod;
 }
 
-
-// ================= Fjelltoppen: spiral rundt fjellet =================
+// ================= Fjellet: fjellvei fra bygda til toppen =================
 const MT = C.MT;
-const U_FAR = Math.PI * C.MT.K;
-const UL_MT = (() => { const tr = []; for (let u = -5; u <= 5.001; u += 0.5) tr.push(+u.toFixed(2)); const sd = [5.3, 5.6, 6.0, 6.6, 7.4, 8.4, 9.6, 11, 12.6, 14.4, 16.5, 19, 22, 25.5, 29.5, 33.5, 37.5, 44, 52, 62, 75, 90, 106, U_FAR]; return [...sd.slice().reverse().map(v => -v), ...tr, ...sd]; })();
-const UL_MT_LO = [-U_FAR, -114, -103, -92, -82, -72, -63, -55, -48, -42, -37.5, -30, -24, -19, -15, -11.5, -8.6, -6.6, -5.6, -4, -2, 0, 2, 4, 5.6, 6.6, 8.6, 11.5, 15, 19, 24, 30, 37.5, 42, 48, 55, 63, 72, 82, 92, 103, 114, U_FAR];
-// Normaliserte rader (veien = ±5) gjøres om til ekte avstand for den smale fjellveien
-function uMap(s, u0) { const a = Math.abs(u0), rh = MT.RH(s), sg = Math.sign(u0); if (a <= 5) return u0 * rh / 5; if (a <= 5.6) return sg * (rh + (a - 5)); return sg * (rh + 0.6 + (a - 5.6) + (5 - rh) * smooth(37.5, U_FAR, a)); }
-const mtU = (s, u) => u <= MT.RH(s) + 0.6 ? u : Math.min(u, MT.R(MT.th(s)) - 1.5);
-const mtY = (s, u) => Math.abs(u) <= MT.RH(s) + 0.6 ? C.groundVis(s, u) : C.sideH(s, u, 0);
+const mtU = (s, u) => u;
+const mtY = (s, u) => C.groundVis(s, u);
 const mtSlope = (s, u) => Math.abs(mtY(s, u + 0.9) - mtY(s, u - 0.9)) / 1.8;
-const MTC = { grass: new THREE.Color('#5e8f3a'), heath: new THREE.Color('#7a7348'), rock: new THREE.Color('#6c6a64'), snow: new THREE.Color('#eef3fa'), grav: new THREE.Color('#9a9080'), forest: new THREE.Color('#355a2a') };
-// Farger og blanding (grus, fjell, snø) for ett punkt på fjellet
-function mtMix(s, u0, moh, ny, x, z, out) {
-  const a = Math.abs(u0), steep = 1 - ny, n = C.n2(x * 0.08, z * 0.08), n3 = C.n2(x * 0.3 + 5, z * 0.3);
-  let g = 0, rk = 0, sn = 0;
-  if (a < 5.0) { g = 1 - 0.65 * (moh < 1000 ? Math.exp(-u0 * u0 / 0.22) * smooth(-0.2, 0.2, C.noise(s * 0.05)) : 0); sn = C.snowAt(s, u0 * MT.RH(s) / 5); }
-  else if (a <= 5.6) { g = 0.75; rk = 0.35; }
-  else {
-    rk = clamp(smooth(0.24, 0.48, steep) + smooth(0.35, 0.65, n * 0.5 + 0.5) * 0.35 * smooth(1150, 1400, moh) + smooth(0.2, 0.6, n3) * 0.2 * smooth(900, 1300, moh), 0, 1);
-    sn = smooth(1820, 1900, moh + n * 60) * (1 - smooth(0.55, 0.8, steep)) + smooth(1650, 1780, moh) * smooth(0.5, 0.8, n3) * (1 - smooth(0.45, 0.7, steep)) * 0.8;
-    if (a < 6.8) g = Math.max(g, 0.55 * (1 - (a - 5.6) / 1.2));
+const MTC = { grass: new THREE.Color('#5e8f3a'), heath: new THREE.Color('#7d7a4a'), alp: new THREE.Color('#8a8f6a'), rock: new THREE.Color('#6f6c66'), snow: new THREE.Color('#eef3f8'), grav: new THREE.Color('#b59a72'), forest: new THREE.Color('#3f6a2c') };
+const _mw = new V3();
+// Bilineær oppslag i terrengets rutenett
+function mtGrid(A, x, z) { const G = MT.G, gx = Math.max(0, Math.min(G.NX - 1.001, (x - G.GX0) / G.GC)), gz = Math.max(0, Math.min(G.NZ - 1.001, (z - G.GZ0) / G.GC)), i = Math.floor(gx), j = Math.floor(gz), u = gx - i, v = gz - j, k = j * G.NX + i; return (A[k] * (1 - u) + A[k + 1] * u) * (1 - v) + (A[k + G.NX] * (1 - u) + A[k + G.NX + 1] * u) * v; }
+// Farge og blanding for fjellterreng: gress → lyng → fjellmark, berg i bratt, snø høyt oppe
+const MTK = { tex: true };
+const MTTI = { grass: new THREE.Color(0.66, 0.74, 0.54), forest: new THREE.Color(0.46, 0.56, 0.4), heath: new THREE.Color(0.86, 0.7, 0.5), alp: new THREE.Color(0.86, 0.84, 0.68), rock: new THREE.Color(0.96, 0.95, 0.93), road: new THREE.Color(0.97, 0.95, 0.92) };
+function mtSurf(x, y, z, ny, col, mix) {
+  const moh = MT.BASE + y, n = C.n2(x * 0.03, z * 0.03), n2 = C.n2(x * 0.11 + 5, z * 0.11), steep = 1 - ny;
+  const rk = Math.min(1, smooth(0.26, 0.42, steep + n * 0.07) + smooth(1150, 1450, moh + n * 90) * 0.6 * smooth(0.1, 0.26, steep + n2 * 0.05));
+  const sn = smooth(1380, 1480, moh + n * 70 + n2 * 25) * (1 - smooth(0.32, 0.5, steep));
+  const fz = (1 - smooth(900, 1060, moh)) * smooth(-0.05, 0.35, C.n2(x * 0.012 + 3, z * 0.012));
+  const P = MTK.tex ? MTTI : MTC;
+  col.copy(P.grass).lerp(P.forest, fz * 0.7).lerp(P.heath, smooth(980, 1180, moh + n * 60)).lerp(P.alp, smooth(1200, 1380, moh + n * 60) * 0.8).lerp(P.rock, rk);
+  if (!MTK.tex) col.lerp(MTC.snow, sn);
+  col.multiplyScalar(0.88 + 0.18 * n2);
+  if (mix) { mix[0] = rk; mix[1] = sn; mix[2] = fz; }
+  return col;
+}
+
+// ---- Materiale for terrengflisene: tekstur fra tre retninger, så stupene ikke blir strøket ut ----
+const MTL0U = { value: new THREE.Vector3(0, 0, -1) };
+function mtTerrainMat(l1) {
+  const tex = !!TEX.size && !!QUAL[save.set.q].tex;
+  if (!tex) { const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 }); if (l1) mtL1Hook(m, 'lo'); return m; }
+  if (!TEX.grav) for (const k of ['grav', 'rock', 'snow']) TEX[k] = makeSurface(k, TEX.size);
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.93, metalness: 0, map: TEX.grass.map, normalMap: TEX.grass.normal, normalScale: new THREE.Vector2(0.8, 0.8) });
+  const U = { rockMap: { value: TEX.rock.map }, snowMap: { value: TEX.snow.map }, gravMap: { value: TEX.grav.map }, uL0: MTL0U };
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, U);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aMix;\nvarying vec3 vMix; varying vec3 vWP; varying vec3 vWN;' + (l1 ? '\nattribute vec2 aTile; uniform vec3 uL0;' : ''))
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (l1 ? 'if (distance(aTile, uL0.xy) < uL0.z) transformed = vec3(aTile.x, -6000.0, aTile.y);\n' : '') + 'vMix = aMix; vWP = transformed; vWN = objectNormal;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\n' + NOTILE_GLSL.replace('varying vec3 vMix;', 'varying vec3 vMix; varying vec3 vWP; varying vec3 vWN;').replace('uniform sampler2D dirtMap, mudMap, asphMap, dirtN, mudN, asphN;', 'uniform sampler2D rockMap, snowMap, gravMap;').replace('uniform float uWet, uMudGloss;', '') + `
+vec3 mtBump(vec3 sp, vec3 sn, vec2 dH, float fd) { vec3 sx = normalize(dFdx(sp)), sy = normalize(dFdy(sp)), r1 = cross(sy, sn), r2 = cross(sn, sx); float det = dot(sx, r1) * fd; return normalize(abs(det) * sn - sign(det) * (dH.x * r1 + dH.y * r2)); }`)
+      .replace('#include <map_fragment>', `
+  vec3 wn = normalize(vWN);
+  vec2 P = vWP.xz / 2.5;
+  float k1 = lnoise(P * 0.09), k2 = lnoise(P * 0.05 + 11.0);
+  vec4 grass = texNT(map, P * 0.62, k1);
+  float m1 = lfbm(P * 0.028), m2 = lfbm(P * 0.09 + 7.0), m3 = lnoise(P * 0.55 + 3.0);
+  vec3 tint = mix(vec3(0.88, 1.04, 0.8), vec3(1.18, 1.08, 0.72), smoothstep(0.52, 0.78, m1));
+  tint = mix(tint, vec3(0.72, 0.86, 0.66), smoothstep(0.55, 0.8, m2) * 0.7);
+  grass.rgb *= tint * (0.9 + 0.2 * m3);
+  grass = mix(grass, texNT(gravMap, P * 0.8, k2) * vec4(0.86, 0.8, 0.74, 1.0), smoothstep(0.7, 0.85, lfbm(P * 0.18 + 40.0)) * 0.55);
+  vec3 bw = pow(abs(wn), vec3(4.0)); bw /= (bw.x + bw.y + bw.z);
+  vec4 rk = texNT(rockMap, vWP.zy / 3.4, k1) * bw.x + texNT(rockMap, vWP.xz / 3.4, k2) * bw.y + texNT(rockMap, vWP.xy / 3.4 + 0.37, k1) * bw.z;
+  float rkB = lfbm(vWP.xz * 0.045 + vWP.y * 0.03);
+  rk.rgb *= mix(vec3(0.78, 0.76, 0.72), vec3(1.08, 1.05, 1.0), rkB) * (0.86 + 0.28 * m3);
+  float mtRW = clamp(vMix.x + (lnoise(P * 0.4) - 0.5) * 0.3 * vMix.x, 0.0, 1.0);
+  float mtH = dot(rk.rgb, vec3(0.3, 0.5, 0.2));
+  vec4 col = mix(grass, rk, mtRW);
+  col = mix(col, texNT(snowMap, P * 0.7, k1), clamp(vMix.y, 0.0, 1.0));
+  diffuseColor *= col;`)
+      .replace('#include <normal_fragment_maps>', `#ifdef USE_NORMALMAP_TANGENTSPACE
+  if (wn.y > 0.45) { vec3 mapN = texNT(normalMap, P * 0.62, k1).xyz * 2.0 - 1.0; mapN.xy *= normalScale * (1.0 - mtRW) * smoothstep(0.45, 0.7, wn.y); normal = normalize(tbn * mapN); }
+#endif
+  normal = mtBump(-vViewPosition, normal, vec2(dFdx(mtH), dFdy(mtH)) * 2.2 * mtRW, faceDirection);`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = mix(roughnessFactor, 0.78, vMix.y);');
+  };
+  m.customProgramCacheKey = () => 'mt-terrain-' + (l1 ? 'l1' : 'l0');
+  return m;
+}
+function mtL1Hook(m, key) {
+  m.onBeforeCompile = sh => { sh.uniforms.uL0 = MTL0U; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aTile; uniform vec3 uL0;').replace('#include <begin_vertex>', '#include <begin_vertex>\nif (distance(aTile, uL0.xy) < uL0.z) transformed = vec3(aTile.x, -6000.0, aTile.y);'); };
+  m.customProgramCacheKey = () => 'mt-l1-' + key;
+}
+
+// ---- Terrengfliser: fine nær kamera, grove for resten ----
+const TL = 64;
+const MTT = { grp: new THREE.Group(), l0: new Map(), want: null, key: '', matL0: null, matL1: null, l0Step: 2, R: 190, ready: false };
+scene.add(MTT.grp);
+function mtTileGeo(tx, tz, step, l1) {
+  const N = TL / step, M = N + 3, H = new Float32Array(M * M), x0 = tx * TL, z0 = tz * TL, G = MT.G;
+  for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) {
+    const x = x0 + (i - 1) * step, z = z0 + (j - 1) * step;
+    if (l1) { let h = mtGrid(G.TD, x, z); const d = mtGrid(G.GD, x, z); if (d < 9) h -= 1.4 * (1 - smooth(5, 9, d)); H[j * M + i] = h; }
+    else H[j * M + i] = MT.TV(x, z);
   }
-  sn = clamp(sn, 0, 1); rk *= 1 - sn;
-  out.g = g; out.rk = rk; out.sn = sn;
-  return out;
+  const n1 = N + 1, skirt = !l1, nv = n1 * n1 + (skirt ? 4 * n1 : 0);
+  const pos = new Float32Array(nv * 3), nrm = new Float32Array(nv * 3), col = new Float32Array(nv * 3), mix = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), tile = l1 ? new Float32Array(nv * 2) : null, idx = [];
+  const c = new THREE.Color(), mx = [0, 0, 0], tcx = x0 + TL / 2, tcz = z0 + TL / 2;
+  let k = 0;
+  for (let j = 0; j < n1; j++) for (let i = 0; i < n1; i++, k++) {
+    const q = (j + 1) * M + i + 1, x = x0 + i * step, z = z0 + j * step, y = H[q];
+    let nx = H[q - 1] - H[q + 1], nz = H[q - M] - H[q + M], ny = 2 * step; const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l;
+    pos[k * 3] = x; pos[k * 3 + 1] = y; pos[k * 3 + 2] = z; nrm[k * 3] = nx; nrm[k * 3 + 1] = ny; nrm[k * 3 + 2] = nz;
+    mtSurf(x, y, z, ny, c, mx); col[k * 3] = c.r; col[k * 3 + 1] = c.g; col[k * 3 + 2] = c.b; mix[k * 3] = mx[0]; mix[k * 3 + 1] = mx[1]; mix[k * 3 + 2] = mx[2];
+    uv[k * 2] = x / 2.5; uv[k * 2 + 1] = z / 2.5; if (tile) { tile[k * 2] = tcx; tile[k * 2 + 1] = tcz; }
+  }
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = j * n1 + i, b = a + n1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+  if (skirt) {
+    // Skjørt langs kanten skjuler sprekker mot grovere naboer
+    const edge = []; for (let i = 0; i < n1; i++) edge.push(i); for (let j = 1; j < n1; j++) edge.push(j * n1 + N); for (let i = N - 1; i >= 0; i--) edge.push(N * n1 + i); for (let j = N - 1; j >= 1; j--) edge.push(j * n1);
+    const base = k;
+    for (const e of edge) { pos[k * 3] = pos[e * 3]; pos[k * 3 + 1] = pos[e * 3 + 1] - 7; pos[k * 3 + 2] = pos[e * 3 + 2]; for (let q = 0; q < 3; q++) { nrm[k * 3 + q] = nrm[e * 3 + q]; col[k * 3 + q] = col[e * 3 + q]; mix[k * 3 + q] = mix[e * 3 + q]; } uv[k * 2] = uv[e * 2]; uv[k * 2 + 1] = uv[e * 2 + 1]; k++; }
+    for (let q = 0; q < edge.length; q++) { const a = edge[q], b = edge[(q + 1) % edge.length], a2 = base + q, b2 = base + (q + 1) % edge.length; idx.push(a, a2, b, b, a2, b2, a, b, a2, b, b2, a2); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos.subarray(0, k * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(nrm.subarray(0, k * 3), 3));
+  g.setAttribute('color', new THREE.BufferAttribute(col.subarray(0, k * 3), 3)); g.setAttribute('aMix', new THREE.BufferAttribute(mix.subarray(0, k * 3), 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv.subarray(0, k * 2), 2));
+  if (tile) g.setAttribute('aTile', new THREE.BufferAttribute(tile, 2));
+  g.setIndex(idx); g.computeBoundingSphere();
+  return g;
 }
-function mtColor(m, moh, tex, col) {
-  if (tex) { const hv = smooth(1000, 1350, moh); col.setRGB(1 - 0.05 * hv, 1 - 0.12 * hv, 1 - 0.28 * hv); return col; }
-  col.copy(moh < 1050 ? MTC.grass : MTC.heath); if (moh >= 1050 && moh < 1200) col.lerpColors(MTC.grass, MTC.heath, (moh - 1050) / 150);
-  col.lerp(MTC.grav, m.g).lerp(MTC.rock, m.rk).lerp(MTC.snow, m.sn); return col;
+function mtTileRange() { const G = MT.G; return { a: Math.floor(G.GX0 / TL), b: Math.floor((G.GX0 + (G.NX - 1) * G.GC) / TL) - 1, c: Math.floor(G.GZ0 / TL), d: Math.floor((G.GZ0 + (G.NZ - 1) * G.GC) / TL) - 1 }; }
+function mtBuildL1() {
+  const Q = QUAL[save.set.q], step = Q.hires ? 8 : 16, R = mtTileRange(), SUP = 4;
+  MTT.matL1 = mtTerrainMat(true); MTT.matL0 = mtTerrainMat(false);
+  for (let tz = R.c; tz <= R.d; tz += SUP) for (let tx = R.a; tx <= R.b; tx += SUP) {
+    const gs = []; for (let j = tz; j < Math.min(tz + SUP, R.d + 1); j++) for (let i = tx; i < Math.min(tx + SUP, R.b + 1); i++) gs.push(mtTileGeo(i, j, step, true));
+    const g = mergeGeometries(gs); gs.forEach(q => q.dispose()); g.computeBoundingSphere();
+    const m = new THREE.Mesh(g, MTT.matL1); m.receiveShadow = true; MTT.grp.add(m);
+  }
 }
-const M_MTFAR = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
-// Stabbesteiner, brøytestikker, sau og varde
+function mtUpdateTiles(all) {
+  if (!MT.G.built || !MTT.matL0) return;
+  const Q = QUAL[save.set.q], R = MTT.R, cx = Math.round(camera.position.x / 32) * 32, cz = Math.round(camera.position.z / 32) * 32, key = cx + ',' + cz;
+  if (key !== MTT.key) {
+    MTT.key = key; const TR = mtTileRange(), w = [];
+    for (let tz = Math.floor((cz - R) / TL); tz <= Math.floor((cz + R) / TL); tz++) for (let tx = Math.floor((cx - R) / TL); tx <= Math.floor((cx + R) / TL); tx++) {
+      if (tx < TR.a || tx > TR.b || tz < TR.c || tz > TR.d) continue;
+      if (Math.hypot(tx * TL + TL / 2 - cx, tz * TL + TL / 2 - cz) < R) w.push(tx + ',' + tz);
+    }
+    MTT.want = { list: w, cx, cz };
+  }
+  const W = MTT.want; if (!W) return;
+  let built = 0, max = all ? 999 : Q.hires ? 2 : 1;
+  for (const id of W.list) { if (MTT.l0.has(id)) continue; if (built >= max) return; const [tx, tz] = id.split(',').map(Number), g = mtTileGeo(tx, tz, MTT.l0Step, false), m = new THREE.Mesh(g, MTT.matL0); m.receiveShadow = true; MTT.grp.add(m); MTT.l0.set(id, m); built++; }
+  if (built) return;
+  // Alle fine fliser er klare: bytt over og rydd bort de som ikke trengs
+  MTL0U.value.set(W.cx, W.cz, R);
+  const keep = new Set(W.list);
+  for (const [id, m] of MTT.l0) if (!keep.has(id)) { MTT.grp.remove(m); m.geometry.dispose(); MTT.l0.delete(id); }
+  MTT.want = null;
+}
+
+// ---- Pynt: stabbesteiner, brøytestikker, sau, varde, hytte på toppen ----
 const DGM = {};
 function initMtnDeco() {
   if (DGM.gstone) return;
-  DGM.gstone = (() => { const g = new THREE.DodecahedronGeometry(1, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = 1 + 0.12 * Math.sin(p.getX(i) * 7 + p.getY(i) * 5 + p.getZ(i) * 3); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k); } g.scale(0.22, 0.3, 0.25); g.translate(0, 0.2, 0); g.computeVertexNormals(); return g; })();
+  DGM.gstone = (() => { const g = new THREE.DodecahedronGeometry(1, 1), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = 1 + 0.12 * Math.sin(p.getX(i) * 7 + p.getY(i) * 5 + p.getZ(i) * 3); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k); } g.scale(0.3, 0.42, 0.26); g.translate(0, 0.3, 0); g.computeVertexNormals(); return g; })();
   DGM.pole = (() => { const g = new THREE.CylinderGeometry(0.022, 0.028, 1.9, 6); g.translate(0, 0.95, 0); return g; })();
   DGM.poleTop = (() => { const g = new THREE.CylinderGeometry(0.03, 0.03, 0.32, 6); g.translate(0, 1.72, 0); return g; })();
   const wool = [], dark = [];
   wool.push(at(new THREE.IcosahedronGeometry(1, 1).scale(0.5, 0.36, 0.33), 0, 0.62));
   wool.push(at(new THREE.IcosahedronGeometry(1, 1).scale(0.2, 0.18, 0.2), -0.42, 0.72));
-  dark.push(at(new THREE.BoxGeometry(0.26, 0.17, 0.16), 0.58, 0.76), at(new THREE.BoxGeometry(0.07, 0.04, 0.16).translate(0, 0, 0), 0.5, 0.84, 0.13), at(new THREE.BoxGeometry(0.07, 0.04, 0.16), 0.5, 0.84, -0.13));
+  dark.push(at(new THREE.BoxGeometry(0.26, 0.17, 0.16), 0.58, 0.76), at(new THREE.BoxGeometry(0.07, 0.04, 0.16), 0.5, 0.84, 0.13), at(new THREE.BoxGeometry(0.07, 0.04, 0.16), 0.5, 0.84, -0.13));
   for (const [x, z] of [[0.28, 0.16], [0.28, -0.16], [-0.3, 0.16], [-0.3, -0.16]]) dark.push(at(new THREE.CylinderGeometry(0.035, 0.03, 0.42, 5), x, 0.21, z));
   DGM.sheepW = merge(wool); DGM.sheepD = merge(dark);
-  DGM.mat = { granite: std({ color: '#ffffff', roughness: 0.9, flatShading: true }), pole: std({ color: '#c9a25a', roughness: 0.7 }), poleTop: std({ color: '#e0442a', roughness: 0.5, emissive: '#e0442a', emissiveIntensity: 0.15 }), wool: std({ color: '#f1ede4', roughness: 1, flatShading: true }), dark: std({ color: '#2a2522', roughness: 0.8 }) };
+  DGM.mat = { granite: std({ color: '#ffffff', roughness: 0.9, flatShading: true }), pole: std({ color: '#c9a25a', roughness: 0.7 }), poleTop: std({ color: '#e0442a', roughness: 0.5, emissive: '#e0442a', emissiveIntensity: 0.15 }), wool: std({ color: '#f1ede4', roughness: 1 }), dark: std({ color: '#2b2622', roughness: 0.9 }) };
+  // Murstein: grå blokker med fuger
+  DGM.masonry = canvasTex(256, 256, (x, W, H) => {
+    x.fillStyle = '#5b5853'; x.fillRect(0, 0, W, H); const r = rng(77);
+    for (let row = 0; row < 8; row++) { let cx = row % 2 ? -18 : 0; while (cx < W) { const w = 34 + r() * 30, v = 120 + r() * 50 | 0, t = r() * 14 | 0; x.fillStyle = `rgb(${v + t},${v + t - 4},${v - 8})`; x.fillRect(cx + 2, row * 32 + 2, w - 4, 28); x.fillStyle = 'rgba(0,0,0,0.12)'; x.fillRect(cx + 2, row * 32 + 22, w - 4, 8); x.fillStyle = 'rgba(255,255,255,0.08)'; x.fillRect(cx + 2, row * 32 + 2, w - 4, 4); cx += w; } }
+  });
+  DGM.masonry.wrapS = DGM.masonry.wrapT = THREE.RepeatWrapping;
+  DGM.mat.stone = std({ map: DGM.masonry, roughness: 0.92, side: THREE.DoubleSide });
 }
 const GRANITE_C = ['#b9b6ae', '#a9a7a2', '#c4c0b6', '#9c9a95'].map(c => new THREE.Color(c));
 function flagTex() {
   return canvasTex(330, 240, (x, W, H) => { x.fillStyle = '#ba0c2f'; x.fillRect(0, 0, W, H); x.fillStyle = '#ffffff'; x.fillRect(90, 0, 60, H); x.fillRect(0, 90, W, 60); x.fillStyle = '#00205b'; x.fillRect(105, 0, 30, H); x.fillRect(0, 105, W, 30); });
 }
+// Toppen: steinhytte, varde, flaggstang og benker på et lite platå
 function buildSummit(grp, disp) {
-  const P0 = trackPos(MT.S_END + 14, 6, 0, new V3()), top = C.prof(MT.S_END), g = new THREE.Group(); g.position.set(P0.x, top - 0.2, P0.z); grp.add(g);
-  const r = rng(4242), stones = [];
-  for (let lvl = 0; lvl < 9; lvl++) { const rad = 1.5 * (1 - lvl / 10), n = Math.max(1, Math.round(rad * 5)); for (let i = 0; i < n; i++) { const a = i / n * 6.28 + lvl; stones.push({ x: Math.cos(a) * rad * 0.75, y: lvl * 0.3 + 0.15, z: Math.sin(a) * rad * 0.75, s: 0.32 + r() * 0.12, sy: 0.22 + r() * 0.08, ry: r() * 6, c: GRANITE_C[(r() * 4) | 0] }); } }
+  const s = MT.S_END + 26, up = MT.up(s), P0 = trackPos(s, up * 13, 0, new V3()), top = MT.H_END, g = new THREE.Group(), h = -C.heading(s);
+  g.position.set(P0.x, Math.min(C.groundVis(s, up * 13), MT.TV(P0.x, P0.z)) - 0.15, P0.z); g.rotation.y = h; grp.add(g);
+  const sm = DGM.mat.stone, roofM = std({ color: '#55534f', roughness: 0.85, flatShading: true }), wood = std({ color: '#6b4a2e', roughness: 0.8 });
+  // Hytta: tykke steinvegger, steinheller på taket, dør og et lite vindu
+  const wallG = [], W = 6.2, D = 4.4, Hh = 2.3;
+  for (const [x, z, w, d] of [[0, D / 2, W, 0.5], [0, -D / 2, W, 0.5], [W / 2, 0, 0.5, D], [-W / 2, 0, 0.5, D]]) { const b = new THREE.BoxGeometry(w, Hh + 0.6, d); b.translate(x, (Hh + 0.6) / 2 - 0.5, z); wallG.push(b); }
+  for (const sx of [1, -1]) { const sh = new THREE.Shape([new THREE.Vector2(-D / 2 - 0.25, 0), new THREE.Vector2(D / 2 + 0.25, 0), new THREE.Vector2(0, 1.5)]), eg = new THREE.ExtrudeGeometry(sh, { depth: 0.5, bevelEnabled: false }); eg.rotateY(Math.PI / 2); eg.translate(sx * W / 2 - 0.25, Hh + 0.1, 0); wallG.push(eg); }
+  const walls = merge(wallG);
+  const uvA = walls.attributes.uv, pA = walls.attributes.position, nA = walls.attributes.normal;
+  for (let i = 0; i < pA.count; i++) { const ax = Math.abs(nA.getX(i)) > 0.5; uvA.setXY(i, (ax ? pA.getZ(i) : pA.getX(i)) / 2.2, pA.getY(i) / 2.2); }
+  const wm = new THREE.Mesh(walls, sm); wm.castShadow = wm.receiveShadow = true; g.add(wm);
+  const slabs = []; const rr = rng(909);
+  for (const sx of [1, -1]) for (let row = 0; row < 5; row++) for (let q = 0; q < 8; q++) { const t = (row + 0.5) / 5, b = new THREE.BoxGeometry(0.9 + rr() * 0.3, 0.12, 0.62 + rr() * 0.2); b.rotateZ(-sx * 0.5); b.translate(q * 0.88 - 3.1 + rr() * 0.1, Hh + 0.3 + (1 - t) * 0.1 + t * 1.45 - 0.05 * rr(), sx * (D / 2 + 0.6) * (1 - t)); slabs.push(b); }
+  const roof = new THREE.Mesh(merge(slabs), roofM); roof.castShadow = roof.receiveShadow = true; g.add(roof);
+  const door = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.85, 0.08), wood); door.position.set(1.2, 0.75, D / 2 + 0.27); g.add(door);
+  const win = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.55, 0.06), std({ color: '#203040', roughness: 0.2, metalness: 0.3 })); win.position.set(-1.4, 1.35, D / 2 + 0.27); g.add(win);
+  const chim = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1.2, 0.55), sm); chim.position.set(-2.1, Hh + 1.6, 0.4); chim.castShadow = true; g.add(chim);
+  // Varde
+  const stones = [], rv = rng(4242);
+  for (let lvl = 0; lvl < 9; lvl++) { const rad = 1.4 * (1 - lvl / 10), n = Math.max(1, Math.round(rad * 5)); for (let i = 0; i < n; i++) { const a = i / n * 6.28 + lvl; stones.push({ x: 7 + Math.cos(a) * rad * 0.75, y: lvl * 0.3 + 0.15, z: -3 + Math.sin(a) * rad * 0.7, s: 0.32 + rv() * 0.18, ry: rv() * 6, c: GRANITE_C[(rv() * 4) | 0] }); } }
   const im = inst(DG.rock, DGM.mat.granite, stones, true); g.add(im); disp.push({ dispose: () => im.dispose() });
-  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 6, 8), std({ color: '#f2f2f2', roughness: 0.4 })); pole.position.set(3.2, 3, 0); pole.castShadow = true; g.add(pole);
+  // Flaggstang med norsk flagg
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 6, 8), std({ color: '#f2f2f2', roughness: 0.4 })); pole.position.set(-5.5, 3, -2.5); pole.castShadow = true; g.add(pole);
   const fg = new THREE.PlaneGeometry(1.65, 1.2, 8, 1); fg.translate(0.82, 0, 0);
-  const flag = new THREE.Mesh(fg, std({ map: flagTex(), side: THREE.DoubleSide, roughness: 0.8 })); flag.position.set(3.25, 5.3, 0); flag.castShadow = true; g.add(flag); g.userData.flag = flag; MTNW.flag = flag;
-  disp.push(pole.geometry, fg);
+  const flag = new THREE.Mesh(fg, std({ map: flagTex(), side: THREE.DoubleSide, roughness: 0.8 })); flag.position.set(-5.45, 5.3, -2.5); flag.castShadow = true; g.add(flag); g.userData.flag = flag; MTNW.flag = flag;
+  // To benker med utsikt
+  for (const [bx, bz, br] of [[3.5, -5, 0.3], [-2, -5.5, -0.2]]) { const b = new THREE.Group(); for (const [x, y, z, w, hh, d] of [[0, 0.45, 0, 1.6, 0.07, 0.4], [-0.7, 0.22, 0, 0.08, 0.45, 0.36], [0.7, 0.22, 0, 0.08, 0.45, 0.36], [0, 0.75, -0.19, 1.6, 0.25, 0.05]]) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), wood); m.position.set(x, y, z); m.castShadow = true; b.add(m); } b.position.set(bx, 0, bz); b.rotation.y = br; g.add(b); }
+  disp.push(walls, pole.geometry, fg);
   return g;
 }
 
@@ -2706,8 +3033,7 @@ function buildSummit(grp, disp) {
 const M_TUN = std({ color: '#ffffff', vertexColors: true, roughness: 0.95, flatShading: true, side: THREE.DoubleSide });
 function buildTunnel(sA, sB, grp, disp) {
   const a = Math.max(sA, MT.T0), b = Math.min(sB, MT.T1); if (b <= a) return;
-  const ns = Math.max(2, Math.ceil(b - a)), NA = 16, P = new V3(), pos = [], cols = [], idx = [], lamps = [];
-  const shells = [[0, 1.0], [1, 1.0]];
+  const ns = Math.max(2, Math.ceil(b - a)), NA = 16, P = new V3(), pos = [], cols = [], idx = [];
   for (let sh = 0; sh < 2; sh++) {
     const k0 = pos.length / 3;
     for (let i = 0; i <= ns; i++) {
@@ -2721,71 +3047,133 @@ function buildTunnel(sA, sB, grp, disp) {
     }
     for (let i = 0; i < ns; i++) for (let k = 0; k < NA; k++) { const p = k0 + i * (NA + 1) + k, q = p + NA + 1; if (sh) idx.push(p, q, p + 1, p + 1, q, q + 1); else idx.push(p, p + 1, q, p + 1, q + 1, q); }
   }
-  // Portaler: lukk mellomrommet mellom indre og ytre skall i hver ende
   for (const end of [0, ns]) { if ((end === 0 && a > MT.T0 + 0.01) || (end === ns && b < MT.T1 - 0.01)) continue; const i0 = end * (NA + 1), o0 = (ns + 1) * (NA + 1) + end * (NA + 1); for (let k = 0; k < NA; k++) idx.push(i0 + k, o0 + k, i0 + k + 1, i0 + k + 1, o0 + k, o0 + k + 1); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); g.setIndex(idx); g.computeVertexNormals();
   const m = new THREE.Mesh(g, M_TUN); m.castShadow = true; m.receiveShadow = true; grp.add(m); disp.push(g);
   for (let s = Math.ceil(a / 14) * 14; s < b; s += 14) { const L = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.12, 0.5), MAT.lamp); trackPos(s, MT.RH(s) + 0.35, C.prof(s) + 3.2, L.position); L.rotation.y = -C.heading(s); grp.add(L); disp.push(L.geometry); }
 }
-// Én bit (30 m) av fjellveien med terreng, steiner, stikker, sau og vegetasjon
+
+// Steinbru med bue over gjelet
+function buildBridge(sA, sB, grp, disp) {
+  const a = Math.max(sA, MT.B0 - 5), b = Math.min(sB, MT.B1 + 5); if (b <= a) return;
+  const P = new V3(), sc = (MT.B0 + MT.B1) / 2, half = (MT.B1 - MT.B0) / 2 + 1, pos = [], uv = [], idx = [];
+  const quad = (A, B, Cc, D, ua, ub, va, vb) => { const k = pos.length / 3; pos.push(...A, ...B, ...Cc, ...D); uv.push(ua, va, ub, va, ub, vb, ua, vb); idx.push(k, k + 1, k + 2, k, k + 2, k + 3); };
+  const ns = Math.ceil((b - a) / 0.75);
+  const archY = s => { const d = (s - sc) / half; return Math.abs(d) >= 1 ? -999 : C.prof(s) - 1.1 - 8.4 * (1 - Math.sqrt(1 - d * d)); };
+  const botY = (s, u) => { const ay = archY(s); trackPos(s, u, 0, P); const t = MT.T(P.x, P.z) - 1.2; return ay > -900 ? Math.max(ay, t) : Math.min(C.prof(s) - 0.6, t); };
+  for (let i = 0; i < ns; i++) {
+    const s0 = a + (b - a) * i / ns, s1 = a + (b - a) * (i + 1) / ns;
+    for (const sd of [-1, 1]) {
+      const w0 = MT.RH(s0) + 0.75, w1 = MT.RH(s1) + 0.75, t0 = C.prof(s0) + 0.75, t1 = C.prof(s1) + 0.75, b0 = botY(s0, sd * w0), b1 = botY(s1, sd * w1);
+      const A = trackPos(s0, sd * w0, b0, P).toArray(), B = trackPos(s1, sd * w1, b1, P).toArray(), Cc = trackPos(s1, sd * w1, t1, P).toArray(), D = trackPos(s0, sd * w0, t0, P).toArray();
+      if (sd > 0) quad(A, B, Cc, D, s0 / 2.2, s1 / 2.2, b0 / 2.2, t1 / 2.2); else quad(B, A, D, Cc, s1 / 2.2, s0 / 2.2, b1 / 2.2, t0 / 2.2);
+      // Rekkverk av stein: innsiden
+      const wi0 = MT.RH(s0) + 0.3, wi1 = MT.RH(s1) + 0.3, g0 = C.prof(s0) - 0.05, g1 = C.prof(s1) - 0.05;
+      const E = trackPos(s0, sd * wi0, g0, P).toArray(), F = trackPos(s1, sd * wi1, g1, P).toArray(), Gg = trackPos(s1, sd * wi1, t1, P).toArray(), Hh = trackPos(s0, sd * wi0, t0, P).toArray();
+      if (sd < 0) quad(E, F, Gg, Hh, s0 / 2.2, s1 / 2.2, g0 / 2.2, t1 / 2.2); else quad(F, E, Hh, Gg, s1 / 2.2, s0 / 2.2, g1 / 2.2, t0 / 2.2);
+      // Topp på rekkverket
+      quad(trackPos(s0, sd * wi0, t0, P).toArray(), trackPos(s1, sd * wi1, t1, P).toArray(), trackPos(s1, sd * w1, t1, P).toArray(), trackPos(s0, sd * w0, t0, P).toArray(), s0 / 2.2, s1 / 2.2, 0, 0.2);
+    }
+    // Undersiden av buen
+    const wl0 = MT.RH(s0) + 0.75, wl1 = MT.RH(s1) + 0.75, ay0 = archY(s0), ay1 = archY(s1);
+    if (ay0 > -900 && ay1 > -900) { const A = trackPos(s0, wl0, ay0, P).toArray(), B = trackPos(s1, wl1, ay1, P).toArray(), Cc = trackPos(s1, -wl1, ay1, P).toArray(), D = trackPos(s0, -wl0, ay0, P).toArray(); quad(A, D, Cc, B, 0, 2.4, s0 / 2.2, s1 / 2.2); }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, DGM.mat.stone); m.castShadow = m.receiveShadow = true; grp.add(m); disp.push(g);
+}
+
+// Hus i bygda ved starten
+const MTV = { houses: [] };
+function mtVillage() {
+  MTV.houses = []; const r = rng(2024), kinds = ['house', 'barn', 'cottage', 'stabbur', 'house', 'cabin', 'cottage', 'house', 'stabbur', 'cottage', 'barn', 'house'];
+  for (let q = 0; q < 26 && MTV.houses.length < 12; q++) {
+    const s = -240 + r() * 330, side = r() < 0.5 ? -1 : 1, u = side * (15 + r() * 32);
+    if (s > -30 && s < 40 && Math.abs(u) < 26) continue;
+    if (MTV.houses.some(h => Math.hypot(h.s - s, h.u - u) < 24)) continue;
+    MTV.houses.push({ s, u, kind: kinds[MTV.houses.length % kinds.length], ry: (r() - 0.5) * 0.5 + (side < 0 ? Math.PI : 0), col: r() < 0.5 ? 'white' : 'yellow' });
+  }
+}
+function mtHouseIn(s, u, R) { return MTV.houses.some(h => Math.abs(h.s - s) < R && Math.abs(h.u - u) < R); }
+
+// ---- Én bit (30 m) av fjellveien: veibane, kanter, pynt og vegetasjon ----
+const MT_ROAD = (() => { const a = []; for (let k = -10; k <= 10; k++) a.push(k / 10); return a; })(), MT_ROAD_LO = [-1, -0.6, -0.25, 0, 0.25, 0.6, 1], MT_SH = [0.25, 0.6, 1.05, 1.6, 2.25, 2.9, 3.35];
 function buildChunkMtn(ci) {
   const s0 = ci * CH, Q = QUAL[save.set.q], hi = Q.hires, tex = !!Q.tex && !!TEX.size;
   const grp = new THREE.Group(), disp = [], r = rng(ci * 7919 + 31), pick = a => a[(r() * a.length) | 0];
-  if (s0 + CH < MT.S_MIN || s0 > MT.S_END + 6) return { grp, disp, lod: null, cx: 0, cz: 0 };
+  if (s0 + CH < MT.S_MIN || s0 > MT.END + 30) return { grp, disp, lod: null, cx: 0, cz: 0 };
   initMtnDeco();
-  const sA = Math.max(s0, MT.S_MIN), sB = Math.min(s0 + CH, MT.S_END + 6), ds = hi ? 0.5 : 1, ns = Math.max(1, Math.round((sB - sA) / ds));
-  const UL = hi ? UL_MT : UL_MT_LO, nu = UL.length, N = (ns + 1) * nu;
-  const pos = new Float32Array(N * 3), uvs = new Float32Array(N * 2), mix = new Float32Array(N * 3), cols = new Float32Array(N * 3), moh = new Float32Array(N), idx = [];
+  const sA = Math.max(s0, MT.S_MIN), sB = Math.min(s0 + CH, MT.END + 30), ds = hi ? 0.5 : 1, ns = Math.max(1, Math.round((sB - sA) / ds));
+  const RD = hi ? MT_ROAD : MT_ROAD_LO;
+  // Rader på tvers: veibane + skulder som går over i terrenget
+  const rowsAt = s => { const rh = MT.RH(s), out = [], inner = MT.inTunnel(s) || MT.inBridge(s); const sh = inner ? [0.3, 0.6] : MT_SH; for (let k = sh.length - 1; k >= 0; k--) out.push(-(rh + sh[k])); for (const f of RD) out.push(f * rh); for (const v of sh) out.push(rh + v); return out; };
+  const nu = RD.length + 2 * MT_SH.length, N = (ns + 1) * nu;
+  const pos = new Float32Array(N * 3), uvs = new Float32Array(N * 2), mix = new Float32Array(N * 3), cols = new Float32Array(N * 3), idx = [];
+  const col = new THREE.Color(), mx = [0, 0, 0];
   let k = 0;
   for (let i = 0; i <= ns; i++) {
-    const s = sA + (sB - sA) * i / ns; C.center(s, _c); const h = C.heading(s), sn = Math.sin(h), cs = Math.cos(h);
+    const s = sA + (sB - sA) * i / ns, rh = MT.RH(s); C.center(s, _c); const h = C.heading(s), sn = Math.sin(h), cs = Math.cos(h);
+    let rows = rowsAt(s); while (rows.length < nu) { rows = [rows[0], ...rows, rows[rows.length - 1]]; }
     for (let j = 0; j < nu; j++, k++) {
-      const u = mtU(s, uMap(s, UL[j])), y = mtY(s, u);
-      pos[k * 3] = _c.x - sn * u; pos[k * 3 + 1] = y; pos[k * 3 + 2] = _c.z + cs * u; uvs[k * 2] = UL[j] / 2.5; uvs[k * 2 + 1] = s / 2.5; moh[k] = MT.BASE + y;
+      const u = rows[j], y = C.groundVis(s, u), x = _c.x - sn * u, z = _c.z + cs * u, a = Math.abs(u);
+      pos[k * 3] = x; pos[k * 3 + 1] = y; pos[k * 3 + 2] = z; uvs[k * 2] = u / 2.5; uvs[k * 2 + 1] = s / 2.5;
     }
   }
-  // Tekstur følger flaten (buelengde på tvers), så stupene ikke blir strukket
-  { const j0 = UL.indexOf(0); for (let i = 0; i <= ns; i++) { const b = i * nu; for (const dir of [1, -1]) { let d = 0; for (let j = j0 + dir; j >= 0 && j < nu; j += dir) { const p = (b + j) * 3, q = (b + j - dir) * 3; d += Math.hypot(pos[p] - pos[q], pos[p + 1] - pos[q + 1], pos[p + 2] - pos[q + 2]); uvs[(b + j) * 2] = dir * d / 2.5; } } uvs[(b + j0) * 2] = 0; } }
   for (let i = 0; i < ns; i++) for (let j = 0; j < nu - 1; j++) { const a = i * nu + j, b = (i + 1) * nu + j; idx.push(a, a + 1, b, a + 1, b + 1, b); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
-  const nrm = g.attributes.normal, mm = {}, col = new THREE.Color();
+  const nrm = g.attributes.normal;
   k = 0;
-  for (let i = 0; i <= ns; i++) { const s = sA + (sB - sA) * i / ns; for (let j = 0; j < nu; j++, k++) { mtMix(s, UL[j], moh[k], nrm.getY(k), pos[k * 3], pos[k * 3 + 2], mm); mix[k * 3] = mm.g; mix[k * 3 + 1] = mm.rk; mix[k * 3 + 2] = mm.sn; mtColor(mm, moh[k], tex, col); const v = 0.9 + 0.2 * C.n2(pos[k * 3] * 0.5, pos[k * 3 + 2] * 0.5); cols[k * 3] = col.r * v; cols[k * 3 + 1] = col.g * v; cols[k * 3 + 2] = col.b * v; } }
-  g.setAttribute('uv', new THREE.BufferAttribute(uvs, 2)); g.setAttribute('aMix', new THREE.BufferAttribute(mix, 3)); g.setAttribute('color', new THREE.BufferAttribute(cols, 3));
-  const land = new THREE.Mesh(g, tex ? landTexMat('mtn') : M_LAND); land.receiveShadow = true; grp.add(land); disp.push(g);
-  const P3 = new V3(), place = (s, u, y) => { trackPos(s, u, y, P3); return { x: P3.x, y: P3.y, z: P3.z }; };
-  const stones = [], poles = [], rocks = [], sheepL = [], trunks = [], spr = [], birches = [];
-  // Stabbesteiner på yttersiden, brøytestikker høyere opp
-  for (let s = Math.ceil(sA / 3.4) * 3.4; s < sB; s += 3.4) { if (s > MT.S_END - 2 || !MT.PROT(s) || (s > MT.T0 - 4 && s < MT.T1 + 4)) continue; const u = -(MT.RH(s) + 0.42); stones.push({ ...place(s, u, C.prof(s) - 0.05), s: 0.9 + r() * 0.25, sy: 0.85 + r() * 0.3, ry: -C.heading(s) + (r() - 0.5) * 0.4, c: pick(GRANITE_C) }); }
-  for (let s = Math.ceil(sA / 20) * 20; s < sB; s += 20) { if (MT.BASE + C.prof(s) < 1600 || s > MT.S_END - 4) continue; for (const sd of [-1, 1]) poles.push({ ...place(s, sd * (MT.RH(s) + 0.2), C.prof(s) - 0.05), s: 1, rz: (r() - 0.5) * 0.06 }); }
-  // Sjelden fjellhytte med torvtak på en flat hylle
-  const cabZ = [];
-  { const rc = rng(ci * 913 + 7); if (ci > 3 && rc() < 0.1 && sB < MT.S_END - 60) { initHouses(); for (let t = 0; t < 14; t++) { const s = sA + 5 + rc() * (sB - sA - 10), side = rc() < 0.5 ? -1 : 1, u = mtU(s, side * (11 + rc() * 16)), y = mtY(s, u); if (MT.BASE + y > 1250 || Math.abs(u) < 10.5) continue; if (Math.max(mtSlope(s, u), mtSlope(s + 3, u), mtSlope(s - 3, u)) > 0.5) continue; const b = FARM.cabin.clone(), yy = Math.min(y, mtY(s + 2.6, u), mtY(s - 2.6, u), mtY(s, mtU(s, u + 2.4)), mtY(s, u - 2.4)) - 0.15; trackPos(s, u, yy, b.position); b.rotation.y = -C.heading(s) + (u > 0 ? Math.PI : 0) + (rc() - 0.5) * 0.4; grp.add(b); cabZ.push({ s, u }); break; } } }
-  // Steinblokker og ur
-  const nR = Math.round(16 * Q.deco);
-  for (let q = 0; q < nR; q++) { const s = sA + r() * (sB - sA), u = mtU(s, (r() < 0.5 ? -1 : 1) * (MT.RH(s) + 1.4 + Math.pow(r(), 0.8) * 31)), y = mtY(s, u), hgt = MT.BASE + y; if (cabZ.some(z => Math.abs(z.s - s) < 7 && Math.abs(z.u - u) < 7) || mtSlope(s, u) > 1.15) continue; rocks.push({ ...place(s, u, y - 0.15), s: 0.35 + r() * (hgt > 1300 ? 1.6 : 0.9), sy: 0.3 + r() * 0.9, ry: r() * 6, rx: r() * 0.4, c: pick(ROCK_C) }); }
-  // Sauer på slake beiter
-  if (r() < 0.45) {
-    const s = sA + r() * (sB - sA), side = r() < 0.5 ? -1 : 1, u = mtU(s, side * (8 + r() * 14)), y = mtY(s, u);
-    if (MT.BASE + y < 1350 && mtSlope(s, u) < 0.55 && !cabZ.length) for (let q = 0; q < 2 + ((r() * 3) | 0); q++) { const ss = s + (r() - 0.5) * 6, uu = mtU(ss, u + (r() - 0.5) * 5), yy = mtY(ss, uu); if (mtSlope(ss, uu) < 0.6) sheepL.push({ ...place(ss, uu, yy - 0.04), s: 0.9 + r() * 0.25, ry: r() * 6.28 }); }
+  for (let i = 0; i <= ns; i++) {
+    const s = sA + (sB - sA) * i / ns, rh = MT.RH(s);
+    for (let j = 0; j < nu; j++, k++) {
+      const x = pos[k * 3], y = pos[k * 3 + 1], z = pos[k * 3 + 2], u = uvs[k * 2] * 2.5, a = Math.abs(u);
+      const road = 1 - smooth(rh - 0.15, rh + 0.5, a), rut = Math.exp(-((Math.abs(u) - 0.95) ** 2) / 0.09) * 0.25;
+      mtSurf(x, y, z, road > 0.5 ? 1 : nrm.getY(k), col, mx);
+      const sn2 = Math.max(C.snowAt(s, u), mx[1] * (1 - road * 0.7));
+      const gv = MTK.tex ? MTTI.road : MTC.grav;
+      mix[k * 3] = Math.min(1, road * (1 - rut * 0.4) + (1 - road) * 0.15 * smooth(rh + 2.5, rh + 0.6, a)); mix[k * 3 + 1] = (1 - road) * mx[0]; mix[k * 3 + 2] = sn2;
+      col.lerp(gv, road); cols[k * 3] = col.r; cols[k * 3 + 1] = col.g; cols[k * 3 + 2] = col.b;
+    }
   }
-  // Vegetasjon
+  g.setAttribute('uv', new THREE.BufferAttribute(uvs, 2)); g.setAttribute('aMix', new THREE.BufferAttribute(mix, 3)); g.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+  const land = new THREE.Mesh(g, tex ? landTexMat('mtnR') : MTT.ribLo || (MTT.ribLo = (() => { const m = M_LAND.clone(); m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -6; return m; })())); land.receiveShadow = true; grp.add(land); disp.push(g);
+  const P3 = new V3(), place = (s, u, y) => { trackPos(s, u, y, P3); return { x: P3.x, y: P3.y, z: P3.z }; };
+  const roadNear = (s, u) => { trackPos(s, u, 0, P3); const q = MT.near(P3.x, P3.z); return q.i >= 0 ? q.d - MT.RH(q.s) : 99; };
+  const stones = [], poles = [], rocks = [], sheepL = [];
+  // Stabbesteiner på nedsiden der veien er sikret, brøytestikker høyt oppe
+  for (let s = Math.ceil(sA / 3.4) * 3.4; s < sB; s += 3.4) { if (s > MT.S_END - 2 || s < 90 || !MT.PROT(s) || MT.inTunnel(s) || MT.inBridge(s)) continue; const u = -MT.up(s) * (MT.RH(s) + 0.42); stones.push({ ...place(s, u, C.prof(s) - 0.05), s: 0.9 + r() * 0.25, sy: 0.85 + r() * 0.3, ry: -C.heading(s) + (r() - 0.5) * 0.4, c: pick(GRANITE_C) }); }
+  for (let s = Math.ceil(sA / 20) * 20; s < sB; s += 20) { if (MT.BASE + C.prof(s) < 1250 || s > MT.S_END - 4 || MT.inTunnel(s)) continue; for (const sd of [-1, 1]) poles.push({ ...place(s, sd * (MT.RH(s) + 0.2), C.prof(s) - 0.05), s: 1, rz: (r() - 0.5) * 0.06 }); }
+  // Hus i bygda
+  for (const hs of MTV.houses) {
+    if (hs.s < sA || hs.s >= sB) continue; initFarm(); initHouses();
+    const b = (hs.kind === 'house' ? FARM.house[hs.col] : FARM[hs.kind]).clone(), p = place(hs.s, hs.u, 0); b.position.set(p.x, MT.TV(p.x, p.z) - 0.1, p.z); b.rotation.y = -C.heading(hs.s) + hs.ry; grp.add(b);
+  }
+  // Steinblokker og ur
+  const nR = Math.round(14 * Q.deco);
+  for (let q = 0; q < nR; q++) { const s = sA + r() * (sB - sA), u = (r() < 0.5 ? -1 : 1) * (MT.RH(s) + 1.6 + Math.pow(r(), 0.8) * 30), y = mtY(s, u), hgt = MT.BASE + y; if (roadNear(s, u) < 1.5 || mtSlope(s, u) > 1.2 || mtHouseIn(s, u, 9)) continue; rocks.push({ ...place(s, u, y - 0.15), s: 0.35 + r() * (hgt > 1300 ? 1.6 : 0.9), sy: 0.3 + r() * 0.9, ry: r() * 6, rx: r() * 0.4, c: pick(ROCK_C) }); }
+  // Sauer på slake beiter
+  if (r() < 0.4 && sA > 200) {
+    const s = sA + r() * (sB - sA), side = r() < 0.5 ? -1 : 1, u = side * (9 + r() * 14), y = mtY(s, u);
+    if (MT.BASE + y < 1400 && mtSlope(s, u) < 0.5 && roadNear(s, u) > 4) for (let q = 0; q < 2 + ((r() * 3) | 0); q++) { const ss = s + (r() - 0.5) * 6, uu = u + (r() - 0.5) * 5, yy = mtY(ss, uu); if (mtSlope(ss, uu) < 0.55 && roadNear(ss, uu) > 3) sheepL.push({ ...place(ss, uu, yy - 0.04), s: 0.9 + r() * 0.25, ry: r() * 6.28 }); }
+  }
+  // Vegetasjon langs veien
   let vfn = null;
-  const skip = (s, u, y) => { const hgt = MT.BASE + y; return hgt > 1300 || mtSlope(s, u) > 1.0 || Math.abs(u) < MT.RH(s) + 1.2 || (s > MT.T0 - 6 && s < MT.T1 + 6 && Math.abs(u) < 12) || cabZ.some(z => Math.abs(z.s - s) < 7.5 && Math.abs(z.u - u) < 7.5); };
+  const SPn = Math.abs(sA - MT.Bc) < 200 ? MT.G.SP.filter(p => Math.abs(p.t) < 260) : [];
+  const nearStream = (s, u) => { if (!SPn.length) return false; trackPos(s, u, 0, P3); for (const p of SPn) if (Math.hypot(p.x - P3.x, p.z - P3.z) < 7) return true; return false; };
+  const skip = (s, u, y) => { const hgt = MT.BASE + y; return hgt > 1420 || mtSlope(s, u) > 1.05 || roadNear(s, u) < 1.2 || ((MT.inTunnel(s) || MT.inBridge(s)) && Math.abs(u) < 16) || mtHouseIn(s, u, 8.5) || nearStream(s, u); };
   if (Q.veg) {
     const vr = rng(ci * 104729 + 91);
-    vfn = () => vegChunk({ s0: sA, r: vr, hy: mtY, place, grp, disp, Q, kind: 'mountain', compU: mtU, uMax: 37,
-      treeDens: (s, u) => { const y = mtY(s, mtU(s, u)); return 0.65 * (1 - smooth(950, 1150, MT.BASE + y)) + 0.04; },
-      species: (s, u, y, q) => { const hgt = MT.BASE + y; return hgt < 950 ? (q < 0.45 ? 'spruce' : q < 0.8 ? 'birch' : 'pine') : (q < 0.75 ? 'birch' : 'pine'); },
-      skip, grassK: 0.85, flowerK: 0.45,
-      grassOK: (s, u) => { const a = Math.abs(u), rh = MT.RH(s); if (a < rh) return a < 0.3 && MT.BASE + C.prof(s) < 1000 && C.noise(s * 0.05) > 0 ? 0.5 : 0; if (a < rh + 1.3) return 0; if (s > MT.T0 - 3 && s < MT.T1 + 3) return 0; const uu = mtU(s, u), y = mtY(s, uu), hgt = MT.BASE + y; if (hgt > 1350 || C.snowAt(s, u) > 0.2) return 0; if (mtSlope(s, uu) > 0.85) return 0; return hgt > 1150 ? 0.65 : 0.9; } });
+    vfn = () => vegChunk({ s0: sA, r: vr, hy: mtY, place, grp, disp, Q, kind: 'mountain', compU: mtU, uMax: 37, uMin: s => MT.RH(s) + 1.3,
+      treeDens: (s, u) => { const y = mtY(s, u); return 0.7 * (1 - smooth(980, 1180, MT.BASE + y)) + 0.04; },
+      species: (s, u, y, q) => { const hgt = MT.BASE + y; return hgt < 1000 ? (q < 0.45 ? 'spruce' : q < 0.8 ? 'birch' : 'pine') : (q < 0.75 ? 'birch' : 'pine'); },
+      skip, grassK: 0.9, flowerK: 0.5,
+      grassOK: (s, u) => { const a = Math.abs(u), rh = MT.RH(s); if (a < rh) return a < 0.3 && MT.BASE + C.prof(s) < 1100 && C.noise(s * 0.05) > 0 ? 0.5 : 0; if (a < rh + 1.3) return 0; if (MT.inTunnel(s) || MT.inBridge(s)) return 0; const y = mtY(s, u), hgt = MT.BASE + y; if (hgt > 1450 || C.snowAt(s, u) > 0.2) return 0; if (mtSlope(s, u) > 0.85) return 0; return hgt > 1250 ? 0.65 : 0.9; } });
   } else {
+    const trunks = [], spr = [];
     for (let q = 0; q < Math.round(10 * Q.deco); q++) {
-      const s = sA + r() * (sB - sA), u = mtU(s, (r() < 0.5 ? -1 : 1) * (7 + r() * 28)), y = mtY(s, u); if (skip(s, u, y) || MT.BASE + y > 1150) continue;
-      const p = place(s, u, y - 0.05), sc = 0.8 + r() * 0.6;
-      if (MT.BASE + y < 950 && r() < 0.5) { trunks.push({ ...p, s: sc * 0.9, sy: sc, c: TRUNK_C }); spr.push({ ...p, s: sc * 1.05, sy: sc * 1.3, ry: r() * 6, c: pick(PINE_C) }); }
-      else { trunks.push({ ...p, s: sc * 0.7, sy: sc * 1.6, c: BIRCHT_C }); birches.push({ ...p, s: sc * 0.8, ry: r() * 6, c: pick(BIRCH_C) }); }
+      const s = sA + r() * (sB - sA), u = (r() < 0.5 ? -1 : 1) * (7 + r() * 28), y = mtY(s, u); if (skip(s, u, y) || MT.BASE + y > 1150) continue;
+      const p = place(s, u, y - 0.05), sc = 0.8 + r() * 0.6; trunks.push({ ...p, s: sc * 0.9, sy: sc, c: TRUNK_C }); spr.push({ ...p, s: sc * 1.05, sy: sc * 1.3, ry: r() * 6, c: pick(PINE_C) });
     }
+    for (const im of [inst(DG.trunk, DM.trunk, trunks, true), inst(DG.spruce, DM.leaf, spr, true)]) if (im) { grp.add(im); disp.push({ dispose: () => im.dispose() }); }
   }
   // Hinder: steiner i veien, vannpytter
   const k0 = Math.floor(sA / C.SEG) - 1;
@@ -2800,78 +3188,63 @@ function buildChunkMtn(ci) {
   }
   const rockMat = Q.veg ? VEG.mat.rock : DM.rock;
   for (const im of [inst(DGM.gstone, DGM.mat.granite, stones, true), inst(DGM.pole, DGM.mat.pole, poles, true), inst(DGM.poleTop, DGM.mat.poleTop, poles, false), inst(Q.veg ? VEG.boulder[2] : DG.rock, rockMat, rocks, true),
-    inst(DGM.sheepW, DGM.mat.wool, sheepL, true), inst(DGM.sheepD, DGM.mat.dark, sheepL, true), inst(DG.trunk, DM.trunk, trunks, true), inst(DG.spruce, DM.leaf, spr, true), inst(DG.birch, DM.leaf, birches, true)]) if (im) { grp.add(im); disp.push({ dispose: () => im.dispose() }); }
-  // Skilt med høyde over havet hver 100. meter, mål på toppen
+    inst(DGM.sheepW, DGM.mat.wool, sheepL, true), inst(DGM.sheepD, DGM.mat.dark, sheepL, true)]) if (im) { grp.add(im); disp.push({ dispose: () => im.dispose() }); }
   buildTunnel(sA, sB, grp, disp);
+  buildBridge(sA, sB, grp, disp);
   if (sA <= C.STARTX + 16 && C.STARTX + 16 < sB) buildGate(C.STARTX + 16, 'START', true, grp, disp);
   if (sA <= MT.S_END - 2 && MT.S_END - 2 < sB) buildGate(MT.S_END - 2, t('summitGate'), true, grp, disp);
-  if (sB >= MT.S_END) grp.userData.summit = buildSummit(grp, disp);
+  if (sA <= MT.S_END + 26 && MT.S_END + 26 < sB) grp.userData.summit = buildSummit(grp, disp);
   const cc = trackPos(s0 + CH / 2, 0, C.prof(s0 + CH / 2), new V3());
   return { grp, disp, lod: null, vegFn: vfn, cx: cc.x, cz: cc.z };
 }
 
-// ---- Resten av fjellet: grove biter langs hele spiralen, dalen rundt og toppkuppelen ----
-const MTNW = { grp: new THREE.Group(), bucket: null, n: 0, map: [] };
+// ---- Resten av fjellet: terreng, skog, bekken og tjernet ----
+const MTNW = { grp: new THREE.Group(), flag: null };
 scene.add(MTNW.grp);
-function stripGeo(sA, sB, step) {
-  const ns = Math.max(1, Math.round((sB - sA) / step)), nu = UL_MT_LO.length, pos = [], cols = [], idx = [], mm = {}, col = new THREE.Color();
-  for (let i = 0; i <= ns; i++) { const s = sA + (sB - sA) * i / ns; C.center(s, _c); const h = C.heading(s), sn = Math.sin(h), cs = Math.cos(h); for (const u0 of UL_MT_LO) { const u = mtU(s, uMap(s, u0)), y = Math.abs(u) <= MT.RH(s) + 0.6 ? C.prof(s) : C.sideH(s, u, 0); pos.push(_c.x - sn * u, y, _c.z + cs * u); } }
-  for (let i = 0; i < ns; i++) for (let j = 0; j < nu - 1; j++) { const a = i * nu + j, b = (i + 1) * nu + j; idx.push(a, a + 1, b, a + 1, b + 1, b); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
-  const nrm = g.attributes.normal;
-  for (let i = 0, k = 0; i <= ns; i++) { const s = sA + (sB - sA) * i / ns; for (let j = 0; j < nu; j++, k++) { const y = pos[k * 3 + 1]; mtMix(s, UL_MT_LO[j], MT.BASE + y, nrm.getY(k), pos[k * 3], pos[k * 3 + 2], mm); mtColor(mm, MT.BASE + y, false, col); const x = pos[k * 3], z = pos[k * 3 + 2], v = 0.82 + 0.16 * C.n2(x * 0.07, y * 0.05 + z * 0.07) + 0.1 * C.n2(x * 0.3, y * 0.3) - 0.12 * mm.rk * smooth(0.2, 0.7, C.n2(x * 0.02 + y * 0.03, z * 0.02)); cols.push(col.r * v, col.g * v, col.b * v); } }
-  g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
-  return g;
-}
-const VALLEY = { meadow: new THREE.Color('#8aa54e'), shore: new THREE.Color('#8f8a6a') };
-function polarGeo(th0, NJ, inner, outer, NK, expo) {
-  const pos = [], cols = [], idx = [], col = new THREE.Color();
-  for (let j = 0; j <= NJ; j++) {
-    const th = th0 + j / NJ * Math.PI * 2, ri = inner(th), ro = outer(th), ca = Math.cos(th + MT.ROT), sa = Math.sin(th + MT.ROT);
-    for (let k = 0; k <= NK; k++) { const rr = ri + (ro - ri) * Math.pow(k / NK, expo), x = MT.AX + ca * rr, z = MT.AZ + sa * rr; pos.push(x, C.mountainH(x, z), z); }
-  }
-  for (let j = 0; j < NJ; j++) for (let k = 0; k < NK; k++) { const a = j * (NK + 1) + k, b = a + NK + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
-  const nrm = g.attributes.normal;
-  for (let i = 0; i < pos.length / 3; i++) {
-    const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2], steep = 1 - nrm.getY(i), n = C.n2(x * 0.02, z * 0.02), hgt = MT.BASE + y;
-    const nf = C.n2(x * 0.012 + 3, z * 0.012), nm = C.n2(x * 0.05, z * 0.05);
-    col.copy(MTC.grass).lerp(VALLEY.meadow, smooth(0.1, 0.5, nm) * 0.5 * (1 - smooth(500, 700, hgt))).lerp(MTC.forest, Math.max(smooth(-0.1, 0.4, n) * (hgt < 260 ? 0 : 1), smooth(-0.05, 0.2, nf) * (hgt < 300 ? 0.95 : 0)) * (1 - smooth(900, 1050, hgt))).lerp(VALLEY.shore, smooth(-3.5, -6.5, y)).lerp(MTC.heath, smooth(1050, 1250, hgt)).lerp(MTC.rock, smooth(0.35, 0.7, steep)).lerp(MTC.snow, smooth(1800, 1900, hgt + n * 60) * (1 - smooth(0.6, 0.85, steep)));
-    cols.push(col.r, col.g, col.b);
-  }
-  g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
-  return g;
-}
 function buildMtnWorld() {
-  while (MTNW.grp.children.length) { const m = MTNW.grp.children.pop(); if (m.geometry) m.geometry.dispose(); if (m.dispose) m.dispose(); }
-  MTNW.bucket = null; MTNW.map = []; MTNW.flag = null;
-  if (save.track !== 'mountain') return;
-  initMtnDeco();
-  const c0 = Math.floor(MT.S_MIN / CH), c1 = Math.floor(MT.S_END / CH), geos = [];
-  for (let ci = c0; ci <= c1; ci++) { const sA = Math.max(ci * CH, MT.S_MIN), sB = Math.min(ci * CH + CH, MT.S_END + 6); if (sB > sA) geos.push([ci, stripGeo(sA, sB, 5)]); }
-  let maxV = 0, maxI = 0; for (const [, g] of geos) { maxV += g.attributes.position.count; maxI += g.index.count; }
-  const bm = new THREE.BatchedMesh(geos.length, maxV, maxI, M_MTFAR); bm.receiveShadow = true; bm.frustumCulled = false;
-  for (const [ci, g] of geos) { const gid = bm.addGeometry(g), iid = bm.addInstance(gid); bm.setMatrixAt(iid, new THREE.Matrix4()); MTNW.map[ci - c0] = iid; g.dispose(); }
-  MTNW.c0 = c0; MTNW.bucket = bm; MTNW.grp.add(bm);
-  // Dalen rundt og åsene i det fjerne
-  const ring = new THREE.Mesh(polarGeo(MT.TH_MIN, 260, th => MT.R(th) + U_FAR, () => MT.R0 + 1500, 46, 1.6), M_MTFAR); ring.receiveShadow = true; MTNW.grp.add(ring);
-  // Toppkuppelen innenfor siste runde
-  const cap = new THREE.Mesh(polarGeo(MT.TH_END - Math.PI * 2, 200, () => 0, th => Math.max(1.5, MT.R(th) - U_FAR), 24, 1), M_MTFAR); cap.receiveShadow = true; MTNW.grp.add(cap);
-  // Skog i dalen
-  const r = rng(515), trees = [], trunks = [];
-  const NT = save.set.q === 'low' ? 3000 : 9000;
-  for (let q = 0; q < NT; q++) {
-    const th = MT.TH_MIN + r() * Math.PI * 2, rr = MT.R(th) + U_FAR + 8 + Math.pow(r(), 1.15) * 1100, x = MT.AX + Math.cos(th + MT.ROT) * rr, z = MT.AZ + Math.sin(th + MT.ROT) * rr, y = C.mountainH(x, z);
-    const hg = MT.BASE + y, nf = C.n2(x * 0.012 + 3, z * 0.012);
-    if ((hg < 300 ? nf < -0.05 : C.n2(x * 0.02, z * 0.02) < -0.1) || hg > 1000 || y < -2.5) continue;
-    const sc = 1.6 + r() * 1.4; trees.push({ x, y: y - 0.3, z, s: sc, sy: sc * 1.3, ry: r() * 6, c: PINE_C[(r() * 4) | 0] }); trunks.push({ x, y: y - 0.3, z, s: sc, sy: sc * 1.1, c: TRUNK_C });
+  const clear = grp => { while (grp.children.length) { const m = grp.children.pop(); if (m.geometry) m.geometry.dispose(); if (m.dispose && m.isInstancedMesh) m.dispose(); } };
+  clear(MTNW.grp); clear(MTT.grp); MTT.l0.clear(); MTT.key = ''; MTT.want = null; MTNW.flag = null; MTL0U.value.set(0, 0, -1);
+  if (save.track !== 'mountain' || !MT.G.built) return;
+  initMtnDeco(); mtVillage();
+  const Q = QUAL[save.set.q]; MTT.l0Step = Q.hires ? 2 : 4; MTT.R = Q.hires ? 190 : 150; MTK.tex = !!TEX.size && !!Q.tex;
+  mtBuildL1();
+  const G = MT.G;
+  // Skog i lia og dalen
+  const r = rng(515), trees = [], trunks = [], birch = [], btr = [];
+  const NT = save.set.q === 'low' ? 9000 : save.set.q === 'mid' ? 18000 : 32000, X0 = G.GX0, Z0 = G.GZ0, XW = (G.NX - 1) * G.GC, ZW = (G.NZ - 1) * G.GC;
+  const vS = trackPos(-60, 0, 0, new V3()), lake = G.LAKE[0];
+  for (let q = 0; q < NT * 3 && trees.length + birch.length < NT; q++) {
+    const x = X0 + r() * XW, z = Z0 + r() * ZW, d = mtGrid(G.GD, x, z); if (d < 38) continue;
+    const y = mtGrid(G.TD, x, z), hg = MT.BASE + y; if (hg > 1080 || (lake && Math.hypot(x - lake.x, z - lake.z) < lake.r + 6) || Math.hypot(x - vS.x, z - vS.z) < 210) continue;
+    const e = 6, sl = Math.hypot(mtGrid(G.TD, x + e, z) - mtGrid(G.TD, x - e, z), mtGrid(G.TD, x, z + e) - mtGrid(G.TD, x, z - e)) / (2 * e); if (sl > 0.75) continue;
+    const nf = C.n2(x * 0.012 + 3, z * 0.012) + 0.35 * C.n2(x * 0.05, z * 0.05 + 7); if (nf < -0.25 + 0.5 * smooth(850, 1080, hg)) continue;
+    const sc = 1.5 + r() * 1.4 - 0.5 * smooth(850, 1080, hg), yy = MT.T(x, z) - 0.3;
+    if (r() < 0.25 + 0.3 * smooth(700, 1000, hg)) { birch.push({ x, y: yy, z, s: sc * 0.9, ry: r() * 6, c: BIRCH_C[(r() * 3) | 0] }); btr.push({ x, y: yy, z, s: sc * 0.7, sy: sc * 1.4, c: BIRCHT_C }); }
+    else { trees.push({ x, y: yy, z, s: sc, sy: sc * 1.3, ry: r() * 6, c: PINE_C[(r() * 4) | 0] }); trunks.push({ x, y: yy, z, s: sc, sy: sc * 1.1, c: TRUNK_C }); }
   }
-  for (const im of [inst(DG.spruce, DM.leaf, trees, false), inst(DG.trunk, DM.trunk, trunks, false)]) if (im) { im.receiveShadow = false; MTNW.grp.add(im); }
+  if (!DGM.farSpruce) { DGM.farSpruce = merge([at(new THREE.ConeGeometry(0.95, 2.4, 6), 0, 1.6), at(new THREE.ConeGeometry(0.7, 1.8, 6), 0, 2.8)]); DGM.farBirch = merge([at(new THREE.IcosahedronGeometry(0.85, 0).scale(1, 1.3, 1), 0, 2.4), at(new THREE.CylinderGeometry(0.06, 0.08, 1.6, 4), 0, 0.8)]); }
+  for (const im of [inst(DGM.farSpruce, DM.leaf, trees, false), inst(DGM.farBirch, DM.leaf, birch, false)]) if (im) { im.receiveShadow = false; MTNW.grp.add(im); }
+  // Bekken: renner nedover fra fjellet, under brua og ned i tjernet
+  if (G.SP.length > 2) {
+    const pos = [], uv = [], ed = [], idx = []; let dist = 0;
+    for (let q = 0; q < G.SP.length; q++) {
+      const A = G.SP[Math.max(0, q - 1)], B = G.SP[Math.min(G.SP.length - 1, q + 1)], p = G.SP[q], dx = B.x - A.x, dz = B.z - A.z, l = Math.hypot(dx, dz) || 1, nx = -dz / l, nz = dx / l;
+      if (q) dist += Math.hypot(p.x - G.SP[q - 1].x, p.z - G.SP[q - 1].z);
+      const w = 1.1 + 1.4 * smooth(-200, 900, p.t);
+      for (const sd of [-1, -0.4, 0.4, 1]) { pos.push(p.x + nx * w * sd, p.y + 0.35, p.z + nz * w * sd); uv.push(dist / 3, sd); ed.push(Math.abs(sd)); }
+    }
+    for (let q = 0; q < G.SP.length - 1; q++) for (let j = 0; j < 3; j++) { const a = q * 4 + j, b = a + 4; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('aE', new THREE.Float32BufferAttribute(ed, 1)); g.setIndex(idx); g.computeVertexNormals();
+    const w = new THREE.Mesh(g, M_CREEK); w.renderOrder = 1; w.receiveShadow = true; MTNW.grp.add(w);
+    // Småstein langs bekken
+    const rs = [], rr = rng(31);
+    for (let q = 0; q < G.SP.length; q += 1) for (let n = 0; n < 2; n++) { const p = G.SP[q], a = rr() * 6.28, d = 1.4 + rr() * 2.5; rs.push({ x: p.x + Math.cos(a) * d, y: p.y + 0.2, z: p.z + Math.sin(a) * d, s: 0.2 + rr() * 0.45, sy: 0.15 + rr() * 0.3, ry: rr() * 6, c: ROCK_C[(rr() * 4) | 0] }); }
+    const im = inst(DG.rock, DM.rock, rs, false); if (im) MTNW.grp.add(im);
+  }
+  if (lake) { const lg = new THREE.CircleGeometry(lake.r * 1.25, 64); lg.rotateX(-Math.PI / 2); lg.translate(lake.x, lake.y, lake.z); const lm = new THREE.Mesh(lg, M_SEA); lm.receiveShadow = true; MTNW.grp.add(lm); }
+  mtUpdateTiles(true);
 }
-function updateMtnWorld() {
-  const bm = MTNW.bucket; if (!bm) return;
-  for (let i = 0; i < MTNW.map.length; i++) { const ch = chunks.get(MTNW.c0 + i), vis = !ch; if (MTNW.map[i] !== undefined && bm.getVisibleAt(MTNW.map[i]) !== vis) bm.setVisibleAt(MTNW.map[i], vis); }
-}
+function updateMtnWorld() { if (save.track === 'mountain') mtUpdateTiles(false); }
 
 
 // ================= Spillere: Christoffer, Francin og Finn =================
@@ -3837,7 +4210,7 @@ window.__amb = { list: AMB.list, add(kind, s, u, o) { const A = kind === 'deer' 
   scan(i0, i1) { const out = []; for (let i = i0; i <= i1; i++) { const ch = buildChunk(i); ch.grp.traverse(o => { if (o.userData && o.userData.house) out.push({ i, kind: o.userData.house, p: o.position.toArray().map(v => +v.toFixed(1)) }); }); ch.disp.forEach(d => d.dispose()); FARMZ.delete(i); } return out; } };
 
 // ================= Fjellkjeder i det fjerne (erstatter de kantete kjeglene) =================
-camera.far = 4600; camera.near = 0.15; camera.updateProjectionMatrix();
+camera.far = 6000; camera.near = 0.15; camera.updateProjectionMatrix();
 const M_RANGE = (() => {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, fog: false });
   m.userData.hz = { uHazeC: { value: scene.fog.color }, uHazeR: { value: new THREE.Vector2(350, 1200) }, uHazeK: { value: 0.62 } };
@@ -3849,7 +4222,7 @@ const M_RANGE = (() => {
   return m;
 })();
 function buildRange(R0, R1, hMax, seed, round) {
-  const NA = round ? 720 : 360, NR = round ? 56 : 48, r = rng(seed), ox = r() * 50, oz = r() * 50;
+  const NA = round ? 720 : 640, NR = round ? 56 : 64, r = rng(seed), ox = r() * 50, oz = r() * 50;
   const vn = (x, z) => (C.n2(x, z) + 1) * 0.5;
   const H = (x, z, rr) => {
     const e = smooth(R0, R0 + (R1 - R0) * 0.38, rr) * (1 - smooth(R1 - (R1 - R0) * 0.14, R1, rr));
@@ -3993,7 +4366,7 @@ function gfBakeRow(R) {
   }
 }
 function gfSetup() {
-  const Q = QUAL[save.set.q], N = save.set.q === 'high' ? 22000 : save.set.q === 'mid' ? 10000 : 0;
+  const Q = QUAL[save.set.q], N = 0; // Erstattet av gresstuer som bygges ferdig langt foran (vegChunk)
   const key = save.set.q + '|' + save.track;
   if (GF.key === key) return;
   GF.key = key; GF.b0 = 0; GF.b1 = -1;
@@ -4680,7 +5053,7 @@ function updateCamera(dt) {
     const R = Math.min(camera.aspect < 0.9 ? 18 : 14, Math.max(vtype === 'bike' ? 5.0 : 6.2, len * 1.25 / (2 * tanV * camera.aspect * layout.aw), hgt * 1.5 / (2 * tanV * layout.ah)));
     const ty = VP.y + (vtype === 'bike' ? 0.45 : vtype === 'racer' ? 0.2 : 0.35);
     tA.set(VP.x + Math.sin(orbitA) * R * Math.cos(orbitP), ty + R * Math.sin(orbitP) + 0.3, VP.z + Math.cos(orbitA) * R * Math.cos(orbitP));
-    if (save.track === 'mountain') tA.y = Math.max(tA.y, C.mountainH(tA.x, tA.z) + 1.6);
+    if (save.track === 'mountain') tA.y = Math.max(tA.y, C.MT.TV(tA.x, tA.z) + 1.6);
     tB.set(VP.x, ty, VP.z);
     camPos.lerp(tA, 1 - Math.exp(-dt * 5)); camLook.lerp(tB, 1 - Math.exp(-dt * 6));
     camYaw = hv;
@@ -4697,6 +5070,7 @@ function updateCamera(dt) {
       const fx = Math.cos(camYaw), fz = Math.sin(camYaw), rel = camYaw - h0;
       tA.set(VP.x - fx * dist, VP.y + hgt, VP.z - fz * dist);
       tA.y = Math.max(tA.y, terrainY(veh.x - dist * Math.cos(rel), veh.u - dist * Math.sin(rel)) + 1.4);
+      if (save.track === 'mountain') { if (C.MT.inTunnel(veh.x) || C.MT.inTunnel(veh.x - dist)) tA.y = Math.min(tA.y, C.prof(veh.x) + 3.9); else tA.y = Math.max(tA.y, C.MT.TV(tA.x, tA.z) + 1.5); }
       tB.set(VP.x + fx * 6.5, VP.y + 1.3, VP.z + fz * 6.5);
     }
     camPos.lerp(tA, 1 - Math.exp(-dt * 6)); camLook.lerp(tB, 1 - Math.exp(-dt * 9));
@@ -5145,7 +5519,13 @@ function updateLod() {
     if (!ch.lod) continue;
     const d = Math.max(0, Math.hypot(ch.cx - cx, ch.cz - cz) - 22), near = d < Q.lodD;
     if (ch.lodNear !== near) { ch.lodNear = near; ch.lod.near.forEach(m => m.visible = near); ch.lod.far.forEach(m => m.visible = !near); }
-    const g = d < Q.fadeB + 4; if (ch.grassOn !== g) { ch.grassOn = g; ch.lod.grass.forEach(m => m.visible = g); }
+    // Gresset står klart i hele det lastede området; synligheten byttes bare der tuene uansett er krympet bort
+    const dm = Math.max(0, Math.hypot(ch.cx - cx, ch.cz - cz) - 40), dx = Math.hypot(ch.cx - cx, ch.cz - cz) + 40;
+    const gn = dm < Q.gB + 4, gf = dx > Q.gA - 4, fo = dm < Q.flB + 4;
+    if (ch.gN !== gn) { ch.gN = gn; ch.lod.gNear.forEach(m => m.visible = gn); }
+    if (ch.gF !== gf) { ch.gF = gf; ch.lod.gFar.forEach(m => m.visible = gf); }
+    if (gf) { const kp = dm < Q.gB ? 1 : dm > Q.gC + 90 ? 0 : Q.gK + (1 - Q.gK) * (1 - smooth(Q.gB, Q.gC, dm)), lim = kp + 0.02; for (const m of ch.lod.gFar) { const hs = m.userData.hs; let lo = 0, hi = hs.length; while (lo < hi) { const md = (lo + hi) >> 1; if (hs[md] < lim) lo = md + 1; else hi = md; } m.count = lo; } }
+    if (ch.fO !== fo) { ch.fO = fo; ch.lod.flw.forEach(m => m.visible = fo); }
   }
 }
 
@@ -5155,11 +5535,11 @@ function applyQuality() {
   if (Q.tex) { $('loadMsg').textContent = t('building'); buildTextures(Q.tex); M_WATER.normalMap = TEX.water; M_SEA.normalMap = TEX.water; }
   else { M_WATER.normalMap = null; M_SEA.normalMap = null; }
   M_WATER.needsUpdate = true; M_SEA.needsUpdate = true;
-  if (Q.veg) { initVeg(Q); GRASSU.uFadeA.value = Q.fadeA; GRASSU.uFadeB.value = Q.fadeB; }
+  if (Q.veg) { initVeg(Q); GRASSU.uFadeA.value = Q.fadeA; GRASSU.uFadeB.value = Q.fadeB; GRASSU.near.value.set(Q.gA, Q.gB, Q.gC, Q.gK); GRASSU.far.value.set(Q.gA, Q.gB, Q.gC, Q.gK); GRASSU.flower.value.set(Q.flA, Q.flB, 0, 0); GRASSU.lupine.value.set(Q.flB + 60, Q.flB + 115, 0, 0); }
   if (Q.wind && !DM.tuft.userData.wind) { addWind(DM.tuft, 0.16, 'tuft'); addWind(DM.leaf, 0.018, 'leaf'); DM.tuft.userData.wind = DM.leaf.userData.wind = true; }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, coarse ? Math.min(1.5, Q.pr) : Q.pr));
   setShadows(save.set.q); setupComposer();
-  clearChunks(); updateChunks(veh.x, true); updateEnv();
+  buildMtnWorld(); clearChunks(); updateChunks(veh.x, true); updateEnv();
   resize();
 }
 function resize() {
@@ -5213,7 +5593,7 @@ window.__game = {
   get state() { return state; }, get veh() { return veh; }, inp, startRun, toMenu, renderer, scene,
   switchVehicle: v => { switchVehicle(v); renderMenu(); }, switchTrack: tr => { switchTrack(tr); renderMenu(); },
   setTime: h => { dayH = h; updateWorldLight(0); updateEnv(); }, setRain: r => { rain = rainTarget = r; C.ENV.wet = r; updateWorldLight(0); }, setMist: v => { mist = mistTarget = v; updateWorldLight(0); }, spawnMoose,
-  dbg: { far, MTNW, clouds, sea, world, FARM }, goSelect, leaveSelect, pick: pid => { SEL.pick = pid; renderSelect(); }, get layout() { return layout; }, get cam() { return { cam: camera.position.toArray().map(v => +v.toFixed(2)), look: camLook.toArray().map(v => +v.toFixed(2)), VP: VP.toArray().map(v => +v.toFixed(2)), orbitA, state, root: VIS[vtype].root.position.toArray().map(v => +v.toFixed(2)) }; }, stopLoop: () => { noLoop = true; }, bench: () => { const t = performance.now(); clearChunks(); updateChunks(veh.x, true); return (performance.now() - t) / chunks.size; }, renderOnce: () => { updateLod(); renderNow(); }, setCam: m => { save.set.cam = m; }, dbgCam: a => { dbgCam = a; }, dbgCamW: a => { dbgCam = a; if (a) a.w = true; }, get chunksN() { return chunks.size; },
+  dbg: { far, MTNW, clouds, sea, world, FARM, chunks }, goSelect, leaveSelect, pick: pid => { SEL.pick = pid; renderSelect(); }, get layout() { return layout; }, get cam() { return { cam: camera.position.toArray().map(v => +v.toFixed(2)), look: camLook.toArray().map(v => +v.toFixed(2)), VP: VP.toArray().map(v => +v.toFixed(2)), orbitA, state, root: VIS[vtype].root.position.toArray().map(v => +v.toFixed(2)) }; }, stopLoop: () => { noLoop = true; }, bench: () => { const t = performance.now(); clearChunks(); updateChunks(veh.x, true); return (performance.now() - t) / chunks.size; }, renderOnce: () => { updateLod(); renderNow(); }, setCam: m => { save.set.cam = m; }, dbgCam: a => { dbgCam = a; }, dbgCamW: a => { dbgCam = a; if (a) a.w = true; }, get chunksN() { return chunks.size; },
   setOrbit: (a, p) => { orbitA = a; orbitP = p; orbitIdle = -1e9; }
 };
 
