@@ -345,7 +345,7 @@ function renderVeh() {
 }
 function renderTrack() {
   const lockT = k => !save.own[k] ? `<span class="lockb"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>${t('buyFor')} <span class="coin"></span>${fmtN(PRICE[k])}</span>` : '';
-  $('t-track').innerHTML = `<div class="vcards">${TRACKS.map(k => `<button class="vcard tcard${save.track === k ? ' sel' : ''}${save.own[k] ? '' : ' locked'}" data-tr="${k}" aria-pressed="${save.track === k}">${lockT(k)}<div class="vart">${trackSvg(k)}</div><div class="vtx"><b>${t(k)}</b><small>${t(k + 'Sub')}</small><span class="trec"><svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>${t('best')}: ${save.veh[vtype].best[k]} m</span></div>${save.track === k ? `<span class="badge">${t('selected')}</span>` : ''}</button>`).join('')}</div><p class="note">${t('trackNote')}</p>`;
+  $('t-track').innerHTML = `<div class="vcards">${TRACKS.map(k => `<button class="vcard tcard${save.track === k ? ' sel' : ''}${save.own[k] ? '' : ' locked'}" data-tr="${k}" aria-pressed="${save.track === k}">${lockT(k)}<div class="vart">${trackSvg(k)}</div><div class="vtx"><b>${t(k)}</b><small>${t(k + 'Sub')}</small><span class="trec"><svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>${t('best')}: ${save.veh[vtype].best[k]} m</span><span class="trec tstar">★ ${misStars(k)}/${MIS[k].length}</span></div>${save.track === k ? `<span class="badge">${t('selected')}</span>` : ''}</button>`).join('')}</div><div class="misbox">${misHtml(save.track)}</div><p class="note">${t('trackNote')}</p>`;
 }
 function renderPaint() {
   const p = save.veh[vtype].paint;
@@ -465,7 +465,7 @@ function startRun() {
   fuel = P.fuelMax; runCoins = 0; emptyT = 0; playT = 0; crashT = 0;
   resetItems(); resetInp(); ani.lastMoose = 0;
   if (ani.moose) { ani.moose = null; MOOSE.g.visible = false; }
-  state = 'play'; ghostStart();
+  state = 'play'; ghostStart(); misReset();
   show('menu', false); show('over', false); show('pause', false); show('hud', true);
   $('hint').textContent = save.track === 'winter' ? t('hintWinter') : t(coarse ? 'hintTouch' : 'hintKeys'); $('hint').style.opacity = 1; camYaw = C.heading(veh.x);
   $('hBest').textContent = `${t('best')} ${save.veh[vtype].best[save.track]} m`;
@@ -478,7 +478,7 @@ function startRun() {
 }
 const distNow = () => Math.max(0, Math.floor(veh.x - C.STARTX));
 function endRun(reason) {
-  ghostSave(reason === 'summit' || reason === 'lodge');
+  ghostSave(reason === 'summit' || reason === 'lodge'); misCheck();
   state = 'over';
   const d = distNow(), rec = d > save.veh[vtype].best[save.track];
   if (rec) save.veh[vtype].best[save.track] = d;
@@ -486,10 +486,12 @@ function endRun(reason) {
   $('oTitle').textContent = t(reason); $('oTitle').classList.toggle('crash', reason === 'crash' || reason === 'moose' || reason === 'fall');
   $('oDist').textContent = d + ' m'; $('oCoins').textContent = runCoins; $('oBest').textContent = save.veh[vtype].best[save.track] + ' m';
   show('oRec', rec); show('hud', false); show('over', true);
+  $('oMis').innerHTML = misNewlyHtml(save.track) + misHtml(save.track);
   if (rec) blip([523, 659, 784, 1047], 0.12, 'triangle', 0.18);
   $('oAgain').focus();
 }
 function reachLodge() {
+  RS.fin = true; RS.t = playT; misCheck();
   const key = 'w_' + vtype, first = !save.sum1[key], bonus = first ? 1500 : 400; save.sum1[key] = true; runCoins += bonus; runBonus += bonus; save.coins += bonus;
   for (let k = 0; k < 40; k++) emit(VP.x, VP.y + 1, VP.z, (Math.random() - 0.5) * 8, 3 + Math.random() * 6, (Math.random() - 0.5) * 8, 0.08, 1.6, GOLD, 4);
   blip([523, 659, 784, 1047, 1319], 0.13, 'triangle', 0.2); toast(`${first ? t('firstLodge') : t('lodgeBonus')} +${bonus}`);
@@ -497,6 +499,7 @@ function reachLodge() {
   state = 'crashed'; crashT = 5; crashReason = 'lodge'; resetInp();
 }
 function reachSummit() {
+  RS.fin = true; RS.t = playT; misCheck();
   const first = !save.sum1[vtype], bonus = first ? 1500 : 400; save.sum1[vtype] = true; runCoins += bonus; runBonus += bonus; save.coins += bonus;
   for (let k = 0; k < 40; k++) emit(VP.x, VP.y + 1, VP.z, (Math.random() - 0.5) * 8, 3 + Math.random() * 6, (Math.random() - 0.5) * 8, 0.08, 1.6, GOLD, 4);
   blip([523, 659, 784, 1047, 1319], 0.13, 'triangle', 0.2); toast(`${first ? t('firstSummit') : t('summitBonus')} +${bonus}`);
@@ -536,7 +539,7 @@ function toMenu() {
   show('hud', false); show('over', false); show('pause', false); show('pselect', false); show('title', false); show('menu', true);
   renderMenu(); layout = menuLayout(); requestAnimationFrame(() => { layout = menuLayout(); });
 }
-function pauseGame() { if (state !== 'play') return; state = 'paused'; resetInp(); show('pause', true); $('pResume').focus(); }
+function pauseGame() { if (state !== 'play') return; state = 'paused'; resetInp(); $('pMis').innerHTML = misHtml(save.track); show('pause', true); $('pResume').focus(); }
 function resumeGame() { if (state !== 'paused') return; state = 'play'; show('pause', false); }
 $('bGo').addEventListener('click', startRun);
 $('oAgain').addEventListener('click', startRun);
@@ -592,11 +595,11 @@ function update(dt, time) {
       if (ds * ds / (rs * rs) + du * du / (ru * ru) + dy * dy / 2.9 >= 1) continue;
       it.taken = true; it.t = 0;
       if (it.type === 'coin') {
-        runCoins += it.value; save.coins += it.value; blip([988, 1319], 0.08, 'sine', 0.13);
+        runCoins += it.value; save.coins += it.value; RS.coins += it.value; blip([988, 1319], 0.08, 'sine', 0.13);
         trackPos(it.s, it.u, it.y, tP);
         for (let k = 0; k < 6; k++) emit(tP.x, tP.y, tP.z, (Math.random() - 0.5) * 3, 1 + Math.random() * 2, (Math.random() - 0.5) * 3, 0.06, 0.5, GOLD, 3);
         const pill = $('hCoinPill'); pill.classList.add('bump'); setTimeout(() => pill.classList.remove('bump'), 150);
-      } else { fuel = P.fuelMax; toast(t('fullTank')); blip([523, 659, 784, 1047], 0.09, 'triangle', 0.16); }
+      } else { fuel = P.fuelMax; RS.fuel++; toast(t('fullTank')); blip([523, 659, 784, 1047], 0.09, 'triangle', 0.16); }
     }
     if (veh.skid > 2.5 && time - (STN.warn || -9) > 4) { STN.warn = time; toast(t('slide')); }
     // Stunt: luftetid og salto gir bonusmynter når du lander trygt
@@ -605,6 +608,7 @@ function update(dt, time) {
       else if (STN.air > 0) { if (STN.air > 1.1 || Math.abs(STN.rot) > 5.2) STN.pend = { air: STN.air, rot: STN.rot, t: 0.4 }; STN.air = 0; STN.rot = 0; }
       if (STN.pend && (STN.pend.t -= dt) <= 0) {
         const p = STN.pend, n = Math.floor((Math.abs(p.rot) + 0.9) / (Math.PI * 2)); STN.pend = null;
+        if (!veh.headHit) { RS.flips += n; RS.airMax = Math.max(RS.airMax, p.air); }
         if (!veh.headHit) {
           let bonus = 0, txt = '';
           if (n > 0) { bonus += n === 1 ? 60 : n === 2 ? 160 : 300 * (n - 2); txt = n === 1 ? t('flip') : n === 2 ? t('flip2') : t('flipN') + ' ×' + n; }
@@ -739,7 +743,7 @@ function frame(now) {
     for (let i = 0; i < sub; i++) C.step(veh, P, dt / sub, live && inp.gas, live && inp.brake, fuel > 0 || !live, st);
   }
   update(dt, time);
-  syncVehicle(time, dt); updateDriver(dt); ghostUpdate(dt); syncBlob();
+  syncVehicle(time, dt); updateDriver(dt); ghostUpdate(dt); misUpdate(dt); syncBlob();
   updateCamera(dt);
   if (composer) composer.render(); else renderer.render(scene, camera);
   if (save.set.fps) { fpsN++; fpsT += dt; if (fpsT > 0.5) { $('fps').textContent = Math.round(fpsN / fpsT) + ' FPS'; fpsN = 0; fpsT = 0; } }
@@ -764,7 +768,7 @@ $('loading').classList.add('hidden');
 window.__ready = true;
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { applyPaint(); clearChunks(); updateChunks(veh.x, true); });
 window.__game = { audio: () => (AU.ctx ? AU.ctx.state + ' ' + (AU.engNode ? 'worklet' : AU.engSrc ? 'buffer' : 'ingen') + ' ' + (AU.engNode ? AU.engNode.parameters.get('rpm').value.toFixed(2) : '') : 'ingen ctx'),
-  advance(sec) { const n = Math.round(sec * 60); for (let k = 0; k < n; k++) { const live = state === 'play'; if (state !== 'paused') for (let i = 0; i < 10; i++) C.step(veh, P, 1 / 600, live && inp.gas, live && inp.brake, fuel > 0 || !live, live ? 'auto' : 0); update(1 / 60, performance.now() / 1000 + k / 60); syncVehicle(k / 60); updateDriver(1 / 60); ghostUpdate(1 / 60); syncBlob(); updateCamera(1 / 60); } },
+  advance(sec) { const n = Math.round(sec * 60); for (let k = 0; k < n; k++) { const live = state === 'play'; if (state !== 'paused') for (let i = 0; i < 10; i++) C.step(veh, P, 1 / 600, live && inp.gas, live && inp.brake, fuel > 0 || !live, live ? 'auto' : 0); update(1 / 60, performance.now() / 1000 + k / 60); syncVehicle(k / 60); updateDriver(1 / 60); ghostUpdate(1 / 60); misUpdate(1 / 60); syncBlob(); updateCamera(1 / 60); } },
   get state() { return state; }, get veh() { return veh; }, inp, startRun, toMenu, renderer, scene,
   switchVehicle: v => { switchVehicle(v); renderMenu(); }, switchTrack: tr => { switchTrack(tr); renderMenu(); },
   setTime: h => { dayH = h; updateWorldLight(0); updateEnv(); }, setRain: r => { rain = rainTarget = r; C.ENV.wet = r; updateWorldLight(0); }, setMist: v => { mist = mistTarget = v; updateWorldLight(0); }, spawnMoose,

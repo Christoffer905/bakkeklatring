@@ -846,7 +846,7 @@ function updateWinWorld(dt, t) {
   if (state !== 'play') return;
   // Snømenn: kjør gjennom dem for mynter
   for (const [, ch] of chunks) if (ch.snowmen) for (const sm of ch.snowmen) if (sm.m.visible && Math.abs(veh.x - sm.s) < 1.9 && Math.abs(veh.u - sm.u) < 1.6) {
-    sm.m.visible = false; WIN.hit.add(sm.k); WIN.smash = (WIN.smash || 0) + 1;
+    sm.m.visible = false; WIN.hit.add(sm.k); WIN.smash = (WIN.smash || 0) + 1; RS.snow++;
     const p = sm.m.position; for (let k = 0; k < 34; k++) emit(p.x + (Math.random() - 0.5) * 0.8, p.y + 0.4 + Math.random() * 1.6, p.z + (Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 5 + Math.cos(C.heading(veh.x)) * veh.vx * 0.4, 1 + Math.random() * 4, (Math.random() - 0.5) * 5 + Math.sin(C.heading(veh.x)) * veh.vx * 0.4, 0.1 + Math.random() * 0.12, 1.1, SNOWP, 6);
     const b = 10; runCoins += b; runBonus += b; save.coins += b; toast(t2('snowman') + '  +' + b); noiseHit(0.35, 0.35, 'lowpass', 900); noiseHit(0.12, 0.12, 'bandpass', 2400);
     const pill = $('hCoinPill'); pill.classList.add('bump'); setTimeout(() => pill.classList.remove('bump'), 250);
@@ -861,7 +861,7 @@ function updateWinWorld(dt, t) {
       J.fly = false; const wx = veh.wh[0].on && veh.wh[1].on ? Math.min(veh.wh[0].x, veh.wh[1].x) : veh.wh[0].on ? veh.wh[0].x : veh.wh[1].x;
       const d = Math.round(Math.max(0, wx - WT.LIP) * 2) / 2;
       if (d >= 5) {
-        const en = save.set.lang === 'en', bonus = Math.round(d * 1.5), rec = d > J.rec; J.last = d; J.justT = 2.5;
+        const en = save.set.lang === 'en', bonus = Math.round(d * 1.5), rec = d > J.rec; J.last = d; J.justT = 2.5; RS.jump = Math.max(RS.jump, d);
         if (rec) { J.rec = d; save.jump = save.jump || {}; save.jump[vtype] = d; store(); }
         runCoins += bonus; runBonus += bonus; save.coins += bonus;
         toast(`${t2('jump')} ${d.toFixed(1).replace('.', en ? '.' : ',')} m${rec ? ' · ' + t2('jumpRec') : ''}  +${bonus}`);

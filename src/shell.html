@@ -247,6 +247,9 @@ input[type=range]{width:min(180px,45vw);accent-color:var(--blue);height:32px}
 .stats3 div{background:var(--soft);border-radius:16px;padding:12px 6px;text-align:center}
 .stats3>div>span{display:block;font-size:12.5px;font-weight:900;color:var(--mute)}
 .stats3 b{font-family:var(--fh);font-weight:400;font-size:28px;display:flex;align-items:center;justify-content:center;gap:5px;line-height:1.2}
+.misbox{margin:12px 0 4px;text-align:left}.mhead{display:flex;justify-content:space-between;align-items:center;margin:0 2px 6px}.mhead b{font-family:var(--fh);font-weight:400;font-size:18px}.mstars,.tstar{color:#c98a00;font-weight:900}.tstar{margin-left:6px;background:#fff6d8}
+.mis{list-style:none;margin:0;padding:0;display:grid;gap:6px}.mis li{display:flex;align-items:center;gap:10px;background:var(--soft);border-radius:14px;padding:8px 10px;font-size:14px;font-weight:700;color:var(--ink)}.mis li.all{justify-content:center;color:#c98a00}
+.mchk{width:20px;height:20px;border-radius:7px;border:2.5px solid #b9c2d0;flex:none;display:grid;place-items:center;font-size:13px;font-weight:900;color:#fff}.mchk.on{background:#43b324;border-color:#43b324}.mtx{flex:1;line-height:1.25}.mrew{display:inline-flex;align-items:center;gap:4px;font-weight:900;font-size:13px;color:#8a6a00}.mis.new li{background:#eafbe3}
 .newrec{text-align:center;margin:10px 0 0;font-family:var(--fh);font-size:24px;color:#c98a00;animation:pop .6s ease-out}
 @keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.12)}100%{transform:scale(1)}}
 </style>
@@ -281,6 +284,7 @@ input[type=range]{width:min(180px,45vw);accent-color:var(--blue);height:32px}
 <div id="pause" class="modal hidden" role="dialog" aria-modal="true">
   <div class="mcard">
     <h2 data-i18n="pause">Pause</h2>
+    <div id="pMis" class="misbox"></div>
     <div class="mbtns">
       <button class="btn" id="pResume" data-i18n="resume">Fortsett</button>
       <button class="btn blue small" id="pRestart" data-i18n="restart">Start på nytt</button>
@@ -300,6 +304,7 @@ input[type=range]{width:min(180px,45vw);accent-color:var(--blue);height:32px}
       <div><span data-i18n="best">Rekord</span><b id="oBest">0 m</b></div>
     </div>
     <p id="oRec" class="newrec hidden" data-i18n="newRecord">Ny rekord!</p>
+    <div id="oMis" class="misbox"></div>
     <div class="mbtns">
       <button class="btn" id="oAgain" data-i18n="again">Kjør igjen</button>
       <button class="ghost" id="oGarage" data-i18n="toGarage">Til garasjen</button>

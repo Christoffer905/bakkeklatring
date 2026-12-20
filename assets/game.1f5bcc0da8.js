@@ -34,7 +34,7 @@ const STR = {
     trackNote: 'Rekorden vises for kjøretøyet du har valgt.',
     mainColor: 'Hovedfarge', pattern: 'Mønster', patternColor: 'Mønsterfarge', rims: 'Felger', helmet: 'Hjelm', suit: 'Drakt', number: 'Startnummer',
     custom: 'Egen farge', random: 'Tilfeldig', resetPaint: 'Standardlakk', patterns: ['Ingen', 'Racingstriper', 'Sidestripe', 'Flammer', 'Tofarget', 'Ruter'],
-    level: 'Nivå', max: 'Maks nivå', settings: 'Innstillinger', language: 'Språk', sound: 'Lyd', volume: 'Hovedvolum', engineVol: 'Motorlyd', natureVol: 'Naturlyd', musicVol: 'Musikk', ghost: 'Spøkelsesbil', ghOff: 'Av', ghMine: 'Min beste', ghAll: 'Beste av alle',
+    level: 'Nivå', max: 'Maks nivå', settings: 'Innstillinger', language: 'Språk', sound: 'Lyd', volume: 'Hovedvolum', engineVol: 'Motorlyd', natureVol: 'Naturlyd', musicVol: 'Musikk', misTitle: 'Oppdrag', misDone: 'Oppdrag fullført', allDone: 'Alle oppdrag fullført – du er en mester!', ghost: 'Spøkelsesbil', ghOff: 'Av', ghMine: 'Min beste', ghAll: 'Beste av alle',
     graphics: 'Grafikk', low: 'Lav', mid: 'Middels', high: 'Høy', shake: 'Kamerarist', fps: 'Vis FPS', day: 'Døgnrytme (24 min)', weather: 'Vær',
     wAuto: 'Auto', wSun: 'Sol', wRain: 'Regn', wFog: 'Tåke', resetProgress: 'Nullstill all fremgang',
     resetConfirm: 'Er du sikker? Mynter, oppgraderinger, lakk og rekorder slettes.', yesReset: 'Ja, slett alt', cancel: 'Avbryt', done: 'Ferdig',
@@ -69,7 +69,7 @@ const STR = {
     trackNote: 'Records are shown for the vehicle you have selected.',
     mainColor: 'Main colour', pattern: 'Pattern', patternColor: 'Pattern colour', rims: 'Rims', helmet: 'Helmet', suit: 'Suit', number: 'Race number',
     custom: 'Custom colour', random: 'Random', resetPaint: 'Default paint', patterns: ['None', 'Racing stripes', 'Side stripe', 'Flames', 'Two-tone', 'Checkers'],
-    level: 'Level', max: 'Max level', settings: 'Settings', language: 'Language', sound: 'Sound', volume: 'Master volume', engineVol: 'Engine sound', natureVol: 'Nature sound', musicVol: 'Music', ghost: 'Ghost car', ghOff: 'Off', ghMine: 'My best', ghAll: 'Best of all',
+    level: 'Level', max: 'Max level', settings: 'Settings', language: 'Language', sound: 'Sound', volume: 'Master volume', engineVol: 'Engine sound', natureVol: 'Nature sound', musicVol: 'Music', misTitle: 'Missions', misDone: 'Mission complete', allDone: 'All missions complete – you are a master!', ghost: 'Ghost car', ghOff: 'Off', ghMine: 'My best', ghAll: 'Best of all',
     graphics: 'Graphics', low: 'Low', mid: 'Medium', high: 'High', shake: 'Camera shake', fps: 'Show FPS', day: 'Day cycle (24 min)', weather: 'Weather',
     wAuto: 'Auto', wSun: 'Sun', wRain: 'Rain', wFog: 'Fog', resetProgress: 'Reset all progress',
     resetConfirm: 'Are you sure? Coins, upgrades, paint and records will be deleted.', yesReset: 'Yes, delete all', cancel: 'Cancel', done: 'Done',
@@ -106,7 +106,7 @@ const zeroLv = t => Object.fromEntries(UPG[t].map(k => [k, 0]));
 function autoQ() { const mob = matchMedia('(pointer: coarse)').matches, mem = navigator.deviceMemory || 8, cores = navigator.hardwareConcurrency || 8; if (mem <= 3 || cores <= 4) return mob ? 'low' : 'mid'; return mob ? 'mid' : 'high'; }
 function freshSave() {
   const veh = {}; for (const k of VEHS) veh[k] = { lv: zeroLv(k), paint: { ...DEF_PAINT[k] }, best: { meadow: 0, fjord: 0, mountain: 0, winter: 0 } };
-  return { coins: 0, sel: 'car', track: 'meadow', veh, own: { car: true, bike: false, racer: false, meadow: true, mountain: false, winter: true }, jump: { car: 0, bike: 0, racer: 0 }, daily: { d: '', n: 0 }, sum1: { car: false, bike: false, racer: false },
+  return { coins: 0, sel: 'car', track: 'meadow', veh, own: { car: true, bike: false, racer: false, meadow: true, mountain: false, winter: true }, jump: { car: 0, bike: 0, racer: 0 }, mis: { meadow: '', mountain: '', winter: '' }, daily: { d: '', n: 0 }, sum1: { car: false, bike: false, racer: false },
     set: { lang: 'no', sound: true, vol: 0.7, evol: 0.55, nvol: 0.7, mvol: 0.5, q: autoQ(), qAuto: true, shake: true, fps: false, cam: 'near', ghost: 'mine', day: true, weather: 'auto', time: 7.0 } };
 }
 function deepMerge(t, s) {
@@ -4263,7 +4263,7 @@ function updateWinWorld(dt, t) {
   if (state !== 'play') return;
   // Snømenn: kjør gjennom dem for mynter
   for (const [, ch] of chunks) if (ch.snowmen) for (const sm of ch.snowmen) if (sm.m.visible && Math.abs(veh.x - sm.s) < 1.9 && Math.abs(veh.u - sm.u) < 1.6) {
-    sm.m.visible = false; WIN.hit.add(sm.k); WIN.smash = (WIN.smash || 0) + 1;
+    sm.m.visible = false; WIN.hit.add(sm.k); WIN.smash = (WIN.smash || 0) + 1; RS.snow++;
     const p = sm.m.position; for (let k = 0; k < 34; k++) emit(p.x + (Math.random() - 0.5) * 0.8, p.y + 0.4 + Math.random() * 1.6, p.z + (Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 5 + Math.cos(C.heading(veh.x)) * veh.vx * 0.4, 1 + Math.random() * 4, (Math.random() - 0.5) * 5 + Math.sin(C.heading(veh.x)) * veh.vx * 0.4, 0.1 + Math.random() * 0.12, 1.1, SNOWP, 6);
     const b = 10; runCoins += b; runBonus += b; save.coins += b; toast(t2('snowman') + '  +' + b); noiseHit(0.35, 0.35, 'lowpass', 900); noiseHit(0.12, 0.12, 'bandpass', 2400);
     const pill = $('hCoinPill'); pill.classList.add('bump'); setTimeout(() => pill.classList.remove('bump'), 250);
@@ -4278,7 +4278,7 @@ function updateWinWorld(dt, t) {
       J.fly = false; const wx = veh.wh[0].on && veh.wh[1].on ? Math.min(veh.wh[0].x, veh.wh[1].x) : veh.wh[0].on ? veh.wh[0].x : veh.wh[1].x;
       const d = Math.round(Math.max(0, wx - WT.LIP) * 2) / 2;
       if (d >= 5) {
-        const en = save.set.lang === 'en', bonus = Math.round(d * 1.5), rec = d > J.rec; J.last = d; J.justT = 2.5;
+        const en = save.set.lang === 'en', bonus = Math.round(d * 1.5), rec = d > J.rec; J.last = d; J.justT = 2.5; RS.jump = Math.max(RS.jump, d);
         if (rec) { J.rec = d; save.jump = save.jump || {}; save.jump[vtype] = d; store(); }
         runCoins += bonus; runBonus += bonus; save.coins += bonus;
         toast(`${t2('jump')} ${d.toFixed(1).replace('.', en ? '.' : ',')} m${rec ? ' · ' + t2('jumpRec') : ''}  +${bonus}`);
@@ -5245,6 +5245,61 @@ function ghostSave(finished) {
   meta.p = ghEncode(GH.rec);
   try { localStorage.setItem(gKey(PLAYER, save.track, vtype), JSON.stringify(meta)); } catch (e) {}
 }
+// ================= Oppdrag: ni per bane i tre nivåer, gir mynter og stjerner =================
+const MIS = {
+  meadow: [['dist', 400], ['coins', 200], ['air', 1.5], ['dist', 1500], ['flip', 1], ['vmax', 60], ['dist', 3000], ['coins', 1000], ['flip', 3]],
+  mountain: [['dist', 1000, 'bridge'], ['coins', 300], ['air', 1.2], ['dist', 2500], ['flip', 1], ['dist', 3500, 'tunnel'], ['fin'], ['time', 420], ['coins', 2000]],
+  winter: [['snow', 3], ['dist', 1600, 'lake'], ['jump', 30], ['fin'], ['jump', 45], ['snow', 10], ['time', 240], ['flip', 2], ['coins', 2500]]
+};
+const MREW = [250, 250, 250, 600, 600, 600, 1200, 1200, 1200];
+const RS = { coins: 0, flips: 0, airMax: 0, fuel: 0, snow: 0, jump: 0, vmax: 0, fin: false, t: 0, chk: 0, newly: [] };
+function misReset() { Object.assign(RS, { coins: 0, flips: 0, airMax: 0, fuel: 0, snow: 0, jump: 0, vmax: 0, fin: false, t: 0, chk: 0, newly: [] }); }
+function misDone(tr) { return new Set(String(save.mis[tr] || '').split(',').filter(x => x !== '').map(Number)); }
+function misCurrent(tr) { const d = misDone(tr), L = MIS[tr] || []; const out = []; for (let i = 0; i < L.length && out.length < 3; i++) if (!d.has(i)) out.push(i); return out; }
+const misStars = tr => misDone(tr).size;
+function misText(tr, i) {
+  const [k, n, tag] = MIS[tr][i], en = save.set.lang === 'en', N = v => fmtN(v);
+  if (k === 'dist') return tag === 'lake' ? (en ? 'Cross the frozen lake' : 'Kom deg over isen') : tag === 'tunnel' ? (en ? 'Make it through the tunnel' : 'Kom deg gjennom tunnelen') : tag === 'bridge' ? (en ? 'Cross the stone bridge' : 'Kom over steinbrua') : (en ? `Drive ${N(n)} m` : `Kjør ${N(n)} m`);
+  if (k === 'coins') return en ? `Collect ${N(n)} coins in one run` : `Samle ${N(n)} mynter på én tur`;
+  if (k === 'air') return en ? `Stay ${String(n).replace('.', '.')} s in the air in one jump` : `Vær ${String(n).replace('.', ',')} s i lufta i ett hopp`;
+  if (k === 'flip') return n === 1 ? (en ? 'Do a flip' : 'Gjør en salto') : (en ? `Do ${n} flips in one run` : `Gjør ${n} saltoer på én tur`);
+  if (k === 'vmax') return en ? `Reach ${n} km/h` : `Kom opp i ${n} km/t`;
+  if (k === 'fin') return tr === 'winter' ? (en ? 'Reach the mountain lodge' : 'Kom fram til fjellstua') : (en ? 'Reach the summit' : 'Nå toppen');
+  if (k === 'time') return en ? `Finish in under ${fmtRunT(n)}` : `Kom i mål på under ${fmtRunT(n)}`;
+  if (k === 'snow') return n <= 3 ? (en ? `Knock over ${n} snowmen` : `Kjør ned ${n} snømenn`) : (en ? `Knock over ${n} snowmen in one run` : `Kjør ned ${n} snømenn på én tur`);
+  if (k === 'jump') return en ? `Jump ${n} m on the ski jump` : `Hopp ${n} m i hoppbakken`;
+  return k;
+}
+function misMet(tr, i) {
+  const [k, n] = MIS[tr][i];
+  switch (k) {
+    case 'dist': return distNow() >= n; case 'coins': return RS.coins >= n; case 'air': return RS.airMax >= n; case 'flip': return RS.flips >= n;
+    case 'vmax': return RS.vmax >= n; case 'fin': return RS.fin; case 'time': return RS.fin && RS.t <= n; case 'snow': return RS.snow >= n; case 'jump': return RS.jump >= n;
+  }
+  return false;
+}
+// Sjekkes jevnlig under turen og når den er ferdig
+function misCheck() {
+  const tr = save.track; if (!MIS[tr]) return;
+  const done = misDone(tr); let any = false;
+  for (const i of misCurrent(tr)) if (misMet(tr, i)) {
+    done.add(i); any = true; RS.newly.push(i); const b = MREW[i]; save.coins += b; runCoins += b; runBonus += b;
+    setTimeout(() => toast(`★ ${t('misDone')}: ${misText(tr, i)}  +${b}`), 300 + RS.newly.length * 1600); blip([659, 880, 1175, 1568], 0.1, 'triangle', 0.16);
+  }
+  if (any) { save.mis[tr] = [...done].sort((a, b) => a - b).join(','); store(); }
+}
+function misUpdate(dt) {
+  if (state !== 'play') return;
+  RS.vmax = Math.max(RS.vmax, Math.abs(veh.vx) * 3.6);
+  RS.chk += dt; if (RS.chk > 0.5) { RS.chk = 0; misCheck(); }
+}
+// Liste til menyen, pausen og resultatskjermen
+function misHtml(tr, withHead = true) {
+  const cur = misCurrent(tr), n = misStars(tr), L = (MIS[tr] || []).length;
+  const rows = cur.length ? cur.map(i => `<li><span class="mchk"></span><span class="mtx">${misText(tr, i)}</span><span class="mrew"><span class="coin"></span>${fmtN(MREW[i])}</span></li>`).join('') : `<li class="all">${t('allDone')}</li>`;
+  return `${withHead ? `<div class="mhead"><b>${t('misTitle')}</b><span class="mstars">★ ${n}/${L}</span></div>` : ''}<ul class="mis">${rows}</ul>`;
+}
+function misNewlyHtml(tr) { return RS.newly.length ? `<ul class="mis new">${RS.newly.map(i => `<li><span class="mchk on">✓</span><span class="mtx">${misText(tr, i)}</span><span class="mrew"><span class="coin"></span>+${fmtN(MREW[i])}</span></li>`).join('')}</ul>` : ''; }
 
 // ================= Spilltilstand =================
 let vtype = save.sel, veh = C.newVehicle(vtype, C.STARTX), P = C.params(vtype, save.veh[vtype].lv);
@@ -5592,7 +5647,7 @@ function renderVeh() {
 }
 function renderTrack() {
   const lockT = k => !save.own[k] ? `<span class="lockb"><svg class="i" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>${t('buyFor')} <span class="coin"></span>${fmtN(PRICE[k])}</span>` : '';
-  $('t-track').innerHTML = `<div class="vcards">${TRACKS.map(k => `<button class="vcard tcard${save.track === k ? ' sel' : ''}${save.own[k] ? '' : ' locked'}" data-tr="${k}" aria-pressed="${save.track === k}">${lockT(k)}<div class="vart">${trackSvg(k)}</div><div class="vtx"><b>${t(k)}</b><small>${t(k + 'Sub')}</small><span class="trec"><svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>${t('best')}: ${save.veh[vtype].best[k]} m</span></div>${save.track === k ? `<span class="badge">${t('selected')}</span>` : ''}</button>`).join('')}</div><p class="note">${t('trackNote')}</p>`;
+  $('t-track').innerHTML = `<div class="vcards">${TRACKS.map(k => `<button class="vcard tcard${save.track === k ? ' sel' : ''}${save.own[k] ? '' : ' locked'}" data-tr="${k}" aria-pressed="${save.track === k}">${lockT(k)}<div class="vart">${trackSvg(k)}</div><div class="vtx"><b>${t(k)}</b><small>${t(k + 'Sub')}</small><span class="trec"><svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>${t('best')}: ${save.veh[vtype].best[k]} m</span><span class="trec tstar">★ ${misStars(k)}/${MIS[k].length}</span></div>${save.track === k ? `<span class="badge">${t('selected')}</span>` : ''}</button>`).join('')}</div><div class="misbox">${misHtml(save.track)}</div><p class="note">${t('trackNote')}</p>`;
 }
 function renderPaint() {
   const p = save.veh[vtype].paint;
@@ -5712,7 +5767,7 @@ function startRun() {
   fuel = P.fuelMax; runCoins = 0; emptyT = 0; playT = 0; crashT = 0;
   resetItems(); resetInp(); ani.lastMoose = 0;
   if (ani.moose) { ani.moose = null; MOOSE.g.visible = false; }
-  state = 'play'; ghostStart();
+  state = 'play'; ghostStart(); misReset();
   show('menu', false); show('over', false); show('pause', false); show('hud', true);
   $('hint').textContent = save.track === 'winter' ? t('hintWinter') : t(coarse ? 'hintTouch' : 'hintKeys'); $('hint').style.opacity = 1; camYaw = C.heading(veh.x);
   $('hBest').textContent = `${t('best')} ${save.veh[vtype].best[save.track]} m`;
@@ -5725,7 +5780,7 @@ function startRun() {
 }
 const distNow = () => Math.max(0, Math.floor(veh.x - C.STARTX));
 function endRun(reason) {
-  ghostSave(reason === 'summit' || reason === 'lodge');
+  ghostSave(reason === 'summit' || reason === 'lodge'); misCheck();
   state = 'over';
   const d = distNow(), rec = d > save.veh[vtype].best[save.track];
   if (rec) save.veh[vtype].best[save.track] = d;
@@ -5733,10 +5788,12 @@ function endRun(reason) {
   $('oTitle').textContent = t(reason); $('oTitle').classList.toggle('crash', reason === 'crash' || reason === 'moose' || reason === 'fall');
   $('oDist').textContent = d + ' m'; $('oCoins').textContent = runCoins; $('oBest').textContent = save.veh[vtype].best[save.track] + ' m';
   show('oRec', rec); show('hud', false); show('over', true);
+  $('oMis').innerHTML = misNewlyHtml(save.track) + misHtml(save.track);
   if (rec) blip([523, 659, 784, 1047], 0.12, 'triangle', 0.18);
   $('oAgain').focus();
 }
 function reachLodge() {
+  RS.fin = true; RS.t = playT; misCheck();
   const key = 'w_' + vtype, first = !save.sum1[key], bonus = first ? 1500 : 400; save.sum1[key] = true; runCoins += bonus; runBonus += bonus; save.coins += bonus;
   for (let k = 0; k < 40; k++) emit(VP.x, VP.y + 1, VP.z, (Math.random() - 0.5) * 8, 3 + Math.random() * 6, (Math.random() - 0.5) * 8, 0.08, 1.6, GOLD, 4);
   blip([523, 659, 784, 1047, 1319], 0.13, 'triangle', 0.2); toast(`${first ? t('firstLodge') : t('lodgeBonus')} +${bonus}`);
@@ -5744,6 +5801,7 @@ function reachLodge() {
   state = 'crashed'; crashT = 5; crashReason = 'lodge'; resetInp();
 }
 function reachSummit() {
+  RS.fin = true; RS.t = playT; misCheck();
   const first = !save.sum1[vtype], bonus = first ? 1500 : 400; save.sum1[vtype] = true; runCoins += bonus; runBonus += bonus; save.coins += bonus;
   for (let k = 0; k < 40; k++) emit(VP.x, VP.y + 1, VP.z, (Math.random() - 0.5) * 8, 3 + Math.random() * 6, (Math.random() - 0.5) * 8, 0.08, 1.6, GOLD, 4);
   blip([523, 659, 784, 1047, 1319], 0.13, 'triangle', 0.2); toast(`${first ? t('firstSummit') : t('summitBonus')} +${bonus}`);
@@ -5783,7 +5841,7 @@ function toMenu() {
   show('hud', false); show('over', false); show('pause', false); show('pselect', false); show('title', false); show('menu', true);
   renderMenu(); layout = menuLayout(); requestAnimationFrame(() => { layout = menuLayout(); });
 }
-function pauseGame() { if (state !== 'play') return; state = 'paused'; resetInp(); show('pause', true); $('pResume').focus(); }
+function pauseGame() { if (state !== 'play') return; state = 'paused'; resetInp(); $('pMis').innerHTML = misHtml(save.track); show('pause', true); $('pResume').focus(); }
 function resumeGame() { if (state !== 'paused') return; state = 'play'; show('pause', false); }
 $('bGo').addEventListener('click', startRun);
 $('oAgain').addEventListener('click', startRun);
@@ -5839,11 +5897,11 @@ function update(dt, time) {
       if (ds * ds / (rs * rs) + du * du / (ru * ru) + dy * dy / 2.9 >= 1) continue;
       it.taken = true; it.t = 0;
       if (it.type === 'coin') {
-        runCoins += it.value; save.coins += it.value; blip([988, 1319], 0.08, 'sine', 0.13);
+        runCoins += it.value; save.coins += it.value; RS.coins += it.value; blip([988, 1319], 0.08, 'sine', 0.13);
         trackPos(it.s, it.u, it.y, tP);
         for (let k = 0; k < 6; k++) emit(tP.x, tP.y, tP.z, (Math.random() - 0.5) * 3, 1 + Math.random() * 2, (Math.random() - 0.5) * 3, 0.06, 0.5, GOLD, 3);
         const pill = $('hCoinPill'); pill.classList.add('bump'); setTimeout(() => pill.classList.remove('bump'), 150);
-      } else { fuel = P.fuelMax; toast(t('fullTank')); blip([523, 659, 784, 1047], 0.09, 'triangle', 0.16); }
+      } else { fuel = P.fuelMax; RS.fuel++; toast(t('fullTank')); blip([523, 659, 784, 1047], 0.09, 'triangle', 0.16); }
     }
     if (veh.skid > 2.5 && time - (STN.warn || -9) > 4) { STN.warn = time; toast(t('slide')); }
     // Stunt: luftetid og salto gir bonusmynter når du lander trygt
@@ -5852,6 +5910,7 @@ function update(dt, time) {
       else if (STN.air > 0) { if (STN.air > 1.1 || Math.abs(STN.rot) > 5.2) STN.pend = { air: STN.air, rot: STN.rot, t: 0.4 }; STN.air = 0; STN.rot = 0; }
       if (STN.pend && (STN.pend.t -= dt) <= 0) {
         const p = STN.pend, n = Math.floor((Math.abs(p.rot) + 0.9) / (Math.PI * 2)); STN.pend = null;
+        if (!veh.headHit) { RS.flips += n; RS.airMax = Math.max(RS.airMax, p.air); }
         if (!veh.headHit) {
           let bonus = 0, txt = '';
           if (n > 0) { bonus += n === 1 ? 60 : n === 2 ? 160 : 300 * (n - 2); txt = n === 1 ? t('flip') : n === 2 ? t('flip2') : t('flipN') + ' ×' + n; }
@@ -5986,7 +6045,7 @@ function frame(now) {
     for (let i = 0; i < sub; i++) C.step(veh, P, dt / sub, live && inp.gas, live && inp.brake, fuel > 0 || !live, st);
   }
   update(dt, time);
-  syncVehicle(time, dt); updateDriver(dt); ghostUpdate(dt); syncBlob();
+  syncVehicle(time, dt); updateDriver(dt); ghostUpdate(dt); misUpdate(dt); syncBlob();
   updateCamera(dt);
   if (composer) composer.render(); else renderer.render(scene, camera);
   if (save.set.fps) { fpsN++; fpsT += dt; if (fpsT > 0.5) { $('fps').textContent = Math.round(fpsN / fpsT) + ' FPS'; fpsN = 0; fpsT = 0; } }
@@ -6011,7 +6070,7 @@ $('loading').classList.add('hidden');
 window.__ready = true;
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { applyPaint(); clearChunks(); updateChunks(veh.x, true); });
 window.__game = { audio: () => (AU.ctx ? AU.ctx.state + ' ' + (AU.engNode ? 'worklet' : AU.engSrc ? 'buffer' : 'ingen') + ' ' + (AU.engNode ? AU.engNode.parameters.get('rpm').value.toFixed(2) : '') : 'ingen ctx'),
-  advance(sec) { const n = Math.round(sec * 60); for (let k = 0; k < n; k++) { const live = state === 'play'; if (state !== 'paused') for (let i = 0; i < 10; i++) C.step(veh, P, 1 / 600, live && inp.gas, live && inp.brake, fuel > 0 || !live, live ? 'auto' : 0); update(1 / 60, performance.now() / 1000 + k / 60); syncVehicle(k / 60); updateDriver(1 / 60); ghostUpdate(1 / 60); syncBlob(); updateCamera(1 / 60); } },
+  advance(sec) { const n = Math.round(sec * 60); for (let k = 0; k < n; k++) { const live = state === 'play'; if (state !== 'paused') for (let i = 0; i < 10; i++) C.step(veh, P, 1 / 600, live && inp.gas, live && inp.brake, fuel > 0 || !live, live ? 'auto' : 0); update(1 / 60, performance.now() / 1000 + k / 60); syncVehicle(k / 60); updateDriver(1 / 60); ghostUpdate(1 / 60); misUpdate(1 / 60); syncBlob(); updateCamera(1 / 60); } },
   get state() { return state; }, get veh() { return veh; }, inp, startRun, toMenu, renderer, scene,
   switchVehicle: v => { switchVehicle(v); renderMenu(); }, switchTrack: tr => { switchTrack(tr); renderMenu(); },
   setTime: h => { dayH = h; updateWorldLight(0); updateEnv(); }, setRain: r => { rain = rainTarget = r; C.ENV.wet = r; updateWorldLight(0); }, setMist: v => { mist = mistTarget = v; updateWorldLight(0); }, spawnMoose,
